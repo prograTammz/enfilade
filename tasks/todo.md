@@ -61,9 +61,9 @@ Draws a home in the browser the way task 1 chose, and saves a picture without op
 
 ### Task 6: Walking with keyboard, mouse and trackpad
 A person-sized body walks on a fixed clock, and the view moves smoothly at 120 fps.
-- [ ] 100 scripted walks through each doorway give no snags and end in the same place in Chromium and WebKit
-- [ ] The view never enters a wall, including in slanted corners
-- [ ] Movement between physics steps is smooth, tested at 60 and 120 fps
+- [x] 100 scripted walks through each doorway give no snags and end in the same place in Chromium and WebKit
+- [x] The view never enters a wall, including in slanted corners
+- [x] Movement between physics steps is smooth, tested at 60 and 120 fps
 
 **Verify:** scripted walks on the mini, then a walk in Chrome and Safari on the laptop.
 **Needs:** 5. **Files:** `src/physics/world.ts`, `src/navigation/walker.ts`, `src/controls/desktop.ts`, their tests, `e2e/walk.test.ts`. **Size:** M

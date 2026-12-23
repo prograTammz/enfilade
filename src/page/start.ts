@@ -1,7 +1,9 @@
+import { createDesktopControls } from '../controls/desktop.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
-import type { PictureSize } from '../rendering/draw.ts';
-import { lookFrom, startEngine } from '../runtime/engine.ts';
+import type { PictureSize, View } from '../rendering/draw.ts';
+import { lookFrom, startEngine, type Engine } from '../runtime/engine.ts';
 import { checkHome } from '../scene-contract/check-home.ts';
+import { listenToDesktop } from './listen.ts';
 
 const EYE_HEIGHT = 1.6;
 const SHARPEST_SCALE = 2;
@@ -30,13 +32,16 @@ async function start(): Promise<void> {
   const { home, problems } = checkHome(await response.text());
   if (!home || problems.length > 0) throw new Error(problems.map(({ item, problem, fix }) => `${item}: ${problem} ${fix}`).join('\n'));
 
+  const engine = await startEngine(canvas, home, measurePage());
   const query = new URLSearchParams(location.search);
-  const { outline } = home.rooms[0]!;
-  const middle = [0, 1].map((axis) => outline.reduce((sum, point) => sum + point[axis]!, 0) / outline.length) as [number, number];
-  const from = readPlace(query, 'from') ?? [middle[0], EYE_HEIGHT, middle[1]];
-  const view = lookFrom(from, readPlace(query, 'look') ?? [from[0], EYE_HEIGHT, from[2] - 1]);
-  const engine = await startEngine(canvas, home, measurePage(), view);
+  const [from, look] = [readPlace(query, 'from'), readPlace(query, 'look')];
+  if (from && look) await holdStill(engine, lookFrom(from, look));
+  else walkAround(engine);
+  say('');
+  document.documentElement.dataset['state'] = 'ready';
+}
 
+async function holdStill(engine: Engine, view: View): Promise<void> {
   addEventListener('resize', () => {
     engine.resize(measurePage());
     engine.draw(view);
@@ -45,8 +50,20 @@ async function start(): Promise<void> {
     await nextFrame();
     engine.draw(view);
   }
-  say('');
-  document.documentElement.dataset['state'] = 'ready';
+}
+
+function walkAround(engine: Engine): void {
+  const controls = createDesktopControls();
+  listenToDesktop(canvas, controls);
+  addEventListener('resize', () => engine.resize(measurePage()));
+  let before = performance.now();
+  const step = (now: number): void => {
+    const seconds = Math.max(now - before, 0) / 1000;
+    before = now;
+    engine.walk(controls.read(seconds), seconds);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 start().catch((error: unknown) => {
