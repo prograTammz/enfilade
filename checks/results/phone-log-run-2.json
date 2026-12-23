@@ -1,0 +1,24 @@
+{
+  "browser": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "lines": [
+    "391 ms: gpu apple apple, features bgra8unorm-storage clip-distances core-features-and-limits depth-clip-control depth32float-stencil8 float16-renderable float32-blendable float32-filterable float32-renderable indirect-first-instance primitive-index rg11b10ufloat-renderable shader-f16 texture-compression-astc texture-compression-astc-sliced-3d texture-compression-bc texture-compression-bc-sliced-3d texture-compression-etc2 texture-formats-tier1 texture-formats-tier2 timestamp-query",
+    "391 ms: limits {\"maxTextureDimension2D\":16384,\"maxBufferSize\":1073741824,\"maxStorageBufferBindingSize\":1073741824,\"maxStorageBuffersPerShaderStage\":44,\"maxSampledTexturesPerShaderStage\":44}",
+    "416 ms: room ready, picture 804x1428",
+    "850 ms: lighting, frame 20",
+    "1187 ms: lighting, frame 40",
+    "1536 ms: lighting, frame 60",
+    "1869 ms: lighting, frame 80",
+    "2202 ms: lighting, frame 100",
+    "2535 ms: lighting, frame 120",
+    "2869 ms: lighting, frame 140",
+    "3202 ms: lighting, frame 160",
+    "3535 ms: lighting, frame 180",
+    "3869 ms: lighting, frame 200",
+    "4202 ms: lighting, frame 220",
+    "4535 ms: lighting, frame 240",
+    "4869 ms: lighting, frame 260",
+    "5202 ms: lighting, frame 280",
+    "5535 ms: lighting, frame 300",
+    "5705 ms: lit after 304 frames"
+  ]
+}

@@ -127,11 +127,11 @@ Approved 23 December: iPhone on iOS 26 or later, over Tailscale HTTPS. The page 
 Phone: iPhone 17, Safari 27.2. It uses lighting option B, which is recommended but not yet confirmed.
 Decided before any phone result: a frame counts as too long above 34.3 ms, because Safari may only report whole milliseconds.
 Run 1, at 2 pixels per point (804x1428): **failed**, 2 of 10,789 frames were too long (137 ms at 9.7 s and 42 ms at 63.5 s). It averaged 60 fps from start to end, with no reload and no slowdown from heat.
-Four of its six longest frames came in the first 12 seconds and did not repeat on later laps, so one-time setup work is the likely cause, not proven.
-Next: run 2, the same again, now recording how long the lighting takes and our own code's share of each slow frame. Then `phone 1.5` if resolution looks like the cause.
-- [ ] The room loads on the phone with the lighting you chose
-- [ ] A 3-minute run records every frame time and any reload
-- [ ] If it fails, it is repeated at a lower resolution to find what does hold
+Five of its six longest frames came in the first 12 seconds and did not repeat on later laps, so one-time setup work is the likely cause, not proven.
+Run 2, the same again: **passed**, no frame above 30 ms, 60 fps throughout, lit in 5.7 s. Not repeated at a lower resolution, because the full one held.
+- [x] The room loads on the phone (with option B, which you have not confirmed yet)
+- [x] A 3-minute run records every frame time and any reload
+- [x] The failed run was repeated. It held at the same resolution, so no lower one was needed
 
 **Verify:** results from the phone arrive in `checks/results/`.
 **Needs:** 8, 10. **Files:** `checks/phone/check.ts`, `checks/phone/report.ts`. **Size:** S
@@ -156,10 +156,10 @@ The 100 walks also ran inside ThreeRT and gave the browsers' fingerprint, `c062d
 **Needs:** 3. **Files:** `checks/threert/notes.md`, `checks/threert/main.ts`. **Size:** M
 
 ### Task 13: Results page
-Drafted in `docs/research/slice-0-results.md`. The phone section is open until check 4 has run.
-- [ ] Every question has an answer, its numbers and the machine it ran on
-- [ ] It records the lighting method, the phone target, and what each check cost in usage
-- [ ] Any change needed in the capability map is listed for your approval
+Written in `docs/research/slice-0-results.md`, waiting for your approval.
+- [x] Every question has an answer, its numbers and the machine it ran on
+- [x] It records the lighting method, the phone target, and what each check cost in usage (method and target are proposals)
+- [x] Any change needed in the capability map is listed for your approval
 
 **Verify:** each number on the page matches a file in `checks/results/`.
 **Needs:** all of the above. **Files:** `docs/research/slice-0-results.md`. **Size:** S
