@@ -3,6 +3,8 @@ import { chromium, webkit } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
+import { buildItemBlocks } from '../src/physics/solids.ts';
+import { loadFurniture } from '../src/runtime/load-furniture.ts';
 import { walkThroughOpenings, type WalkReport } from '../src/navigation/scripted-walks.ts';
 import { checkHome } from '../src/scene-contract/check-home.ts';
 import { countDifferentPixels } from './pictures.ts';
@@ -11,7 +13,7 @@ const BROWSERS = { chromium: () => chromium.launch({ channel: 'chromium' }), web
 const HOMES = ['homes/fixtures/plain', 'homes/fixtures/slanted'];
 
 for (const [name, launch] of Object.entries(BROWSERS)) {
-  test(`${name} ends every scripted walk where Node does`, async () => {
+  test(`${name} places furniture and ends every scripted walk where Node does`, async () => {
     const browser = await launch();
     try {
       for (const home of HOMES) {
@@ -28,6 +30,15 @@ for (const [name, launch] of Object.entries(BROWSERS)) {
         }, text);
         expect(there).toEqual(here);
         for (const report of Object.values(there)) expect(report).toMatchObject({ walks: 100, snags: [] });
+        const { placed } = await loadFurniture(checkHome(text).home!, async (path) => new Blob([await readFile(`${home}/${path}`)]), () => {});
+        const blocks = await page.evaluate(async (scene) => {
+          const load = (path: string): Promise<Record<string, (...inputs: unknown[]) => unknown>> => import(path);
+          const [furniture, solids, files, check] = await Promise.all(['runtime/load-furniture', 'physics/solids', 'page/load', 'scene-contract/check-home'].map((name) => load(`/src/${name}.ts`)));
+          const { placed: items } = (await furniture!['loadFurniture']!((check!['checkHome']!(scene) as { home: unknown }).home, files!['loadFile'], () => {})) as { placed: unknown[] };
+          return items.flatMap((item) => solids!['buildItemBlocks']!(item));
+        }, text);
+        expect(placed.length).toBeGreaterThan(0);
+        expect(blocks).toEqual(placed.flatMap(buildItemBlocks));
         await Promise.all([page.close(), served.close()]);
       }
     } finally {
