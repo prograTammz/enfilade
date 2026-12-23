@@ -115,9 +115,9 @@ Low western sun with live shadows, a real view outside, and textured floors, wal
 
 ### Task 11: `enfilade bake`
 Calculates the building's bounced light once and saves it with the home.
-- [ ] A sealed dark room stays black, and no corner shows a line of light
-- [ ] Saved light, read back, differs from the original by less than 1%, and the file is at most 4 MB
-- [ ] The file holds named layers, so slice 2 can add lamps. Changing the building makes `check` say a new bake is needed
+- [x] A sealed dark room stays black, and no corner shows a line of light
+- [x] Saved light, read back, differs from the original by less than 1%, and the file is at most 4 MB
+- [x] The file holds named layers, so slice 2 can add lamps. Changing the building makes `check` say a new bake is needed
 
 **Verify:** compare with a long, high-quality bake of the same rooms.
 **Needs:** 4, 10. **Files:** `src/rendering/bake.ts`, `src/rendering/light-file.ts`, `src/agent-tools/bake.ts`, their tests. **Size:** M
