@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { check, describeCheck, type CheckResult } from '../src/agent-tools/check.ts';
 
 const USAGE = `Usage:
@@ -8,6 +9,8 @@ const USAGE = `Usage:
   enfilade shot <home> --from 1.2,3.4 --look 4,2
                            Saves one picture. Places are x,z or x,z,height in metres.
                            Also: --out picture.png, --size 1920x1080
+  enfilade bake <home>     Calculates how light bounces through the home, and saves it with the home.
+                           Takes about half a minute. Also: --rays 4096 for a finer result
 
 <home> is a folder with a home.json, or the file itself.
 Add --json for output that a program can read.`;
@@ -21,6 +24,7 @@ const OPTIONS = {
   look: { type: 'string' },
   out: { type: 'string', default: 'shot.png' },
   size: { type: 'string', default: '1920x1080' },
+  rays: { type: 'string', default: '1024' },
 } as const;
 
 interface Options {
@@ -29,6 +33,7 @@ interface Options {
   readonly look?: string;
   readonly out: string;
   readonly size: string;
+  readonly rays: string;
 }
 
 async function checkFile(path: string | undefined, purpose: string): Promise<CheckResult> {
@@ -61,7 +66,22 @@ async function runShot([path]: readonly string[], { json, from, look, out, size 
   return 0;
 }
 
-const COMMANDS: Readonly<Record<string, typeof runCheck>> = { check: runCheck, shot: runShot };
+async function runBake([path]: readonly string[], { json, rays }: Options): Promise<number> {
+  const result = await checkFile(path, 'bake');
+  if (!result.ok) {
+    console.log(describeCheck(result));
+    return 1;
+  }
+  if (!/^\d{1,5}$/.test(rays) || Number(rays) === 0) throw new Misused('Give the number of rays for each point, such as --rays 1024.');
+  const [{ bake }, { LIGHT_FILE }] = await Promise.all([import('../src/agent-tools/bake.ts'), import('../src/rendering/light-file.ts')]);
+  const light = await bake(path!, Number(rays));
+  const out = join(dirname(result.file), LIGHT_FILE);
+  await writeFile(out, light);
+  console.log(json ? JSON.stringify({ ok: true, out, bytes: light.length }) : `Saved ${out}, ${(light.length / 1e6).toFixed(1)} MB.`);
+  return 0;
+}
+
+const COMMANDS: Readonly<Record<string, typeof runCheck>> = { check: runCheck, shot: runShot, bake: runBake };
 
 async function run(): Promise<number> {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: OPTIONS });

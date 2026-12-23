@@ -3,6 +3,7 @@ import { LIGHT_SIZE } from '../home-builder/light-layout.ts';
 import { buildSolids } from '../physics/solids.ts';
 import { bakeDaylight, DAYLIGHT } from '../rendering/bake.ts';
 import { packTexels, writeLight } from '../rendering/light-file.ts';
+import { findLightKey } from '../rendering/light-key.ts';
 import { loadFile, loadHome } from './load.ts';
 
 async function toText(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
@@ -14,11 +15,12 @@ async function toText(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return (reader.result as string).split(',')[1]!;
 }
 
-export async function bakeHome(key: string, rays: number): Promise<string> {
+export async function bakeHome(rays: number): Promise<string> {
   const home = await loadHome();
   const building = buildHome(home);
   const colours = await bakeDaylight(home, building, buildSolids(home, building.holes), loadFile, { rays });
-  return toText(await writeLight({ key, size: LIGHT_SIZE, layers: [{ name: DAYLIGHT, texels: packTexels(colours, 3) }] }));
+  const sky = home.sky && new Uint8Array(await (await loadFile(home.sky.picture)).arrayBuffer());
+  return toText(await writeLight({ key: findLightKey(home, sky), size: LIGHT_SIZE, layers: [{ name: DAYLIGHT, texels: packTexels(colours, 3) }] }));
 }
 
 Object.assign(globalThis, { bakeHome });
