@@ -45,6 +45,8 @@ function lower(placed: PlacedItem, onto: PlacedItem): PlacedItem {
   return { ...placed, low, supported: surfaces.length / base.length };
 }
 
+const isFitted = ({ make }: Item): boolean => make?.kind === 'throw' || make?.kind === 'books';
+
 export type ShapeOf = (item: Item, onto: PlacedItem | null) => Columns | null;
 
 export function placeItems(items: readonly Item[], shapeOf: ShapeOf): readonly PlacedItem[] {
@@ -60,7 +62,7 @@ export function placeItems(items: readonly Item[], shapeOf: ShapeOf): readonly P
       if (!columns) continue;
       const own: PlacedItem = { item, columns, way: wayOf(item.turn), low: item.height ?? 0, supported: 1 };
       if (!onto) placed.set(item.id, own);
-      else placed.set(item.id, item.make?.kind === 'throw' ? { ...own, low: onto.low } : lower(own, onto));
+      else placed.set(item.id, isFitted(item) ? { ...own, low: onto.low, supported: columns.top > 0 ? 1 : 0 } : lower(own, onto));
     }
   }
   return items.flatMap(({ id }) => placed.get(id) ?? []);

@@ -51,7 +51,7 @@ function checkMaterials({ rooms, materials, items }: Home, brokenIds: ReadonlySe
   const own = materials.map(({ id }) => id);
   const known = [...new Set([...own, ...OWN_MATERIALS.map(({ id }) => id)])];
   const repeated = [...new Set(own.filter((id, index) => own.indexOf(id) !== index))].map((id): Problem => ({ item: id, problem: `The material "${id}" is described more than once.`, fix: 'Keep one of them.' }));
-  const used = [...rooms.map(({ id, floor, walls, ceiling }) => ({ id, parts: { floor, walls, ceiling } })), ...items.map(({ id, make }) => ({ id, parts: { material: make?.material, rail: make?.kind === 'curtain' ? make.rail : undefined } }))];
+  const used = [...rooms.map(({ id, floor, walls, ceiling }) => ({ id, parts: { floor, walls, ceiling } })), ...items.map(({ id, make }) => ({ id, parts: { material: make?.material, rail: make?.kind === 'curtain' ? make.rail : undefined, paper: make?.kind === 'books' || make?.kind === 'book-pile' ? make.paper : undefined } }))];
   const unknown = used.flatMap(({ id, parts }) =>
     Object.entries(parts).flatMap(([part, name]): readonly Problem[] => {
       if (name === undefined || known.includes(name) || brokenIds.has(name)) return [];

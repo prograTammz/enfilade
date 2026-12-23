@@ -79,7 +79,24 @@ export interface Curtain {
   readonly rail: string;
 }
 
-export type Made = Rug | Throw | Curtain;
+export interface Books {
+  readonly kind: 'books';
+  readonly width: number;
+  readonly depth: number;
+  readonly material: string;
+  readonly paper: string;
+  readonly colours?: readonly string[];
+}
+
+export interface BookPile {
+  readonly kind: 'book-pile';
+  readonly count: number;
+  readonly material: string;
+  readonly paper: string;
+  readonly colours?: readonly string[];
+}
+
+export type Made = Rug | Throw | Curtain | Books | BookPile;
 
 export interface Item {
   readonly id: string;

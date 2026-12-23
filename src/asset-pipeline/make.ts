@@ -1,6 +1,7 @@
 import { buildColumns, type Columns } from '../home-builder/columns.ts';
 import type { PlacedItem, ShapeOf } from '../home-builder/items.ts';
 import type { Item } from '../scene-contract/home.ts';
+import { makeBookPile, makeBooks } from './books.ts';
 import { makeCurtain } from './curtain.ts';
 import { toShape, type MadePart } from './made-shape.ts';
 import { makeRug } from './rug.ts';
@@ -15,7 +16,9 @@ function make(item: Item, onto: PlacedItem | null): readonly MadePart[] | null {
   const wanted = item.make!;
   if (wanted.kind === 'rug') return makeRug(wanted, item.id);
   if (wanted.kind === 'curtain') return makeCurtain(wanted, item.id);
-  return onto && makeThrow(wanted, item, onto);
+  if (wanted.kind === 'book-pile') return makeBookPile(wanted, item.id);
+  if (!onto) return null;
+  return wanted.kind === 'books' ? makeBooks(wanted, item, onto) : makeThrow(wanted, item, onto);
 }
 
 export function openWorkshop(models: ReadonlyMap<string, Columns>): Workshop {

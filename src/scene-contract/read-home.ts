@@ -1,4 +1,4 @@
-import { USUAL_SUN, type Curtain, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Sky, type Sun, type Texture, type Throw, type Window } from './home.ts';
+import { USUAL_SUN, type BookPile, type Books, type Curtain, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Sky, type Sun, type Texture, type Throw, type Window } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -18,6 +18,7 @@ const optional = <T>(needed: Reader<T>): Reader<T> => ({ ...needed, isOptional: 
 const reader = <T>(wanted: string, accepts: (value: unknown) => boolean): Reader<T> => ({ wanted, accepts: accepts as Reader<T>['accepts'] });
 
 const isNumber = (value: unknown, least: number, most: number): boolean => typeof value === 'number' && value >= least && value <= most;
+const isColour = (value: unknown): boolean => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 const isPoint = (value: unknown): boolean => Array.isArray(value) && value.length === 2 && value.every((part) => isNumber(part, -500, 500));
 
 const metres = (least: number, most: number): Reader<number> => reader(`a number of metres between ${least} and ${most}`, (value) => isNumber(value, least, most));
@@ -64,7 +65,10 @@ const thing = <T = Loose>(meaning: string, example: string): Reader<T> => reader
 const RUG: Fields<Rug> = { kind: exactly('rug'), width: metres(0.3, 20), depth: metres(0.3, 20), thickness: metres(0.004, 0.06), material };
 const THROW: Fields<Throw> = { kind: exactly('throw'), width: metres(0.3, 3), depth: metres(0.3, 3), material };
 const CURTAIN: Fields<Curtain> = { kind: exactly('curtain'), width: metres(0.3, 10), height: metres(0.3, 10), material, rail: material };
-const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN };
+const colours = optional(reader<readonly string[]>('a list of colours for the covers, such as ["#6e2a26", "#27405e"]', (value) => Array.isArray(value) && value.length > 0 && value.every(isColour)));
+const BOOKS: Fields<Books> = { kind: exactly('books'), width: metres(0.15, 10), depth: metres(0.11, 0.4), material, paper: material, colours };
+const BOOK_PILE: Fields<BookPile> = { kind: exactly('book-pile'), count: reader('a whole number of books between 1 and 12', (value) => Number.isInteger(value) && isNumber(value, 1, 12)), material, paper: material, colours };
+const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN, books: BOOKS, 'book-pile': BOOK_PILE };
 const isMade = (value: unknown): value is Made['kind'] => typeof value === 'string' && Object.hasOwn(MAKES, value);
 const MAKE = { kind: reader<Made['kind']>(`one of ${Object.keys(MAKES).map((kind) => `"${kind}"`).join(', ')}`, isMade) };
 
@@ -84,7 +88,7 @@ const isPath = (value: unknown, ending: string): boolean => typeof value === 'st
 
 const MATERIAL: Fields<Material> = {
   id,
-  colour: reader('the average colour, such as "#b08a5e"', (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)),
+  colour: reader('the average colour, such as "#b08a5e"', isColour),
   roughness: reader('a number between 0 for a mirror and 1 for chalk', (value) => isNumber(value, 0, 1)),
   texture: optional(reader<Texture>(TEXTURE_EXAMPLE, (value) => isObject(value) && Object.keys(value).length === 2 && isPath(value['folder'], '') && isNumber(value['covers'], 0.01, 100))),
 };
