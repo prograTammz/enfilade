@@ -5,6 +5,7 @@ import { placeItems } from '../home-builder/items.ts';
 import { createRandom } from '../home-builder/seeded.ts';
 import type { BookPile, Books, Item, Point } from '../scene-contract/home.ts';
 import { BOOK_COLOURS, createBooks, fillRow, layPile, type LaidBook, type Row } from './books.ts';
+import { drawBooks } from './book-shape.ts';
 import { toShape } from './made-shape.ts';
 import { openWorkshop } from './make.ts';
 
@@ -83,6 +84,32 @@ test('a leaning book touches the book it leans on', () => {
   }
 });
 
+test('volumes of a series look alike and count up', () => {
+  const next = createBooks(createRandom('series'), 0.3, 0.23, BOOK_COLOURS);
+  const books = Array.from({ length: 400 }, next);
+  const series = [...Map.groupBy(books.filter(({ volume }) => volume > 0), ({ design }) => design).values()].slice(0, -1);
+  expect(series.length).toBeGreaterThan(15);
+  for (const volumes of series) {
+    expect(volumes.map(({ volume }) => volume)).toEqual(volumes.map((_, index) => index + 1));
+    expect(volumes.length).toBeGreaterThan(2);
+    expect(new Set(volumes.map(({ high, colour, isHard }) => `${high} ${colour} ${isHard}`)).size).toBe(1);
+  }
+});
+
+test('titles stay on their spines', () => {
+  const books = fill(ROWS['wide']!, 'titles').filter(({ lean }) => lean[0] === 1);
+  for (const book of books) {
+    const print = drawBooks([book], 'cloth', 'paper')[2]!;
+    const [across, up, out] = [0, 1, 2].map((axis) => print.positions.filter((_, index) => index % 3 === axis)) as [number[], number[], number[]];
+    if (across.length === 0) continue;
+    expect(Math.min(...across)).toBeGreaterThan(book.x);
+    expect(Math.max(...across)).toBeLessThan(book.x + book.thick);
+    expect(Math.min(...up)).toBeGreaterThan(book.y);
+    expect(Math.max(...up)).toBeLessThan(book.y + book.high);
+    expect(Math.max(...out)).toBeLessThan(book.z + 0.0003);
+  }
+});
+
 test('a pile gets smaller towards the top, and nothing sinks in', () => {
   const next = createBooks(createRandom('pile'), 0.3, 0.23, BOOK_COLOURS);
   const pile = layPile(createRandom('pile'), Array.from({ length: 8 }, next), 0, 0.4, 0.1);
@@ -110,7 +137,7 @@ describe('books in a home', () => {
     const { placed, made } = furnish();
     const parts = made.get('novels')!;
     expect(parts.length).toBeLessThanOrEqual(5);
-    expect(parts.map(({ material }) => material)).toEqual(['cloth', 'paper']);
+    expect(parts.map(({ material }) => material)).toEqual(['cloth', 'paper', 'cloth']);
     const heights = parts[0]!.positions.filter((_, index) => index % 3 === 1);
     for (const board of [0.1, 0.52, 0.92]) expect(heights.some((height) => Math.abs(height - board) < 1e-6)).toBe(true);
     expect(Math.max(...heights)).toBeLessThan(1.38);

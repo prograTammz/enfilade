@@ -3,7 +3,7 @@ import type { Flat, Vec3 } from '../home-builder/surface.ts';
 
 export interface MadePart {
   readonly material: string;
-  readonly look?: 'sheer' | 'hidden';
+  readonly look?: 'sheer' | 'hidden' | 'print';
   readonly positions: readonly number[];
   readonly normals: readonly number[];
   readonly places: readonly number[];

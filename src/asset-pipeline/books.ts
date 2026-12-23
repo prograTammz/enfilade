@@ -11,6 +11,8 @@ export interface Book {
   readonly deep: number;
   readonly isHard: boolean;
   readonly colour: string;
+  readonly design: string;
+  readonly volume: number;
 }
 
 export interface LaidBook extends Book {
@@ -72,13 +74,15 @@ export function createBooks(random: Random, highest: number, deepest: number, co
   return () => {
     if (series && left > 0) {
       left -= 1;
-      return { ...series, thick: series.thick * between(random, [0.8, 1.2]) };
+      series = { ...series, volume: series.volume + 1 };
+      return { ...series, thick: series.thick * between(random, [0.85, 1.15]) };
     }
     const format = pick(random, fitting);
     const high = Math.min(between(random, format.high), highest);
-    const book = { high, thick: between(random, format.thick), deep: Math.min(high * format.shape * between(random, [0.96, 1.04]), deepest), isHard: random() < format.hard, colour: pick(random, colours) };
-    if (random() < SAME_SERIES) [series, left] = [book, 2 + Math.floor(random() * 5)];
-    return book;
+    const book = { high, thick: between(random, format.thick), deep: Math.min(high * format.shape * between(random, [0.96, 1.04]), deepest), isHard: random() < format.hard, colour: pick(random, colours), design: `${Math.floor(random() * 1e9)}`, volume: 0 };
+    if (random() >= SAME_SERIES) return book;
+    [series, left] = [{ ...book, volume: 1 }, 2 + Math.floor(random() * 5)];
+    return series;
   };
 }
 
@@ -146,7 +150,7 @@ export function fillRow(random: Random, { from, to, height, front, deep, clear }
 export function makeBooks({ width, depth, material, paper, colours = BOOK_COLOURS }: Books, { id, at, turn, height }: Item, onto: PlacedItem): readonly MadePart[] {
   const boards = findBoards(onto, { at, turn, width, depth, height });
   const laid = boards.flatMap((board, index) => fillRow(createRandom(`${id} ${index}`), board, colours));
-  return drawBooks(laid, material, paper, createRandom(`${id} covers`));
+  return drawBooks(laid, material, paper);
 }
 
 export function makeBookPile({ count, material, paper, colours = BOOK_COLOURS }: BookPile, id: string): readonly MadePart[] {
@@ -154,5 +158,5 @@ export function makeBookPile({ count, material, paper, colours = BOOK_COLOURS }:
   const next = createBooks(random, 0.3, 0.23, colours);
   const books = Array.from({ length: count }, next);
   const front = Math.max(...books.map(({ deep }) => deep)) / 2 + SETBACK[1];
-  return drawBooks(layPile(random, books, 0, 0, front), material, paper, random);
+  return drawBooks(layPile(random, books, 0, 0, front), material, paper);
 }
