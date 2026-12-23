@@ -30,6 +30,7 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['a wall material with a typing mistake', 'side', /walls of "side" uses "plastr"/, /Did you mean "plaster"/, (h) => (h.rooms[1].walls = 'plastr')],
   ['a material described twice', 'oak', /more than once/, /Keep one/, (h) => h.materials.push({ ...h.materials[0] })],
   ['a colour that is not a colour', 'oak', /"colour" is "brown"/, /"#b08a5e"/, (h) => (h.materials[0].colour = 'brown')],
+  ['a texture outside the home folder', 'oak', /"texture" is/, /"covers" is how many metres/, (h) => (h.materials[0].texture = { folder: '../secret', covers: 1 })],
   ['two openings in the same place', 'second-window', /overlaps "window"/, /"at"/, (h) => h.openings.push({ ...h.openings[0], id: 'second-window', at: 3 })],
   ['an opening in a room that does not exist', 'window', /no room called "mian"/, /"main"/, (h) => (h.openings[0].wall[0] = 'mian')],
   ['an opening on a side that does not exist', 'window', /"main" has no side 7/, /0 to 3/, (h) => (h.openings[0].wall[1] = 7)],

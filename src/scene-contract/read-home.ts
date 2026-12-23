@@ -1,4 +1,4 @@
-import type { Door, Home, Item, Material, Opening, Passage, Point, Problem, Room, Window } from './home.ts';
+import type { Door, Home, Item, Material, Opening, Passage, Point, Problem, Room, Texture, Window } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -67,10 +67,14 @@ const ITEM: Fields<Item> = {
   turn: reader('a number of degrees between -360 and 360', (value) => isNumber(value, -360, 360)),
 };
 
+const TEXTURE_EXAMPLE = '{ "folder": "textures/oak", "covers": 2 }, where "covers" is how many metres one picture covers';
+const isPath = (value: unknown, ending: string): boolean => typeof value === 'string' && value.endsWith(ending) && /^[\w-]+(\/[\w-]+)*$/.test(value.slice(0, value.length - ending.length));
+
 const MATERIAL: Fields<Material> = {
   id,
   colour: reader('the average colour, such as "#b08a5e"', (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)),
   roughness: reader('a number between 0 for a mirror and 1 for chalk', (value) => isNumber(value, 0, 1)),
+  texture: optional(reader<Texture>(TEXTURE_EXAMPLE, (value) => isObject(value) && Object.keys(value).length === 2 && isPath(value['folder'], '') && isNumber(value['covers'], 0.01, 100))),
 };
 
 const list = reader<readonly unknown[]>('a list', Array.isArray);

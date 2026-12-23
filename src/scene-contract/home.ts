@@ -9,10 +9,16 @@ export interface Room {
   readonly ceiling?: string;
 }
 
+export interface Texture {
+  readonly folder: string;
+  readonly covers: number;
+}
+
 export interface Material {
   readonly id: string;
   readonly colour: string;
   readonly roughness: number;
+  readonly texture?: Texture;
 }
 
 interface Cut {
