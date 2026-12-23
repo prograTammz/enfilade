@@ -9,10 +9,11 @@ Plan: [plan.md](plan.md). Spec: [SPEC-slice-1-apartment.md](../spec/SPEC-slice-1
 ### Task 1: Can the iPhone show 120 fps?
 A throwaway page draws the same scene three ways: from the page, from a background thread, and from a background thread with the conditions the write-up describes.
 - [ ] Each way runs for 60 seconds on the iPhone 17 with Safari's normal settings, while a finger moves the view
-- [ ] The average and longest frame of each way are saved with the Safari version
+- [x] The average and longest frame of each way are saved with the Safari version
 - [ ] The result says which way the engine will draw, and why
 
 **Verify:** you open one link on the iPhone, and the numbers arrive on the laptop.
+**Result:** [not shown](../docs/research/iphone-120.md). No finger movement was recorded in two of the four runs. How the engine draws is waiting for the user's decision.
 **Needs:** your yes to share the page over Tailscale. **Files:** `checks/iphone-120/`, `docs/research/iphone-120.md`. **Size:** M
 
 ### Task 2: Project with its rules built in
