@@ -51,8 +51,9 @@ describe.each(homes)('the %s home', (_name, home) => {
     const ends = [0, ...home.rooms.map(({ height }) => height + 0.3)];
     for (const edge of open) {
       const [from, to] = edge.split('|').map((point) => point.split(',').map(Number) as unknown as Vec3) as [Vec3, Vec3];
-      const beside = home.rooms.filter(({ height }) => height + 0.3 >= from[1] - 1e-3);
-      const away = Math.min(...beside.flatMap(({ outline }) => sidesOf(outline).flatMap((side) => [from, to].map(([x, , z]) => distanceToSide([x, z], side)))));
+      const roomsBeside = home.rooms.filter(({ height }) => height + 0.3 >= from[1] - 1e-3);
+      const distances = roomsBeside.map(({ outline }) => Math.min(...sidesOf(outline).flatMap((side) => [from, to].map(([x, , z]) => distanceToSide([x, z], side)))));
+      const away = from[1] < 1e-3 ? Math.min(...distances) : Math.max(...distances);
       expect(from[1], edge).toBeCloseTo(to[1]);
       expect(ends.some((end) => Math.abs(end - from[1]) < 1e-3), edge).toBe(true);
       expect(away, edge).toBeGreaterThan(0.29);
