@@ -18,5 +18,7 @@
     { "id": "plaster", "colour": "#ece7de", "roughness": 0.92, "texture": { "folder": "textures/painted_plaster_wall", "covers": 2 } },
     { "id": "white-tiles", "colour": "#d8d4c9", "roughness": 0.24, "texture": { "folder": "textures/long_white_tiles", "covers": 1.27 } },
     { "id": "beige-tiles", "colour": "#ab9986", "roughness": 0.45, "texture": { "folder": "textures/interior_tiles", "covers": 1.9 } }
-  ]
+  ],
+  "sun": { "compass": 255, "height": 10.5 },
+  "sky": { "picture": "sky/rooitou_park.webp", "sunAt": 216 }
 }
