@@ -1,0 +1,8 @@
+{
+  "ways": [
+    "page",
+    "thread",
+    "thread-timer",
+    "thread-timer-scroll"
+  ]
+}

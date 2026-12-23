@@ -1,0 +1,119 @@
+{
+  "browser": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "date": "2026-12-23T16:49:49.237Z",
+  "trialsEach": 5,
+  "rightWithOwnTimer": 2,
+  "rightInStepWithScreen": 3,
+  "answers": [
+    {
+      "locked": false,
+      "fullOnTop": true,
+      "answer": "They looked the same",
+      "right": false,
+      "drawn": {
+        "fps": 102.5,
+        "longestMs": 17,
+        "over12Ms": 89
+      }
+    },
+    {
+      "locked": true,
+      "fullOnTop": true,
+      "answer": "Top",
+      "right": true,
+      "drawn": {
+        "fps": 104.3,
+        "longestMs": 16,
+        "over12Ms": 74
+      }
+    },
+    {
+      "locked": false,
+      "fullOnTop": true,
+      "answer": "They looked the same",
+      "right": false,
+      "drawn": {
+        "fps": 104.3,
+        "longestMs": 22,
+        "over12Ms": 69
+      }
+    },
+    {
+      "locked": true,
+      "fullOnTop": false,
+      "answer": "Top",
+      "right": false,
+      "drawn": {
+        "fps": 106.4,
+        "longestMs": 15,
+        "over12Ms": 70
+      }
+    },
+    {
+      "locked": true,
+      "fullOnTop": true,
+      "answer": "Top",
+      "right": true,
+      "drawn": {
+        "fps": 103.7,
+        "longestMs": 15,
+        "over12Ms": 76
+      }
+    },
+    {
+      "locked": false,
+      "fullOnTop": false,
+      "answer": "Bottom",
+      "right": true,
+      "drawn": {
+        "fps": 106.3,
+        "longestMs": 17,
+        "over12Ms": 59
+      }
+    },
+    {
+      "locked": true,
+      "fullOnTop": false,
+      "answer": "Bottom",
+      "right": true,
+      "drawn": {
+        "fps": 106.2,
+        "longestMs": 15,
+        "over12Ms": 58
+      }
+    },
+    {
+      "locked": false,
+      "fullOnTop": true,
+      "answer": "Top",
+      "right": true,
+      "drawn": {
+        "fps": 106,
+        "longestMs": 15,
+        "over12Ms": 56
+      }
+    },
+    {
+      "locked": false,
+      "fullOnTop": false,
+      "answer": "Top",
+      "right": false,
+      "drawn": {
+        "fps": 107.4,
+        "longestMs": 14,
+        "over12Ms": 50
+      }
+    },
+    {
+      "locked": true,
+      "fullOnTop": false,
+      "answer": "Top",
+      "right": false,
+      "drawn": {
+        "fps": 103.4,
+        "longestMs": 16,
+        "over12Ms": 78
+      }
+    }
+  ]
+}
