@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
-import type { Building } from '../home-builder/build-home.ts';
 import { buildDoorBoxes } from '../home-builder/doors.ts';
-import { toFlat } from '../home-builder/surface.ts';
+import { lightCoordinates, type LightLayout } from '../home-builder/light-layout.ts';
+import { toFlat, type Surface } from '../home-builder/surface.ts';
 import { LEAF_THICKNESS, turnLeaf, type Swing } from '../scene-contract/doors.ts';
 import type { FindMaterial } from './materials.ts';
 import { SHADOW_LAYER } from './sun.ts';
@@ -9,12 +9,13 @@ import { SHADOW_LAYER } from './sun.ts';
 const BLOCKER = 'shadow-of-door';
 const INTO_WALL = 0.04;
 
-export function buildMeshes({ surfaces }: Building, findMaterial: FindMaterial): readonly THREE.Mesh[] {
+export function buildMeshes(surfaces: readonly Surface[], layout: LightLayout, findMaterial: FindMaterial): readonly THREE.Mesh[] {
   return [...Map.groupBy(surfaces, ({ finish }) => finish)].map(([finish, group]) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(group.flatMap(({ corners }) => corners.flat()), 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap(() => frame.normal)), 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap((corner) => toFlat(frame, corner))), 2));
+    geometry.setAttribute('uv1', new THREE.Float32BufferAttribute(group.flatMap((surface) => surface.corners.flatMap((corner) => lightCoordinates(surface, layout, corner))), 2));
     const mesh = new THREE.Mesh(geometry, findMaterial(finish));
     mesh.name = finish;
     mesh.receiveShadow = true;

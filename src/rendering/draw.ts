@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { Building } from '../home-builder/build-home.ts';
+import { facesOf, layOutLight, LIGHT_SIZE } from '../home-builder/light-layout.ts';
 import { buildShadowShape, type Block } from '../home-builder/shadow-shape.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home } from '../scene-contract/home.ts';
@@ -52,8 +53,9 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const scene = new THREE.Scene();
   const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, home.sky, home.sun, load)]);
   const sun = createSun(home.sun, home.rooms, buildShadowShape(home, blocks));
+  const layout = layOutLight(facesOf(building), LIGHT_SIZE);
   const doors = building.swings.map((swing) => buildDoor(swing, findMaterial));
-  scene.add(new THREE.HemisphereLight(...FILL), ...sun.parts, ...buildMeshes(building, findMaterial), ...doors);
+  scene.add(new THREE.HemisphereLight(...FILL), ...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors);
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
     const asked = turns.join();

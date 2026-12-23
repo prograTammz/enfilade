@@ -1,6 +1,8 @@
 import type { Building } from './build-home.ts';
 import { toFlat, type Flat, type Surface, type Vec3 } from './surface.ts';
 
+export const LIGHT_SIZE = 1024;
+
 const MARGIN = 2;
 const OUTSIDE_SHARE = 0.25;
 
