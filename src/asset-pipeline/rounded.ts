@@ -106,6 +106,23 @@ export function buildSlab(material: string, outline: Outline, low: number, high:
   return buildLoft(material, [pointAt(middle, low, steps), below[0]!, ...below, ...above, above.at(-1)!, pointAt(middle, high, steps)]);
 }
 
+export function buildFrame(material: string, outline: Outline, low: number, high: number, wide: number, edge: number, steps = STEPS): MadePart {
+  const down = roundEdge(edge, 3);
+  const up = down.toReversed();
+  const rings = [
+    ...up.map(([inset, drop]) => ringAt(shrink(outline, inset), low + drop, steps)),
+    ...down.map(([inset, drop]) => ringAt(shrink(outline, inset), high - drop, steps)),
+    ...up.map(([inset, drop]) => ringAt(shrink(outline, wide - inset), high - drop, steps)),
+    ...down.map(([inset, drop]) => ringAt(shrink(outline, wide - inset), low + drop, steps)),
+  ];
+  return buildLoft(material, [...rings, rings[0]!]);
+}
+
+export function standUp(part: MadePart, height: number): MadePart {
+  const turn = (list: readonly number[], lift: number): readonly number[] => list.map((_, index) => (index % 3 === 0 ? list[index]! : index % 3 === 1 ? lift - list[index + 1]! : list[index - 1]!));
+  return { ...part, positions: turn(part.positions, height), normals: turn(part.normals, 0) };
+}
+
 export function buildRoundBox(material: string, low: Vec3, high: Vec3, edge: number): MadePart {
   const corner: Corner = [edge, edge];
   return buildSlab(material, { width: high[0] - low[0], depth: high[2] - low[2], front: corner, back: corner, at: [(low[0] + high[0]) / 2, (low[2] + high[2]) / 2] }, low[1], high[1], edge, 4);

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Vec3 } from '../home-builder/surface.ts';
 import { countOpenEdges, findCoarsestCurve, volumeOf } from './mesh-checks.ts';
-import { bend, buildRoundBox, buildSlab, buildTube, roundOutline, type Outline } from './rounded.ts';
+import { bend, buildFrame, buildRoundBox, buildSlab, buildTube, roundOutline, standUp, type Outline } from './rounded.ts';
 
 const ROUND: Outline = { width: 0.4, depth: 0.4, front: [0.2, 0.2], back: [0.2, 0.2] };
 const PIPE: readonly Vec3[] = [[0, 0, 0], ...bend([0, 0, 0], [0, 0.5, 0], [0, 0.5, 0.4], 0.1), [0, 0.5, 0.4]];
@@ -9,6 +9,8 @@ const PIPE: readonly Vec3[] = [[0, 0, 0], ...bend([0, 0, 0], [0, 0.5, 0], [0, 0.
 const SHAPES = {
   'a round slab': { part: buildSlab('steel', ROUND, 0, 0.1, 0.01), volume: Math.PI * 0.04 * 0.1 },
   'a rounded box': { part: buildRoundBox('steel', [-0.3, 0.1, -0.2], [0.3, 0.6, 0.2], 0.004), volume: 0.6 * 0.5 * 0.4 },
+  'a frame': { part: buildFrame('steel', { width: 0.6, depth: 0.9, front: [0.01, 0.01], back: [0.01, 0.01] }, 0, 0.03, 0.04, 0.003), volume: 0.03 * (0.6 * 0.9 - 0.52 * 0.82) },
+  'a frame that was stood up': { part: standUp(buildFrame('steel', { width: 0.6, depth: 0.9, front: [0.01, 0.01], back: [0.01, 0.01] }, 0, 0.03, 0.04, 0.003), 0.45), volume: 0.03 * (0.6 * 0.9 - 0.52 * 0.82) },
   'a bent pipe': { part: buildTube('steel', PIPE, 0.02, [1, 0, 0]), volume: Math.PI * 0.0004 * (0.7 + (Math.PI / 2) * 0.1) },
 };
 
