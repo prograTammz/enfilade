@@ -23,7 +23,7 @@ function simplify(outline: readonly Point[]): readonly Point[] {
   for (let index = 0; kept.length > 3 && index < kept.length; ) {
     const [before, at, after] = [kept.at(index - 1)!, kept[index]!, kept[(index + 1) % kept.length]!];
     const way: Point = [after[0] - before[0], after[1] - before[1]];
-    const away = Math.abs(way[0] * (at[1] - before[1]) - way[1] * (at[0] - before[0])) / Math.hypot(...way);
+    const away = Math.abs(way[0] * (at[1] - before[1]) - way[1] * (at[0] - before[0])) / Math.sqrt(way[0] * way[0] + way[1] * way[1]);
     if (away < STRAIGHT) kept = kept.toSpliced(index, 1);
     else index += 1;
   }

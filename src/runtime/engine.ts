@@ -3,12 +3,13 @@ import { buildHome } from '../home-builder/build-home.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import { findDoorAhead } from '../navigation/door-ahead.ts';
 import { chooseStart, createWalker } from '../navigation/walker.ts';
-import { buildSolids } from '../physics/solids.ts';
+import { buildItemBlocks, buildSolids } from '../physics/solids.ts';
 import { createWorld } from '../physics/world.ts';
 import { createDrawing, type PictureSize, type View } from '../rendering/draw.ts';
 import { loadLight } from '../rendering/light.ts';
 import type { LoadFile } from '../rendering/pictures.ts';
 import type { Home } from '../scene-contract/home.ts';
+import { loadFurniture } from './load-furniture.ts';
 import { createLoading, type Tell } from './loading.ts';
 
 export interface DoorAhead {
@@ -33,12 +34,13 @@ export function lookFrom(position: Vec3, target: Vec3): View {
 }
 
 export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, size: PictureSize, load: LoadFile, tell: Tell = () => {}): Promise<Engine> {
-  const loading = createLoading({ building: 1, physics: 2, drawing: 3, picture: 4 }, tell);
+  const loading = createLoading({ building: 1, furniture: 3, physics: 2, drawing: 3, picture: 4 }, tell);
   const building = await loading.run('building', () => buildHome(home));
-  const solids = buildSolids(home, building.holes);
+  const furniture = await loading.run('furniture', (tellShare) => loadFurniture(home, load, tellShare));
+  const blocks = buildSolids(home, building.holes);
   const [world, drawing] = await Promise.all([
-    loading.run('physics', () => createWorld(solids, building.swings)),
-    loading.run('drawing', () => loadLight(home, load).then((light) => createDrawing(canvas, home, building, solids, size, load, light))),
+    loading.run('physics', () => createWorld([...blocks, ...furniture.placed.flatMap(buildItemBlocks)], building.swings)),
+    loading.run('drawing', () => loadLight(home, load).then((light) => createDrawing(canvas, { home, building, blocks, furniture, light }, size, load))),
   ]);
   const walker = createWalker(world, chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));
