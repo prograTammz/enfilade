@@ -8,6 +8,7 @@ import type { Home } from '../scene-contract/home.ts';
 import { balanceBrightness } from './exposure.ts';
 import { createMaterials, type FindMaterial } from './materials.ts';
 import type { LoadFile } from './pictures.ts';
+import { showSky } from './sky.ts';
 import { createSun, SHADOW_LAYER } from './sun.ts';
 
 export interface View {
@@ -30,7 +31,6 @@ export interface Drawing {
 }
 
 const FILL = [0xdfe8f2, 0xcbb79c, 1.2] as const;
-const SKY = 0xbfd9ee;
 const BLOCKER = 'shadow-of-door';
 const INTO_WALL = 0.04;
 const NARROWEST_VIEW = 50;
@@ -94,8 +94,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   balanceBrightness(renderer);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(SKY);
-  const findMaterial = await createMaterials(home.materials, load);
+  const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, home.sky, home.sun, load)]);
   const sun = createSun(home.sun, home.rooms, buildShadowShape(home, blocks));
   const doors = building.swings.map((swing) => buildDoor(swing, findMaterial));
   scene.add(new THREE.HemisphereLight(...FILL), ...sun.parts, ...buildMeshes(building, findMaterial), ...doors);
