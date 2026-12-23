@@ -60,10 +60,11 @@ async function start(): Promise<void> {
     });
 
     if (cpuMs.length < SAMPLES) return;
-    const cpu = summariseFrames(cpuMs.splice(0)).medianMs.toFixed(2);
-    const gpuTime = gpuMs.length ? `${summariseFrames(gpuMs.splice(0)).medianMs.toFixed(2)} ms` : 'not reported';
-    readout.textContent = `${gpu.name} · CPU ${cpu} ms · GPU ${gpuTime}`;
-    document.documentElement.dataset.ready = 'true';
+    const cpu = summariseFrames(cpuMs.splice(0)).medianMs;
+    const gpuTime = gpuMs.length ? summariseFrames(gpuMs.splice(0)).medianMs : null;
+    readout.textContent = `${gpu.name} · CPU ${cpu.toFixed(2)} ms · GPU ${gpuTime === null ? 'not reported' : `${gpuTime.toFixed(2)} ms`}`;
+    // The scripts read these, and wait for "ready" before taking a picture.
+    Object.assign(document.documentElement.dataset, { ready: 'true', cpuMs: cpu, gpuMs: gpuTime ?? '' });
   });
 }
 
