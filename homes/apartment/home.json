@@ -3,7 +3,7 @@
   "rooms": [
     { "id": "living", "outline": [[0, 0], [7.2, 0], [7.2, 5.4], [0, 5.4]], "height": 2.7, "floor": "oak" },
     { "id": "hallway", "outline": [[7.32, 0], [8.62, 0], [8.62, 4.2], [7.32, 4.2]], "height": 2.7, "floor": "oak" },
-    { "id": "bathroom", "outline": [[8.74, 0], [11.14, 0], [11.14, 2], [8.74, 2]], "height": 2.7, "floor": "tiles" }
+    { "id": "bathroom", "outline": [[8.74, 0], [11.14, 0], [11.14, 2], [8.74, 2]], "height": 2.7, "floor": "beige-tiles", "walls": "white-tiles" }
   ],
   "openings": [
     { "id": "south-window", "kind": "window", "wall": ["living", 3], "at": 0.6, "width": 1.6, "height": 2.2, "sill": 0.2 },
@@ -14,7 +14,9 @@
   ],
   "items": [],
   "materials": [
-    { "id": "oak", "colour": "#b08a5e", "roughness": 0.6 },
-    { "id": "tiles", "colour": "#c9d0d2", "roughness": 0.3 }
+    { "id": "oak", "colour": "#94714e", "roughness": 0.35, "texture": { "folder": "textures/herringbone_parquet", "covers": 3.4 } },
+    { "id": "plaster", "colour": "#ece7de", "roughness": 0.92, "texture": { "folder": "textures/painted_plaster_wall", "covers": 2 } },
+    { "id": "white-tiles", "colour": "#d8d4c9", "roughness": 0.24, "texture": { "folder": "textures/long_white_tiles", "covers": 1.27 } },
+    { "id": "beige-tiles", "colour": "#ab9986", "roughness": 0.45, "texture": { "folder": "textures/interior_tiles", "covers": 1.9 } }
   ]
 }
