@@ -1,4 +1,5 @@
 import type { DesktopControls } from '../controls/desktop.ts';
+import type { TouchControls } from '../controls/touch.ts';
 
 const PIXELS_PER_LINE = 16;
 
@@ -32,4 +33,24 @@ export function listenToDesktop(canvas: HTMLCanvasElement, controls: DesktopCont
     },
     { passive: false },
   );
+}
+
+export function listenToTouch(canvas: HTMLCanvasElement, controls: TouchControls): void {
+  const isFinger = (event: PointerEvent): boolean => event.pointerType !== 'mouse';
+  canvas.addEventListener('pointerdown', (event) => {
+    if (!isFinger(event)) return;
+    canvas.setPointerCapture(event.pointerId);
+    controls.touch(event.pointerId, [event.clientX, event.clientY], canvas.clientWidth);
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (isFinger(event)) controls.move(event.pointerId, [event.clientX, event.clientY]);
+  });
+  for (const type of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(type, (event) => controls.lift(event.pointerId));
+
+  addEventListener('blur', () => controls.letGo());
+  document.addEventListener('visibilitychange', () => controls.letGo());
+  const stop = (event: Event): void => {
+    if (event.cancelable) event.preventDefault();
+  };
+  for (const type of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu']) document.addEventListener(type, stop, { passive: false });
 }

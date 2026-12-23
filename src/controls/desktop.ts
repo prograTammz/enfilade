@@ -1,4 +1,4 @@
-import type { Controls } from './intent.ts';
+import { fade, type Controls } from './intent.ts';
 
 type Action = 'forward' | 'back' | 'left' | 'right' | 'turnLeft' | 'turnRight' | 'hurry';
 
@@ -30,7 +30,6 @@ export interface DesktopControls extends Controls {
   swipe(right: number, down: number): void;
 }
 
-const fade = (seconds: number, over: number): number => 1 - Math.exp(-seconds / over);
 const clamp = (value: number, most: number): number => Math.min(Math.max(value, -most), most);
 
 export function createDesktopControls(): DesktopControls {

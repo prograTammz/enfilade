@@ -8,8 +8,14 @@
     <link rel="stylesheet" href="/src/page/page.css" />
   </head>
   <body>
-    <canvas></canvas>
-    <p id="message">Getting the home ready…</p>
+    <canvas aria-label="A home you can walk through"></canvas>
+    <div id="stick" hidden><i></i></div>
+    <p id="guide" hidden></p>
+    <button id="help" type="button" aria-controls="guide" aria-expanded="false" hidden>How to move</button>
+    <div id="cover">
+      <p id="message" role="status">Getting the home ready</p>
+      <progress id="progress" max="1" value="0" aria-label="Getting the home ready"></progress>
+    </div>
     <script type="module" src="/src/page/start.ts"></script>
   </body>
 </html>

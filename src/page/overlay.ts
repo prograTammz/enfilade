@@ -1,0 +1,65 @@
+import { STICK_REACH, type Stick } from '../controls/touch.ts';
+
+const GUIDES = {
+  touch: 'Left thumb: walk\nRight thumb: look around',
+  desktop: 'W A S D or the up and down arrows: walk\nDrag, or the left and right arrows: look around\nShift: go faster\nTrackpad: swipe with two fingers',
+};
+
+export interface Overlay {
+  tell(share: number): void;
+  fail(reason: string): void;
+  lift(): void;
+  offerHelp(): void;
+  hideGuide(): void;
+  drawStick(stick: Stick | null): void;
+}
+
+const find = <Found extends HTMLElement>(id: string): Found => document.getElementById(id) as Found;
+
+export function createOverlay(): Overlay {
+  const [cover, message, guide, help, stick] = ['cover', 'message', 'guide', 'help', 'stick'].map((id) => find(id)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  const progress = find<HTMLProgressElement>('progress');
+  const thumb = stick.querySelector('i')!;
+  let drawn: Stick | null = null;
+
+  const showGuide = (shown: boolean): void => {
+    guide.hidden = !shown;
+    help.setAttribute('aria-expanded', String(shown));
+  };
+
+  return {
+    tell(share) {
+      progress.value = share;
+    },
+    fail(reason) {
+      message.textContent = reason;
+      progress.hidden = true;
+      cover.classList.remove('lifted');
+    },
+    lift() {
+      message.textContent = '';
+      progress.hidden = true;
+      cover.classList.add('lifted');
+    },
+    offerHelp() {
+      guide.textContent = matchMedia('(pointer: coarse)').matches ? GUIDES.touch : GUIDES.desktop;
+      help.hidden = false;
+      showGuide(true);
+      help.addEventListener('click', () => {
+        showGuide(guide.hidden !== false);
+        help.blur();
+      });
+    },
+    hideGuide: () => showGuide(false),
+    drawStick(next) {
+      if (next === drawn) return;
+      drawn = next;
+      stick.hidden = !next;
+      if (!next) return;
+      const [x, y] = [next.thumb[0] - next.centre[0], next.thumb[1] - next.centre[1]];
+      const share = Math.min(STICK_REACH / Math.max(Math.hypot(x, y), 1), 1);
+      stick.style.transform = `translate(${next.centre[0]}px, ${next.centre[1]}px)`;
+      thumb.style.transform = `translate(${x * share}px, ${y * share}px)`;
+    },
+  };
+}

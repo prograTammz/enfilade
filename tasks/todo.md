@@ -70,9 +70,9 @@ A person-sized body walks on a fixed clock, and the view moves smoothly at 120 f
 
 ### Task 7: Touch and loading
 Walk with one thumb, look with the other, and see progress while the home gets ready.
-- [ ] Walking and looking work at the same time, and the page never scrolls or zooms
-- [ ] Buttons are at least 44 px and stay clear of the iPhone's screen edges
-- [ ] The walk starts only when everything is ready, with progress shown until then
+- [x] Walking and looking work at the same time, and the page never scrolls or zooms
+- [x] Buttons are at least 44 px and stay clear of the iPhone's screen edges
+- [x] The walk starts only when everything is ready, with progress shown until then
 
 **Verify:** touch tests in Playwright, then the iPhone at checkpoint 2.
 **Needs:** 6. **Files:** `src/controls/touch.ts`, `src/runtime/loading.ts`, `src/page/overlay.ts`, their tests. **Size:** M

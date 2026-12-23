@@ -46,7 +46,8 @@ function chooseViewAngle(shape: number): number {
 export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, building: Building, size: PictureSize): Promise<Drawing> {
   const renderer = new THREE.WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: true });
   await renderer.init();
-  if (!('device' in renderer.backend)) throw new Error('This browser cannot draw with WebGPU.');
+  const { device } = renderer.backend as { device?: GPUDevice };
+  if (!device) throw new Error('This browser cannot draw with WebGPU.');
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
@@ -80,6 +81,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       aim(view);
       await renderer.compileAsync(scene, camera);
       renderer.render(scene, camera);
+      await device.queue.onSubmittedWorkDone();
     },
   };
 }
