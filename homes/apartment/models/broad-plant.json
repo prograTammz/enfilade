@@ -1,0 +1,17 @@
+{
+  "name": "broad-plant",
+  "source": "https://polyhaven.com/a/potted_plant_02",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "potted_plant_02_2k.gltf",
+    "sha256": "80ab49cb61737244f50b805ddde3dd64e461b2a244817f8882e95a97c916d158",
+    "triangles": 69806
+  },
+  "size": [
+    0.7012,
+    0.8412,
+    0.6574
+  ],
+  "triangles": 19925,
+  "bytes": 766820
+}

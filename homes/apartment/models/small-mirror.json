@@ -1,0 +1,17 @@
+{
+  "name": "small-mirror",
+  "source": "https://polyhaven.com/a/ornate_mirror_01",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "ornate_mirror_01_2k.gltf",
+    "sha256": "3f8ba6b8b02fd2df140c5f191ab4fe287fe27560bceeeee9c49bad6170ac1f9d",
+    "triangles": 14246
+  },
+  "size": [
+    0.4865,
+    0.7442,
+    0.026
+  ],
+  "triangles": 14246,
+  "bytes": 296836
+}

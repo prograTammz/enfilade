@@ -1,0 +1,17 @@
+{
+  "name": "wicker-basket",
+  "source": "https://polyhaven.com/a/wicker_basket_01",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "wicker_basket_01_1k.gltf",
+    "sha256": "9ad86c33f00f46a18c9bc8bfc28c0036090ee819f7270d0028ec408512c04094",
+    "triangles": 22276
+  },
+  "size": [
+    0.3832,
+    0.1174,
+    0.295
+  ],
+  "triangles": 19986,
+  "bytes": 603288
+}

@@ -1,0 +1,17 @@
+{
+  "name": "bookshelf",
+  "source": "https://polyhaven.com/a/steel_frame_shelves_01",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "steel_frame_shelves_01_2k.gltf",
+    "sha256": "42c992b86966deace163e701fb45df82743d42716eefbedb533e550bcc879b6b",
+    "triangles": 4348
+  },
+  "size": [
+    1.0972,
+    2.14,
+    0.502
+  ],
+  "triangles": 4348,
+  "bytes": 226680
+}

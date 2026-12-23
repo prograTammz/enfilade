@@ -1,0 +1,17 @@
+{
+  "name": "dining-table",
+  "source": "https://polyhaven.com/a/dining_table",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "dining_table_2k.gltf",
+    "sha256": "694264f7637b0bb68e1f54483a43d95d1ac41c26993b5b8f63ed8a5fc4e9e366",
+    "triangles": 1048
+  },
+  "size": [
+    2.2559,
+    0.877,
+    1.3902
+  ],
+  "triangles": 1048,
+  "bytes": 452744
+}

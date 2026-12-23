@@ -1,0 +1,17 @@
+{
+  "name": "small-plant",
+  "source": "https://polyhaven.com/a/potted_plant_04",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "potted_plant_04_1k.gltf",
+    "sha256": "b3a3bc3e97da75844999c4da07b7104b6c023f729a7c045979929b9504184339",
+    "triangles": 8929
+  },
+  "size": [
+    0.1679,
+    0.2675,
+    0.1848
+  ],
+  "triangles": 8929,
+  "bytes": 235220
+}

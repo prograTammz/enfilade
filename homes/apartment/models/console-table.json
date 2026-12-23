@@ -1,0 +1,17 @@
+{
+  "name": "console-table",
+  "source": "https://polyhaven.com/a/chinese_console_table",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "chinese_console_table_2k.gltf",
+    "sha256": "60a85a2da302ee05abc83bec242c348488aa604d23c9c0579f470747f16de1c1",
+    "triangles": 13648
+  },
+  "size": [
+    1.7196,
+    0.6607,
+    0.3388
+  ],
+  "triangles": 13648,
+  "bytes": 620860
+}

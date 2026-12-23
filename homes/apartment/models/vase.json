@@ -1,0 +1,17 @@
+{
+  "name": "vase",
+  "source": "https://polyhaven.com/a/ceramic_vase_02",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "ceramic_vase_02_1k.gltf",
+    "sha256": "1bda047833b68c2c1b190ee53a55b1aa42d30748c84739909b6ca65b2f2d76c9",
+    "triangles": 11128
+  },
+  "size": [
+    0.2184,
+    0.3092,
+    0.2184
+  ],
+  "triangles": 5812,
+  "bytes": 138916
+}

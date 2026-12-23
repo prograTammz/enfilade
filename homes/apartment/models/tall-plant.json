@@ -1,0 +1,17 @@
+{
+  "name": "tall-plant",
+  "source": "https://polyhaven.com/a/potted_plant_01",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "potted_plant_01_2k.gltf",
+    "sha256": "41357028b8a7861c596cadc51c8793448c18c42e8d84d834ebe7993b5b30c924",
+    "triangles": 176226
+  },
+  "size": [
+    0.5874,
+    1.3502,
+    0.6336
+  ],
+  "triangles": 19867,
+  "bytes": 1032612
+}

@@ -1,0 +1,17 @@
+{
+  "name": "lounge-chair",
+  "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "mid_century_lounge_chair_2k.gltf",
+    "sha256": "c626222ebe4bc2b98bc1f5ca0cb6ae6f649d995a8f2cee6a6c1d78f060859baa",
+    "triangles": 6148
+  },
+  "size": [
+    1.0086,
+    1.1691,
+    1.1903
+  ],
+  "triangles": 6148,
+  "bytes": 403688
+}

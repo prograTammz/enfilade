@@ -1,0 +1,17 @@
+{
+  "name": "apple",
+  "source": "https://polyhaven.com/a/food_apple_01",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "food_apple_01_1k.gltf",
+    "sha256": "6a7dc1cda1271c8b08e36e2b9fd44371b7149cca6262c71bc36d971cdac4325f",
+    "triangles": 7012
+  },
+  "size": [
+    0.0976,
+    0.0854,
+    0.0959
+  ],
+  "triangles": 2948,
+  "bytes": 99468
+}

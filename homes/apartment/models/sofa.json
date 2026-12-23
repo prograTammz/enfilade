@@ -1,0 +1,17 @@
+{
+  "name": "sofa",
+  "source": "https://polyhaven.com/a/sofa_02",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "sofa_02_2k.gltf",
+    "sha256": "bd117710418921ece26af1ecb0b64d66b56ab7f96ff500f96044c11029c962ac",
+    "triangles": 2728
+  },
+  "size": [
+    1.8072,
+    0.7095,
+    0.8178
+  ],
+  "triangles": 2728,
+  "bytes": 238420
+}

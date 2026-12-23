@@ -1,0 +1,17 @@
+{
+  "name": "lemon",
+  "source": "https://polyhaven.com/a/lemon",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "lemon_1k.gltf",
+    "sha256": "b9cbb0cda757eee2e8f76b9fe9021b0ef208d10a61bae4ac73d5f2c1c20865e3",
+    "triangles": 4012
+  },
+  "size": [
+    0.0687,
+    0.0954,
+    0.0683
+  ],
+  "triangles": 3000,
+  "bytes": 159668
+}

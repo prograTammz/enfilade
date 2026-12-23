@@ -1,0 +1,17 @@
+{
+  "name": "wooden-plate",
+  "source": "https://polyhaven.com/a/carved_wooden_plate",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "carved_wooden_plate_1k.gltf",
+    "sha256": "90ec83004a3fd256fb846c7b04fbf0b2514f0e99b2bb7aeb586f62b844ed9219",
+    "triangles": 2112
+  },
+  "size": [
+    0.2718,
+    0.0381,
+    0.2688
+  ],
+  "triangles": 2112,
+  "bytes": 97968
+}

@@ -1,0 +1,17 @@
+{
+  "name": "tea-set",
+  "source": "https://polyhaven.com/a/tea_set_01",
+  "licence": "CC0-1.0",
+  "original": {
+    "file": "tea_set_01_1k.gltf",
+    "sha256": "479b93c5e5f121994a5582b329132c70c2076b2990673f9169721541e5c389a2",
+    "triangles": 40296
+  },
+  "size": [
+    0.9185,
+    0.165,
+    0.4839
+  ],
+  "triangles": 19880,
+  "bytes": 353824
+}
