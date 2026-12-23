@@ -5,13 +5,11 @@ import type { Vec3 } from '../home-builder/surface.ts';
 import type { PictureSize, View } from '../rendering/draw.ts';
 import { lookFrom, startEngine, type Engine } from '../runtime/engine.ts';
 import { createLoading } from '../runtime/loading.ts';
-import { checkHome } from '../scene-contract/check-home.ts';
-import type { Home } from '../scene-contract/home.ts';
 import { listenForDoors, listenToDesktop, listenToTouch } from './listen.ts';
+import { loadFile, loadHome } from './load.ts';
 import { measureSpeed } from './measure.ts';
 import { createOverlay } from './overlay.ts';
 
-const HOME_FILE = 'home.json';
 const EYE_HEIGHT = 1.6;
 const SHARPEST_SCALE = 2;
 const FRAMES_BEFORE_A_PICTURE = 3;
@@ -26,18 +24,6 @@ function readPlace(query: URLSearchParams, name: string): Vec3 | null {
 
 const measurePage = (): PictureSize => ({ width: canvas.clientWidth, height: canvas.clientHeight, scale: Math.min(devicePixelRatio, SHARPEST_SCALE) });
 const nextFrame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
-
-async function loadFile(path: string): Promise<Blob> {
-  const response = await fetch(`/home/${path}`);
-  if (!response.ok) throw new Error(path === HOME_FILE ? 'The home could not be loaded.' : `A picture of this home could not be loaded: ${path}.`);
-  return response.blob();
-}
-
-async function loadHome(): Promise<Home> {
-  const { home, problems } = checkHome(await (await loadFile(HOME_FILE)).text());
-  if (!home || problems.length > 0) throw new Error(problems.map(({ item, problem, fix }) => `${item}: ${problem} ${fix}`).join('\n'));
-  return home;
-}
 
 async function holdStill(engine: Engine, view: View): Promise<void> {
   addEventListener('resize', () => {
