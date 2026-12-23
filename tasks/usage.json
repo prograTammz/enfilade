@@ -4,5 +4,6 @@
   { "work": "Phase 2: tasks 4 to 8, the simulator and the iPhone", "date": "2026-12-23", "fiveHourPercent": { "before": 48, "after": 77 }, "weeklyPercent": { "before": 17, "after": 20 } },
   { "work": "Phase 3: tasks 9 to 11, textures, sun and baked light", "date": "2026-12-23", "fiveHourPercent": { "before": 0, "after": 49 }, "weeklyPercent": { "before": 21, "after": 27 } },
   { "work": "Phase 3: tasks 12, 13 and 15, importing, placing and making furniture", "date": "2026-12-23", "fiveHourPercent": { "before": 49, "after": 83 }, "weeklyPercent": { "before": 27, "after": 31 } },
-  { "work": "Phase 3: tasks 16 and 17, books and bathroom fittings", "date": "2026-12-24", "fiveHourPercent": { "before": 0, "after": 13 }, "weeklyPercent": { "before": 32, "after": 34 } }
+  { "work": "Phase 3: tasks 16 and 17, books and bathroom fittings", "date": "2026-12-24", "fiveHourPercent": { "before": 0, "after": 13 }, "weeklyPercent": { "before": 32, "after": 34 } },
+  { "work": "Glass table, floor lamp and large mirror, for task 18", "date": "2026-12-24", "fiveHourPercent": { "before": 13, "after": 15 }, "weeklyPercent": { "before": 34, "after": 34 } }
 ]
