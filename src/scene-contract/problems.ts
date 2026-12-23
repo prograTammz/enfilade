@@ -1,6 +1,6 @@
-import { THICKEST_WALL, THINNEST_WALL, type Home, type Item, type Opening, type Problem, type Room } from './home.ts';
+import { OUTER_WALL, THICKEST_WALL, THINNEST_WALL, type Home, type Item, type Opening, type Problem, type Room } from './home.ts';
 import { findSimilar, quoteAll } from './names.ts';
-import { crossesItself, distanceBetween, findFacing, isInside, overlaps, sidesOf, signedArea, type Facing } from './plan.ts';
+import { along, crossesItself, distanceBetween, distanceToSide, findFacing, isInside, overlaps, sidesOf, signedArea, type Facing } from './plan.ts';
 
 const SLACK = 0.01;
 const SHORTEST_SIDE = 0.1;
@@ -46,8 +46,16 @@ function describeUnknownRoom(item: string, name: string, rooms: readonly Room[])
   return { item, problem: `There is no room called "${name}".`, fix: similar ? `Did you mean "${similar}"?` : `Use one of: ${quoteAll(names)}.` };
 }
 
+function checkTop(opening: Opening, room: Room): readonly Problem[] {
+  const sill = opening.kind === 'window' ? opening.sill : 0;
+  const top = sill + opening.height;
+  if (top <= room.height + SLACK) return [];
+  const fix = sill < room.height ? `Set "height" to at most ${roundDown(room.height - sill)}${sill > 0 ? ', or lower "sill"' : ''}.` : `Set "sill" below ${room.height}.`;
+  return [{ item: opening.id, problem: `The top is at ${round(top)} m, but "${room.id}" is ${room.height} m high.`, fix }];
+}
+
 function checkFit(opening: Opening, room: Room): readonly Problem[] {
-  const { id, kind, at, width, height } = opening;
+  const { id, kind, at, width } = opening;
   const [, side] = opening.wall;
   const wall = sidesOf(room.outline)[side];
   if (!wall) return [{ item: id, problem: `"${room.id}" has no side ${side}.`, fix: `Use a side from 0 to ${room.outline.length - 1}. Side 0 runs from the first corner to the second.` }];
@@ -59,12 +67,7 @@ function checkFit(opening: Opening, room: Room): readonly Problem[] {
   } else if (at + width > wall.length + SLACK) {
     problems.push({ item: id, problem: `The ${kind} ends ${round(at + width)} m along the wall, but ${length}.`, fix: `Set "at" to at most ${roundDown(wall.length - width)}, or make it narrower.` });
   }
-  const sill = opening.kind === 'window' ? opening.sill : 0;
-  if (sill + height > room.height + SLACK) {
-    const fix = sill < room.height ? `Set "height" to at most ${roundDown(room.height - sill)}${sill > 0 ? ', or lower "sill"' : ''}.` : `Set "sill" below ${room.height}.`;
-    problems.push({ item: id, problem: `The top is at ${round(sill + height)} m, but "${room.id}" is ${room.height} m high.`, fix });
-  }
-  return problems;
+  return [...problems, ...checkTop(opening, room)];
 }
 
 interface Placed {
@@ -77,7 +80,8 @@ const covers = ({ from, to }: Facing, { at, width }: Opening): boolean => from <
 const touches = ({ from, to }: Facing, { at, width }: Opening): boolean => Math.min(to, at + width) - Math.max(from, at) > SLACK;
 
 function checkOtherSide({ opening, room, facing }: Placed): readonly Problem[] {
-  if (opening.kind === 'window' || facing.some((other) => covers(other, opening))) return [];
+  const through = facing.find((other) => covers(other, opening));
+  if (through) return checkTop(opening, through.room);
   const partly = facing.find((other) => touches(other, opening));
   if (!partly) return [];
   const { id, kind, width } = opening;
@@ -85,6 +89,17 @@ function checkOtherSide({ opening, room, facing }: Placed): readonly Problem[] {
   const most = roundDown(Math.min(partly.to, sidesOf(room.outline)[opening.wall[1]]!.length) - width);
   const fix = most >= least ? `Set "at" between ${least} and ${most}.` : `Set "at" to ${least} and "width" to at most ${roundDown(most + width - least)}.`;
   return [{ item: id, problem: `The ${kind} opens only partly into "${partly.room.id}". The rest runs into a wall.`, fix }];
+}
+
+function checkOutside({ opening, room, facing }: Placed, rooms: readonly Room[]): readonly Problem[] {
+  if (facing.some((other) => touches(other, opening))) return [];
+  const own = sidesOf(room.outline)[opening.wall[1]]!;
+  const outer = [0, 0.5, 1].map((part) => along(own, opening.at + opening.width * part, OUTER_WALL));
+  const blocking = rooms.find((other) =>
+    sidesOf(other.outline).some((side, index) => (other !== room || index !== opening.wall[1]) && outer.some((point) => distanceToSide(point, side) < OUTER_WALL - SLACK)),
+  );
+  if (!blocking) return [];
+  return [{ item: opening.id, problem: `The ${opening.kind} is blocked by an outer wall of "${blocking.id}".`, fix: `Outer walls are ${OUTER_WALL} m thick. Move the ${opening.kind} along its wall, away from that corner.` }];
 }
 
 interface Span {
@@ -158,7 +173,7 @@ export function findProblems(home: Home, brokenIds: ReadonlySet<string> = new Se
     openingProblems.push(...found);
     if (room && found.length === 0) placed.push({ opening, room, facing: findFacing(room, side, usable) });
   }
-  if (roomProblems.length === 0) openingProblems.push(...placed.flatMap(checkOtherSide), ...checkClashes(placed));
+  if (roomProblems.length === 0) openingProblems.push(...placed.flatMap(checkOtherSide), ...placed.flatMap((one) => checkOutside(one, usable)), ...checkClashes(placed));
 
   const planIsSound = roomProblems.length + openingProblems.length + brokenIds.size === 0 && rooms.length > 0;
   return [

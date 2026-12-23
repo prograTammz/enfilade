@@ -164,12 +164,6 @@ If 6 or 7 fails, slice 2 does not start until we have agreed what to change.
 - More than one floor and stairs: not promised for V1.
 - Comparison with plain three.js and Pascal: slice 6, with all 10 briefs.
 
-## Open questions
+## Answered questions
 
-None for you. The first task answers the one that is left: can Safari on the iPhone show 120 fps without a changed setting?
-
-What we know so far:
-
-- Both slice 0 runs on the iPhone 17 stayed at exactly 60 fps.
-- WebKit's request for 120 fps pages is [still open](https://bugs.webkit.org/show_bug.cgi?id=173434).
-- The background-thread method comes from [one developer's write-up](https://rida.dev/blog/bypassing-ios-safari-60-fps-limit) of November 2026. three.js can draw this way, but we have not tried it.
+**Can Safari on the iPhone show 120 fps without a changed setting?** [Not shown](../docs/research/iphone-120.md). On 23 December 2026 the user chose to follow each browser's own clock. The laptop keeps the 120 target. On the iPhone, visitors get a steady 60, and 120 is measured with Safari's limit switched off. The engine stays separate from the page, so it can move to a background thread later.

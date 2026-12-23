@@ -12,6 +12,11 @@ function broken(change: (home: Loose) => void, name = 'plain'): string {
   return JSON.stringify(home);
 }
 
+function addNorth(home: Loose, x: number): void {
+  home.rooms.push({ id: 'north', outline: [[x, -3], [8, -3], [8, -0.12], [x, -0.12]], height: 2.7, floor: 'oak' });
+  home.openings.push({ id: 'north-door', kind: 'door', wall: ['north', 0], at: 1, width: 0.9, height: 2.1 });
+}
+
 test.each(['plain', 'slanted'])('the %s fixture has no problems', (name) => {
   const { home, problems } = checkHome(fixture(name));
   expect(problems).toEqual([]);
@@ -30,6 +35,9 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['an outline that crosses itself', 'side', /crosses itself/, /order/, (h) => (h.rooms[1].outline = [[5.12, 0], [8.12, 4], [8.12, 0], [5.12, 4]])],
   ['a room nobody can enter', 'side', /cannot be reached/, /door.*passage/, (h) => h.openings.splice(2, 1)],
   ['an item outside its room', 'table', /outside "main"/, /"room" to "side"/, (h) => (h.items[0].at = [6, 2])],
+  ['a window that looks half into a room', 'window', /only partly into "north"/, /"at"/, (h) => addNorth(h, 2)],
+  ['a door taller than the room behind it', 'between', /top is at 2\.6 m.*"side" is 2\.4 m high/, /"height" to at most 2\.4/, (h) => { h.rooms[1].height = 2.4; h.openings[2].height = 2.6; }],
+  ['a window behind the outer wall of another room', 'window', /blocked by an outer wall of "north"/, /away from that corner/, (h) => addNorth(h, 3.7)],
   ['two things with the same id', 'main', /used 2 times/, /different "id"/, (h) => (h.items[0].id = 'main')],
 ])('finds %s', (_mistake, item, problem, fix, change) => {
   const { problems } = checkHome(broken(change));

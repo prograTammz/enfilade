@@ -52,4 +52,5 @@ export interface Problem {
 }
 
 export const THINNEST_WALL = 0.05;
+export const OUTER_WALL = 0.3;
 export const THICKEST_WALL = 0.6;

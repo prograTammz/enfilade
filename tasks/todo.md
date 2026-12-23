@@ -10,10 +10,10 @@ Plan: [plan.md](plan.md). Spec: [SPEC-slice-1-apartment.md](../spec/SPEC-slice-1
 A throwaway page draws the same scene three ways: from the page, from a background thread, and from a background thread with the conditions the write-up describes.
 - [ ] Each way runs for 60 seconds on the iPhone 17 with Safari's normal settings, while a finger moves the view
 - [x] The average and longest frame of each way are saved with the Safari version
-- [ ] The result says which way the engine will draw, and why
+- [x] The result says which way the engine will draw, and why
 
 **Verify:** you open one link on the iPhone, and the numbers arrive on the laptop.
-**Result:** [not shown](../docs/research/iphone-120.md). No finger movement was recorded in two of the four runs. How the engine draws is waiting for the user's decision.
+**Result:** [not shown](../docs/research/iphone-120.md). No finger movement was recorded in two of the four runs. The user chose to follow each browser's own clock: 120 on the laptop, a steady 60 in Safari on the iPhone.
 **Needs:** your yes to share the page over Tailscale. **Files:** `checks/iphone-120/`, `docs/research/iphone-120.md`. **Size:** M
 
 ### Task 2: Project with its rules built in
@@ -35,17 +35,17 @@ The format for rooms, openings and items, with errors an agent can act on.
 **Needs:** 2. **Files:** `src/scene-contract/home.ts`, `src/scene-contract/problems.ts`, their tests, `bin/enfilade.ts`, `homes/fixtures/`. **Size:** M
 
 ### Checkpoint 1
-- [ ] We know how the engine will draw on the iPhone
-- [ ] You have seen the scene file and the errors it gives
-- [ ] You approve before phase 2
+- [x] We know how the engine will draw on the iPhone
+- [x] You have seen the scene file and the errors it gives
+- [x] You approve before phase 2 (approved on 23 December 2026)
 
 ## Phase 2: Walk an empty home
 
 ### Task 4: Rooms from the scene file
 Walls with real thickness, floors, ceilings, and holes for windows and doors.
-- [ ] Both fixtures build with no gaps, no overlapping faces and no faces pointing the wrong way
-- [ ] Every surface has its own place in the light map, with none overlapping
-- [ ] Slanted walls meet cleanly at the corners
+- [x] Both fixtures build with no gaps, no overlapping faces and no faces pointing the wrong way
+- [x] Every surface has its own place in the light map, with none overlapping
+- [x] Slanted walls meet cleanly at the corners
 
 **Verify:** unit tests on area, volume and edges for both fixtures.
 **Needs:** 3. **Files:** `src/home-builder/walls.ts`, `src/home-builder/openings.ts`, `src/home-builder/light-layout.ts`, their tests. **Size:** M

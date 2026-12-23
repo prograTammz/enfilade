@@ -10,10 +10,12 @@ export interface Side {
   readonly length: number;
 }
 
-const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];
-const dot = (a: Point, b: Point): number => a[0] * b[0] + a[1] * b[1];
+export const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1]];
+export const dot = (a: Point, b: Point): number => a[0] * b[0] + a[1] * b[1];
 const cross = (a: Point, b: Point): number => a[0] * b[1] - a[1] * b[0];
 const moveAlong = (from: Point, direction: Point, distance: number): Point => [from[0] + direction[0] * distance, from[1] + direction[1] * distance];
+
+export const along = ({ from, along: way, outward }: Side, distance: number, out = 0): Point => moveAlong(moveAlong(from, way, distance), outward, out);
 
 export function signedArea(outline: readonly Point[]): number {
   return outline.reduce((sum, corner, index) => sum + cross(corner, outline[(index + 1) % outline.length]!), 0) / 2;
@@ -43,7 +45,7 @@ export function isInside(point: Point, outline: readonly Point[]): boolean {
   }, false);
 }
 
-function meetingPoints(side: Side, other: Side): readonly number[] {
+export function meetingPoints(side: Side, other: Side): readonly number[] {
   const turn = cross(side.along, other.along);
   const gap = minus(other.from, side.from);
   if (Math.abs(turn) < TOUCHING) return [dot(gap, side.along), dot(gap, side.along) + other.length * dot(other.along, side.along)];
