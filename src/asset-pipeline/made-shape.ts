@@ -58,6 +58,17 @@ export function buildBox(material: string, low: Vec3, high: Vec3): MadePart {
   };
 }
 
+export function splitGlass(pane: MadePart, through: number): readonly [face: MadePart, rim: MadePart] {
+  const isFace = (index: number): boolean => {
+    const first = index - (index % 3);
+    return pane.indices.slice(first, first + 3).every((corner) => Math.abs(pane.normals[corner * 3 + through]!) > 0.9);
+  };
+  return [
+    { ...pane, look: 'glass', indices: pane.indices.filter((_, index) => isFace(index)) },
+    { ...pane, indices: pane.indices.filter((_, index) => !isFace(index)) },
+  ];
+}
+
 export function toShape(parts: readonly MadePart[]): Shape {
   let corners = 0;
   const indices = parts.flatMap((part) => {

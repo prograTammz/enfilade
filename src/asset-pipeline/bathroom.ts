@@ -1,6 +1,6 @@
 import type { Flat, Vec3 } from '../home-builder/surface.ts';
 import type { Basin, Shower, ShowerScreen, Tap, Toilet } from '../scene-contract/home.ts';
-import { buildBox, type MadePart } from './made-shape.ts';
+import { buildBox, splitGlass, type MadePart } from './made-shape.ts';
 import { bend, buildLoft, buildRoundBox, buildSlab, buildTube, pointAt, ringAt, roundEdge, shrink, smoothLine, type Outline, type Ring } from './rounded.ts';
 
 const CERAMIC = { tall: 0.13, floor: 0.02, edge: 0.007, side: 0.05, ledge: 0.105, front: 0.04 };
@@ -132,11 +132,9 @@ export function makeShower({ tall, reach, material }: Shower): readonly MadePart
 export function makeShowerScreen({ width, tall, material, metal }: ShowerScreen): readonly MadePart[] {
   const [left, right, half, rail, foot] = [-width / 2, width / 2, 0.004, 0.011, 0.012];
   const pane = buildBox(material, [left + 0.004, 0.004, -half], [right, tall, half]);
-  const isRim = (corner: number): boolean => Math.abs(pane.normals[corner * 3 + 2]!) < 0.5;
-  const side = (wanted: boolean): readonly number[] => pane.indices.filter((corner) => isRim(corner) === wanted);
+
   return [
-    { ...pane, look: 'glass', indices: side(false) },
-    { ...pane, indices: side(true) },
+    ...splitGlass(pane, 2),
     buildRoundBox(metal, [left, 0, -rail], [left + 0.02, tall, rail], 0.0015),
     buildRoundBox(metal, [left + 0.02, 0, -rail], [right, foot, rail], 0.0015),
     { ...buildBox(material, [left, 0, -rail], [right, tall, rail]), look: 'hidden' },
