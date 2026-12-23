@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>Phone test</title>
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #111; color: #fff; font: 17px/1.45 system-ui, sans-serif; }
+      canvas { display: block; }
+      #panel {
+        position: fixed; inset: auto 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); background: rgb(0 0 0 / 70%);
+        font-variant-numeric: tabular-nums;
+      }
+      p { margin: 0; }
+      button { width: 100%; min-height: 50px; margin-top: 14px; border: 0; border-radius: 12px; background: #fff; color: #111; font: inherit; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="panel"><p id="message">Lighting the room…</p><button id="start" hidden>Start the 3-minute test</button></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

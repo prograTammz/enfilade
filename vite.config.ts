@@ -32,5 +32,6 @@ export default defineConfig({
   root: 'checks',
   plugins: [receiveReports],
   // Clear of the ports used by other projects on this Mac (5173, 5174, 8787).
-  server: { port: 5190, strictPort: true },
+  // Tailscale passes the phone's requests on under this Mac's private .ts.net name.
+  server: { port: 5190, strictPort: true, allowedHosts: ['.ts.net'] },
 });
