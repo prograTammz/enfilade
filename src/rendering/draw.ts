@@ -1,12 +1,14 @@
 import * as THREE from 'three/webgpu';
 import type { Building } from '../home-builder/build-home.ts';
 import { buildDoorBoxes } from '../home-builder/doors.ts';
+import { buildShadowShape, type Block } from '../home-builder/shadow-shape.ts';
 import { toFlat, type Vec3 } from '../home-builder/surface.ts';
-import { turnLeaf, type Swing } from '../scene-contract/doors.ts';
+import { LEAF_THICKNESS, turnLeaf, type Swing } from '../scene-contract/doors.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { balanceBrightness } from './exposure.ts';
 import { createMaterials, type FindMaterial } from './materials.ts';
 import type { LoadFile } from './pictures.ts';
+import { createSun, SHADOW_LAYER } from './sun.ts';
 
 export interface View {
   readonly position: Vec3;
@@ -27,7 +29,10 @@ export interface Drawing {
   getReady(view: View): Promise<void>;
 }
 
+const FILL = [0xdfe8f2, 0xcbb79c, 1.2] as const;
 const SKY = 0xbfd9ee;
+const BLOCKER = 'shadow-of-door';
+const INTO_WALL = 0.04;
 const NARROWEST_VIEW = 50;
 const USUAL_VIEW = 62;
 
@@ -39,6 +44,7 @@ function buildMeshes({ surfaces }: Building, findMaterial: FindMaterial): readon
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap((corner) => toFlat(frame, corner))), 2));
     const mesh = new THREE.Mesh(geometry, findMaterial(finish));
     mesh.name = finish;
+    mesh.receiveShadow = true;
     return mesh;
   });
 }
@@ -49,9 +55,16 @@ function buildDoor(swing: Swing, findMaterial: FindMaterial): THREE.Group {
   const side = Math.sign(deep[1] * along[0] - deep[0] * along[1]);
   for (const { finish, centre, size } of buildDoorBoxes(swing)) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), findMaterial(finish));
+    mesh.receiveShadow = true;
     mesh.position.set(centre[0], centre[1], centre[2] * side);
     group.add(mesh);
   }
+  const blocker = new THREE.Mesh(new THREE.BoxGeometry(swing.width, swing.height, LEAF_THICKNESS), new THREE.MeshBasicNodeMaterial());
+  blocker.position.set(swing.width / 2, swing.height / 2, (LEAF_THICKNESS / 2) * side);
+  blocker.name = BLOCKER;
+  blocker.castShadow = true;
+  blocker.layers.set(SHADOW_LAYER);
+  group.add(blocker);
   group.position.set(swing.hinge[0], 0, swing.hinge[1]);
   turnDoor(group, swing, 0);
   return group;
@@ -60,6 +73,8 @@ function buildDoor(swing: Swing, findMaterial: FindMaterial): THREE.Group {
 function turnDoor(door: THREE.Group, swing: Swing, turn: number): void {
   const { along } = turnLeaf(swing, turn);
   door.rotation.y = Math.atan2(-along[1], along[0]);
+  const intoWall = turn === 0 ? INTO_WALL * 2 : 0;
+  door.getObjectByName(BLOCKER)!.scale.set(1 + intoWall / swing.width, 1 + intoWall / swing.height, 1);
 }
 
 function chooseViewAngle(shape: number): number {
@@ -68,23 +83,30 @@ function chooseViewAngle(shape: number): number {
   return across >= least ? USUAL_VIEW : (2 * Math.atan(Math.tan(least / 2) / shape) * 180) / Math.PI;
 }
 
-export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, building: Building, size: PictureSize, load: LoadFile): Promise<Drawing> {
+export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, building: Building, blocks: readonly Block[], size: PictureSize, load: LoadFile): Promise<Drawing> {
   const renderer = new THREE.WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: true });
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
   if (!device) throw new Error('This browser has WebGPU, but it found no graphics chip it can use. Try another device, or another browser on this one.');
 
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   balanceBrightness(renderer);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
   const findMaterial = await createMaterials(home.materials, load);
+  const sun = createSun(home.sun, home.rooms, buildShadowShape(home, blocks));
   const doors = building.swings.map((swing) => buildDoor(swing, findMaterial));
-  const daylight = new THREE.DirectionalLight(0xfff4e4, 1.4);
-  daylight.position.set(-2, 5, -4);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdb9a0, 2), daylight, ...buildMeshes(building, findMaterial));
-  if (doors.length > 0) scene.add(...doors);
-  const turnDoors = (turns: readonly number[]): void => doors.forEach((door, index) => turnDoor(door, building.swings[index]!, turns[index] ?? 0));
+  scene.add(new THREE.HemisphereLight(...FILL), ...sun.parts, ...buildMeshes(building, findMaterial), ...doors);
+  let shownTurns = '';
+  const turnDoors = (turns: readonly number[]): void => {
+    const asked = turns.join();
+    if (asked === shownTurns) return;
+    shownTurns = asked;
+    doors.forEach((door, index) => turnDoor(door, building.swings[index]!, turns[index] ?? 0));
+    sun.refreshShadows();
+  };
 
   const camera = new THREE.PerspectiveCamera(USUAL_VIEW, 1, 0.03, 100);
   camera.rotation.order = 'YXZ';

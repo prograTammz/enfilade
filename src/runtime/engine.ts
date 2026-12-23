@@ -34,9 +34,10 @@ export function lookFrom(position: Vec3, target: Vec3): View {
 export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, size: PictureSize, load: LoadFile, tell: Tell = () => {}): Promise<Engine> {
   const loading = createLoading({ building: 1, physics: 2, drawing: 3, picture: 4 }, tell);
   const building = await loading.run('building', () => buildHome(home));
+  const solids = buildSolids(home, building.holes);
   const [world, drawing] = await Promise.all([
-    loading.run('physics', () => createWorld(buildSolids(home, building.holes), building.swings)),
-    loading.run('drawing', () => createDrawing(canvas, home, building, size, load)),
+    loading.run('physics', () => createWorld(solids, building.swings)),
+    loading.run('drawing', () => createDrawing(canvas, home, building, solids, size, load)),
   ]);
   const walker = createWalker(world, chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));
