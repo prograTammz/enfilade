@@ -8,6 +8,7 @@ import { createLoading } from '../runtime/loading.ts';
 import { checkHome } from '../scene-contract/check-home.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { listenForDoors, listenToDesktop, listenToTouch } from './listen.ts';
+import { measureSpeed } from './measure.ts';
 import { createOverlay } from './overlay.ts';
 
 const EYE_HEIGHT = 1.6;
@@ -71,6 +72,14 @@ function walkAround(engine: Engine): void {
   requestAnimationFrame(step);
 }
 
+async function showSpeed(engine: Engine): Promise<void> {
+  addEventListener('resize', () => engine.resize(measurePage()));
+  overlay.lift();
+  const { pictures, perSecond, longestMs, late, workMs, longestWorkMs } = await measureSpeed(engine);
+  const { width, height, scale } = measurePage();
+  overlay.tellResult(`${perSecond} pictures a second\nLongest wait: ${longestMs} ms\nLate: ${late} of ${pictures}\nOur own work: ${workMs} ms per picture, ${longestWorkMs} ms at most\nSize: ${Math.round(width * scale)} x ${Math.round(height * scale)}`);
+}
+
 async function start(): Promise<void> {
   if (!navigator.gpu) throw new Error('This browser cannot show the home, because it has no WebGPU. Try a current version of Chrome, Edge or Safari.');
   const loading = createLoading({ home: 1, engine: 9 }, overlay.tell);
@@ -78,7 +87,8 @@ async function start(): Promise<void> {
   const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), tell));
   const query = new URLSearchParams(location.search);
   const [from, look] = [readPlace(query, 'from'), readPlace(query, 'look')];
-  if (from && look) await holdStill(engine, lookFrom(from, look));
+  if (query.has('speed')) await showSpeed(engine);
+  else if (from && look) await holdStill(engine, lookFrom(from, look));
   else walkAround(engine);
   document.documentElement.dataset['state'] = 'ready';
 }

@@ -10,6 +10,7 @@ export interface Overlay {
   tell(share: number): void;
   fail(reason: string): void;
   lift(): void;
+  tellResult(text: string): void;
   offerHelp(): void;
   offerDoor(ahead: DoorAhead | null): void;
   hideGuide(): void;
@@ -44,6 +45,10 @@ export function createOverlay(): Overlay {
       message.textContent = '';
       progress.hidden = true;
       cover.classList.add('lifted');
+    },
+    tellResult(text) {
+      guide.textContent = text;
+      showGuide(true);
     },
     offerHelp() {
       guide.textContent = isTouch ? GUIDES.touch : GUIDES.desktop;

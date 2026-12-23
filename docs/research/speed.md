@@ -1,0 +1,18 @@
+# Speed at each checkpoint
+
+The target is 120 pictures a second. The page with `?speed` walks by itself for 20 seconds and opens the doors it meets. It must run in a visible window with nothing else busy.
+
+## Checkpoint 2, 23 December 2026: the bare apartment
+
+MacBook Pro (M1 Pro), Chromium 1260 in a visible window. The home has no furniture, baked light or reflections yet, so this shows that the walking and the clock work. It does not show that the finished apartment will reach 120.
+
+| Run | Size | Pictures a second | Late | Longest wait |
+|---|---|---|---|---|
+| 1, with a screenshot halfway | 1920 x 1080 | 119.8 | 7 of 2394 | 25 ms |
+| 2 | 1920 x 1080 | 117.6 | 21 of 2353 | 41.7 ms |
+| 3 | 3200 x 1800 | 120.9 | 5 of 2420 | 25.8 ms |
+| 4 | 1920 x 1080 | 120.6 | 0 of 2412 | 9.4 ms |
+
+A picture is late when it takes more than 1.5 times the usual wait. In run 4 our own work took 0.5 ms per picture and 3.5 ms at most, out of 8.3 ms. We did not record the slowest moment in runs 1 to 3, so we cannot say for certain what made pictures late there. The laptop was running other programs.
+
+The iPhone has not been measured yet.
