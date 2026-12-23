@@ -15,8 +15,9 @@ if (!(name in checks)) {
   process.exit(2);
 }
 
-// Its own port, so a check can run while the room is open in "npm run dev".
-const server = await createServer({ server: { port: 5191 }, logLevel: 'warn' });
+// Its own port, so a check can run while the room is open in "npm run dev". Tailscale only looks at 127.0.0.1,
+// and a page that reloaded itself after a file change would spoil a run.
+const server = await createServer({ server: { port: 5191, host: '127.0.0.1', hmr: false, ws: false }, logLevel: 'warn' });
 await server.listen();
 try {
   const { run } = await checks[name as keyof typeof checks]();

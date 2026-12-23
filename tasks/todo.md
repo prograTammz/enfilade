@@ -124,9 +124,11 @@ Worst of three moves, M1 Pro, visible window at 1920x1080. The limits are 2 s to
 
 ### Task 11: Check 4, the phone
 Approved 23 December: iPhone on iOS 26 or later, over Tailscale HTTPS. The page is written and rehearsed in an emulated phone.
-Waiting for Tailscale on the iPhone and HTTPS turned on at https://login.tailscale.com/admin/dns. It uses lighting option B, which is recommended but not yet confirmed.
+Phone: iPhone 17, Safari 27.2. It uses lighting option B, which is recommended but not yet confirmed.
 Decided before any phone result: a frame counts as too long above 34.3 ms, because Safari may only report whole milliseconds.
-Next: `npm run check -- phone`, then `phone 1.5` and `phone 1` if it fails.
+Run 1, at 2 pixels per point (804x1428): **failed**, 2 of 10,789 frames were too long (137 ms at 9.7 s and 42 ms at 63.5 s). It averaged 60 fps from start to end, with no reload and no slowdown from heat.
+Four of its six longest frames came in the first 12 seconds and did not repeat on later laps, so one-time setup work is the likely cause, not proven.
+Next: run 2, the same again, now recording how long the lighting takes and our own code's share of each slow frame. Then `phone 1.5` if resolution looks like the cause.
 - [ ] The room loads on the phone with the lighting you chose
 - [ ] A 3-minute run records every frame time and any reload
 - [ ] If it fails, it is repeated at a lower resolution to find what does hold
