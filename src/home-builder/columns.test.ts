@@ -29,6 +29,12 @@ describe('columns', () => {
     expect(span![1]).toBeCloseTo(0.75, 5);
   });
 
+  test('remember the exact outline and height', () => {
+    const { outline, top } = buildColumns(shapeOfBoxes(TABLE));
+    expect(top).toBeCloseTo(0.75, 5);
+    expect(outline.map((corner) => corner.map((part) => Number(part.toFixed(4))))).toEqual([[-0.6, -0.4], [0.6, -0.4], [0.6, 0.4], [-0.6, 0.4]]);
+  });
+
   test('keep every board of a shelf apart', () => {
     const boards = [0.1, 0.5, 0.9].map((height): Box => [-0.5, 0.5, height, height + 0.02, -0.15, 0.15]);
     const tops = spansAt(buildColumns(shapeOfBoxes(boards)), 0.21, 0.04).map(([, high]) => high);

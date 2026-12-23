@@ -1,3 +1,4 @@
+import type { Point } from '../scene-contract/home.ts';
 import type { Shape } from './model-shape.ts';
 
 export type Span = readonly [low: number, high: number];
@@ -7,6 +8,8 @@ export interface Columns {
   readonly wide: number;
   readonly deep: number;
   readonly spans: readonly (readonly Span[])[];
+  readonly outline: readonly Point[];
+  readonly top: number;
 }
 
 export const CELL = 0.01;
@@ -37,11 +40,31 @@ function toSpans(crossings: readonly Crossing[]): readonly Span[] {
   }, []);
 }
 
+export function wrapAround(points: readonly Point[]): readonly Point[] {
+  const sorted = points.toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (ordered: readonly Point[]): readonly Point[] => {
+    const kept: Point[] = [];
+    for (const point of ordered) {
+      while (kept.length > 1) {
+        const [a, b] = [kept.at(-2)!, kept.at(-1)!];
+        if ((b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0]) > 0) break;
+        kept.pop();
+      }
+      kept.push(point);
+    }
+    return kept.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.toReversed())];
+}
+
 export function buildColumns({ positions, indices }: Shape, cell = CELL): Columns {
-  let [farX, farZ] = [0, 0];
+  let [farX, farZ, top] = [0, 0, 0];
+  const places: Point[] = [];
   for (let index = 0; index < positions.length; index += 3) {
     farX = Math.max(farX, Math.abs(positions[index]!));
     farZ = Math.max(farZ, Math.abs(positions[index + 2]!));
+    top = Math.max(top, positions[index + 1]!);
+    places.push([positions[index]!, positions[index + 2]!]);
   }
   const [wide, deep] = [farX, farZ].map((far) => Math.max(Math.ceil((far * 2) / cell - 1e-3), 1)) as [number, number];
   const crossings: Crossing[][] = Array.from({ length: wide * deep }, () => []);
@@ -63,5 +86,5 @@ export function buildColumns({ positions, indices }: Shape, cell = CELL): Column
       }
     }
   }
-  return { cell, wide, deep, spans: crossings.map(toSpans) };
+  return { cell, wide, deep, spans: crossings.map(toSpans), outline: wrapAround(places), top };
 }
