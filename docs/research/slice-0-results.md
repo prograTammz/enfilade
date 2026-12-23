@@ -1,6 +1,6 @@
 # Slice 0 results
 
-Status: **waiting for approval.** All five checks have run.
+Status: **approved 23 December 2026.** All five checks have run.
 
 All numbers are from 23 December 2026, on the M1 Pro laptop unless another machine is named. Raw results are in `checks/results/` on the branch `checks/slice-0`.
 
@@ -32,7 +32,7 @@ Worst of three sofa moves, in a visible 1920x1080 window. The limits were 2 s to
 | **B. Bake the building only** | passed | 26 ms | 25.1 ms | 8.3 ms | 1.5% | 2.0% |
 | C. Live light, no bake | failed | 50 ms | 33.9 ms | 16.6 ms | 6.0% | 23.9% |
 
-**Recommended: B.** Furniture can move with no new bake. A is closer to the reference, but it only passes by overriding a private method of three.js r188, which an update could break.
+**Chosen: B.** Furniture can move with no new bake. A is closer to the reference, but it only passes by overriding a private method of three.js r188, which an update could break.
 
 B's drawbacks:
 - Furniture does not darken the floor and walls next to it. Screen-space shading is the usual fix, and it is untested here.
@@ -66,7 +66,7 @@ iPhone 17 with Safari 27.2, at 2 pixels per point (804x1428), with option B's li
 
 **Not known:** how much room is left. Safari stops at 60 fps, and this room is nearly empty. No older iPhone and no Android phone was tested.
 
-**Proposed phone target for V1:** iPhone 17 at 60 fps and 2 pixels per point, with no frame above 33.3 ms, on a first visit too. Older phones are not promised until one is tested.
+**Phone target for V1:** iPhone 17 at 60 fps and 2 pixels per point, with no frame above 33.3 ms, on a first visit too. Older phones are not promised until one is tested.
 
 ## 5. ThreeRT
 
@@ -82,7 +82,7 @@ iPhone 17 with Safari 27.2, at 2 pixels per point (804x1428), with option B's li
 
 **Decides:** nothing in this room's design blocks a native app later, as long as ThreeRT includes that fix. Live input, a window that stays open, and systems other than macOS were not tested.
 
-## Changes to the capability map, for approval
+## Changes to the [capability map](../../spec/capability-map.md)
 
 1. **Slice 1 (One room) gets everything ready before you walk in,** shows its progress, and is tested on a phone that has never opened it.
 2. **`rendering` uses option B.** Daylight and lamps on the building are baked, and furniture is lit by probes.

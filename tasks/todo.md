@@ -100,7 +100,7 @@ Worst of three moves, M1 Pro, visible window at 1920x1080. The limits are 2 s to
 - B does not darken the floor and walls next to furniture, and leaves a faint light line in a corner of the dark room
 - C lets light into the dark room, and already uses a whole 60 fps frame in a nearly empty room
 
-- [ ] You have chosen the lighting method
+- [x] You have chosen the lighting method: option B
 
 ## Phase 3: Movement
 
@@ -124,12 +124,12 @@ Worst of three moves, M1 Pro, visible window at 1920x1080. The limits are 2 s to
 
 ### Task 11: Check 4, the phone
 Approved 23 December: iPhone on iOS 26 or later, over Tailscale HTTPS. The page is written and rehearsed in an emulated phone.
-Phone: iPhone 17, Safari 27.2. It uses lighting option B, which is recommended but not yet confirmed.
+Phone: iPhone 17, Safari 27.2. It uses lighting option B.
 Decided before any phone result: a frame counts as too long above 34.3 ms, because Safari may only report whole milliseconds.
 Run 1, at 2 pixels per point (804x1428): **failed**, 2 of 10,789 frames were too long (137 ms at 9.7 s and 42 ms at 63.5 s). It averaged 60 fps from start to end, with no reload and no slowdown from heat.
 Five of its six longest frames came in the first 12 seconds and did not repeat on later laps, so one-time setup work is the likely cause, not proven.
 Run 2, the same again: **passed**, no frame above 30 ms, 60 fps throughout, lit in 5.7 s. Not repeated at a lower resolution, because the full one held.
-- [x] The room loads on the phone (with option B, which you have not confirmed yet)
+- [x] The room loads on the phone with the lighting you chose
 - [x] A 3-minute run records every frame time and any reload
 - [x] The failed run was repeated. It held at the same resolution, so no lower one was needed
 
@@ -138,7 +138,7 @@ Run 2, the same again: **passed**, no frame above 30 ms, 60 fps throughout, lit 
 
 ### Checkpoint 3
 - [ ] You have walked the room on the laptop and the phone
-- [ ] The phone target for V1 is agreed
+- [x] The phone target for V1 is agreed: iPhone 17 at 60 fps, on a first visit too
 
 ## Phase 4: Wrap up
 
@@ -156,7 +156,7 @@ The 100 walks also ran inside ThreeRT and gave the browsers' fingerprint, `c062d
 **Needs:** 3. **Files:** `checks/threert/notes.md`, `checks/threert/main.ts`. **Size:** M
 
 ### Task 13: Results page
-Written in `docs/research/slice-0-results.md`, waiting for your approval.
+Written in `docs/research/slice-0-results.md`, approved 23 December.
 - [x] Every question has an answer, its numbers and the machine it ran on
 - [x] It records the lighting method, the phone target, and what each check cost in usage (method and target are proposals)
 - [x] Any change needed in the capability map is listed for your approval
@@ -165,5 +165,5 @@ Written in `docs/research/slice-0-results.md`, waiting for your approval.
 **Needs:** all of the above. **Files:** `docs/research/slice-0-results.md`. **Size:** S
 
 ### Checkpoint 4
-- [ ] You have approved the results
-- [ ] The results page is on `main`, and the code is not
+- [x] You have approved the results
+- [x] The results page is on `main`, and the code is not
