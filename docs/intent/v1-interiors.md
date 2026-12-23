@@ -1,0 +1,38 @@
+# Enfilade V1 intent: agent-first interiors engine
+
+Confirmed 23 December 2026, with the name and the Pascal comparison added the same day. Changes to this file need a new confirmation.
+
+- **Outcome:** an agent-first 3D engine. From a brief or floor plan, a developer's own coding agent builds a realistic, furnished home that people can walk through in the browser.
+- **User:** developers building interior applications with Claude Code, Codex, Cursor or similar.
+- **Exceptional interiors:** true-to-scale rooms, daylight and lamps that bounce naturally, convincing materials, glass and mirrors, and assets light enough for a phone.
+- **Exceptional navigation:** walk, tap a spot to go there, or jump between rooms and a whole-home overview. Visitors never pass through a wall, snag in a doorway or lose their bearings.
+- **Strong physics:** furniture sits, collides and fits properly, doors work, and pieces can be moved around.
+- **Success:** 10 interior briefs, each built by the same agent three times: with this engine, with plain three.js and with Pascal Editor. Nobody edits the code by hand. In a blind test on laptop and phone, this engine wins at least 8 of 10 against plain three.js and at least 6 of 10 against Pascal. In all 10, every room is reachable, nothing floats or overlaps, and the scene holds 60 fps at 1080p on an M1 Pro. The phone target is set after measuring a real device.
+
+## How we work
+
+- Spec first, then small increments. No engine code before the module map, spec and plan are approved.
+- Every increment has unit, integration and end-to-end tests. It ends with a small walkable room or home, built by a fresh agent from the public docs.
+- Check the 5-hour usage limit before each increment and start only if there is room. If the limit gets close, commit working code, pause, and continue after the reset.
+- Between increments, wait until the result has been tried and approved.
+
+## Assumptions, confirmed with the intent
+
+- Browser first, on computers and phones. One early ThreeRT test on the Mac.
+- three.js r188, pinned to the exact version, with no fork.
+- Controls are keyboard and mouse, trackpad, and touch.
+- Furniture comes from the developer's own 3D files, plus a small starter set with free licences.
+
+## Out of scope for V1 (deferred)
+
+| Idea | Why it waits |
+|---|---|
+| Ecommerce product pages | A simpler version of the same scene, so it comes second |
+| Product commercials as video | Add-on that reuses the repeatable rendering built for agents |
+| Live collaboration and hackathons | Add-on that needs a stable scene format first |
+| Video and audio calls | Add-on that plugs in an existing calling service |
+| iPhone LiDAR capture | Needs a separate iPhone app |
+| 3D reconstruction | Separate pipeline |
+| Native apps and ray tracing | ThreeRT's targets still lack sound, gamepad or saves in places |
+| Hosted app with a built-in agent | Developers use their own agent for now |
+| Visual editor, gamepad, generated 3D models | Not needed to pass the V1 test |
