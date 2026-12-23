@@ -1,29 +1,70 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { check, describeCheck } from '../src/agent-tools/check.ts';
+import { writeFile } from 'node:fs/promises';
+import { check, describeCheck, type CheckResult } from '../src/agent-tools/check.ts';
 
 const USAGE = `Usage:
   enfilade check <home>    Is the scene file valid, and does everything fit?
+  enfilade shot <home> --from 1.2,3.4 --look 4,2
+                           Saves one picture. Places are x,z or x,z,height in metres.
+                           Also: --out picture.png, --size 1920x1080
 
 <home> is a folder with a home.json, or the file itself.
 Add --json for output that a program can read.`;
 
 class Misused extends Error {}
 
-async function runCheck([path]: readonly string[], json: boolean): Promise<number> {
-  if (!path) throw new Misused('Say which home to check.');
-  const result = await check(path).catch((error: NodeJS.ErrnoException) => {
+const OPTIONS = {
+  json: { type: 'boolean', default: false },
+  help: { type: 'boolean', default: false },
+  from: { type: 'string' },
+  look: { type: 'string' },
+  out: { type: 'string', default: 'shot.png' },
+  size: { type: 'string', default: '1920x1080' },
+} as const;
+
+interface Options {
+  readonly json: boolean;
+  readonly from?: string;
+  readonly look?: string;
+  readonly out: string;
+  readonly size: string;
+}
+
+async function checkFile(path: string | undefined, purpose: string): Promise<CheckResult> {
+  if (!path) throw new Misused(`Say which home to ${purpose}.`);
+  return check(path).catch((error: NodeJS.ErrnoException) => {
     throw error.code === 'ENOENT' ? new Misused(`There is no home at ${error.path}.`) : error;
   });
+}
+
+async function runCheck([path]: readonly string[], { json }: Options): Promise<number> {
+  const result = await checkFile(path, 'check');
   const { ok, file, problems } = result;
   console.log(json ? JSON.stringify({ ok, file, problems }, null, 2) : describeCheck(result));
   return ok ? 0 : 1;
 }
 
-const COMMANDS: Readonly<Record<string, typeof runCheck>> = { check: runCheck };
+async function runShot([path]: readonly string[], { json, from, look, out, size }: Options): Promise<number> {
+  const result = await checkFile(path, 'photograph');
+  if (!result.ok) {
+    console.log(describeCheck(result));
+    return 1;
+  }
+  const isPlace = (text: string | undefined): text is string => /^-?[\d.]+(,-?[\d.]+){1,2}$/.test(text ?? '');
+  if (!isPlace(from) || !isPlace(look)) throw new Misused('Give two places in metres, such as --from 1.2,3.4 --look 4,2.');
+  const [, width, height] = /^(\d{2,4})x(\d{2,4})$/.exec(size) ?? [];
+  if (!width || !height) throw new Misused('Give the size in pixels, such as --size 1920x1080.');
+  const { takeShot } = await import('../src/agent-tools/shot.ts');
+  await writeFile(out, await takeShot(path!, { from, look, width: Number(width), height: Number(height) }));
+  console.log(json ? JSON.stringify({ ok: true, out }) : `Saved ${out}.`);
+  return 0;
+}
+
+const COMMANDS: Readonly<Record<string, typeof runCheck>> = { check: runCheck, shot: runShot };
 
 async function run(): Promise<number> {
-  const { positionals, values } = parseArgs({ allowPositionals: true, options: { json: { type: 'boolean', default: false }, help: { type: 'boolean', default: false } } });
+  const { positionals, values } = parseArgs({ allowPositionals: true, options: OPTIONS });
   const [name, ...rest] = positionals;
   if (values.help) {
     console.log(USAGE);
@@ -31,7 +72,7 @@ async function run(): Promise<number> {
   }
   if (!name) throw new Misused('Say what to do.');
   if (!Object.hasOwn(COMMANDS, name)) throw new Misused(`There is no command called "${name}".`);
-  return COMMANDS[name]!(rest, values.json);
+  return COMMANDS[name]!(rest, values);
 }
 
 try {

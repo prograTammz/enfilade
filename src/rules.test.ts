@@ -20,6 +20,10 @@ function findHomesUsed(path: string, text: string): readonly string[] {
   return mentioned.filter((home) => !allowed(home));
 }
 
+function findPageUses(text: string): readonly string[] {
+  return [...text.matchAll(/(?<![\w.'"])(?:document|window|localStorage|sessionStorage)\.\w+/g)].map((match) => match[0]);
+}
+
 function filesIn(...folders: readonly string[]): readonly string[] {
   return folders
     .filter((folder) => existsSync(resolve(ROOT, folder)))
@@ -64,5 +68,17 @@ describe('the engine knows no home', () => {
     const files = filesIn('src').filter((path) => path !== relative(ROOT, import.meta.filename));
     const found = files.flatMap((path) => findHomesUsed(path, read(path)).map((home) => `${path}: ${home}`));
     expect(found).toEqual([]);
+  });
+});
+
+describe('only src/page touches the web page', () => {
+  test('finds code that uses the page', () => {
+    expect(findPageUses("const wide = window.innerWidth; document.querySelector('p');")).toEqual(['window.innerWidth', 'document.querySelector']);
+    expect(findPageUses("const kind = 'window'; const { window } = kinds; opening.window.sill;")).toEqual([]);
+  });
+
+  test('nothing else does', () => {
+    const files = filesIn('src').filter((path) => !/^src\/(page|agent-tools)\//.test(path) && path !== relative(ROOT, import.meta.filename));
+    expect(files.flatMap((path) => findPageUses(read(path)).map((use) => `${path}: ${use}`))).toEqual([]);
   });
 });

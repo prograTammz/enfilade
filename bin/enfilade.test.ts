@@ -34,6 +34,7 @@ test('explains a problem and exits with an error', () => {
 test('explains how to use it', () => {
   expect(enfilade()).toMatchObject({ status: 2, stderr: expect.stringMatching(/enfilade check/) });
   expect(enfilade('chekc')).toMatchObject({ status: 2, stderr: expect.stringMatching(/"chekc"/) });
+  expect(enfilade('shot', PLAIN, '--from', 'here')).toMatchObject({ status: 2, stderr: expect.stringMatching(/--from 1\.2,3\.4/) });
   expect(enfilade('check')).toMatchObject({ status: 2, stderr: expect.stringMatching(/which home/) });
   expect(enfilade('check', join(folder, 'nowhere'))).toMatchObject({ status: 2, stderr: expect.stringMatching(/nowhere/) });
 });

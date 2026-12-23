@@ -52,9 +52,9 @@ Walls with real thickness, floors, ceilings, and holes for windows and doors.
 
 ### Task 5: First picture and `enfilade shot`
 Draws a home in the browser the way task 1 chose, and saves a picture without opening a window.
-- [ ] `npm run dev` shows a fixture home, or says clearly that WebGPU is missing
-- [ ] `enfilade shot` saves a picture from any position
-- [ ] Two runs differ in at most 0.1% of pixels
+- [x] `npm run dev` shows a fixture home, or says clearly that WebGPU is missing
+- [x] `enfilade shot` saves a picture from any position
+- [x] Two runs differ in at most 0.1% of pixels
 
 **Verify:** take the same picture twice on the mini and compare.
 **Needs:** 1, 4. **Files:** `src/runtime/engine.ts`, `src/rendering/draw.ts`, `src/page/start.ts`, `src/agent-tools/shot.ts`, `e2e/shot.test.ts`. **Size:** M

@@ -1,4 +1,4 @@
-import { ShapeUtils, Vector2 } from 'three';
+import { ShapeUtils, Vector2 } from 'three/webgpu';
 
 export type Vec3 = readonly [x: number, y: number, z: number];
 export type Flat = readonly [across: number, up: number];
