@@ -3,6 +3,7 @@ import { createServer } from 'vite';
 
 const checks = {
   images: () => import('./images/check.ts'),
+  light: () => import('./light/check.ts'),
 };
 
 const [name = '', ...options] = process.argv.slice(2);

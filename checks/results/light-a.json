@@ -1,0 +1,42 @@
+{
+  "check": "light",
+  "method": "a",
+  "passed": true,
+  "machine": "Apple M1 Pro",
+  "browser": "chromium 161.0.8219.4",
+  "date": "2026-12-23T14:19:28.635Z",
+  "moves": [
+    {
+      "settledMs": 763.5999999046326,
+      "changedShare": 0.1422530864197531,
+      "frames": {
+        "frames": 303,
+        "longestMs": 19.199999999999818,
+        "medianMs": 8.800000000000182,
+        "overLimit": 0
+      }
+    },
+    {
+      "settledMs": 760.3000001907349,
+      "changedShare": 0.1426851851851852,
+      "frames": {
+        "frames": 303,
+        "longestMs": 17.700000000000728,
+        "medianMs": 8.600000000000364,
+        "overLimit": 0
+      }
+    },
+    {
+      "settledMs": 761.7000002861023,
+      "changedShare": 0.1419753086419753,
+      "frames": {
+        "frames": 303,
+        "longestMs": 18.100000000000364,
+        "medianMs": 8.899999999999636,
+        "overLimit": 0
+      }
+    }
+  ],
+  "strayInputs": 0,
+  "problems": []
+}

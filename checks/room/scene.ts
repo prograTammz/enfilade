@@ -5,6 +5,10 @@ export interface RoomScene {
   readonly scene: THREE.Scene;
   /** One mesh per solid, found by the solid's id. */
   readonly meshes: ReadonlyMap<string, THREE.Mesh>;
+  readonly sun: THREE.DirectionalLight;
+  readonly lamp: THREE.PointLight;
+  /** The glowing ball around the lamp's light. Bakers have to ignore it, or it blocks the lamp. */
+  readonly bulb: THREE.Mesh;
 }
 
 /** The room under direct light only: sun through the window, and the lamp. Nothing bounces. */
@@ -49,5 +53,5 @@ export function createRoomScene(): RoomScene {
   bulb.position.copy(lamp.position);
   scene.add(bulb);
 
-  return { scene, meshes };
+  return { scene, meshes, sun, lamp, bulb };
 }
