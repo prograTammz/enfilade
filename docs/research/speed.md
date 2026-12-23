@@ -1,6 +1,6 @@
 # Speed at each checkpoint
 
-The target is 120 pictures a second. The page with `?speed` walks by itself for 20 seconds and opens the doors it meets. It must run in a visible window with nothing else busy.
+The target is 120 pictures a second on the laptop. On the iPhone it is a steady 60 for normal visitors, because Safari holds web pages there. The page with `?speed` walks by itself for 20 seconds and opens the doors it meets. It must run in a visible window with nothing else busy.
 
 ## Checkpoint 2, 23 December 2026: the bare apartment
 
@@ -15,4 +15,11 @@ MacBook Pro (M1 Pro), Chromium 1260 in a visible window. The home has no furnitu
 
 A picture is late when it takes more than 1.5 times the usual wait. In run 4 our own work took 0.5 ms per picture and 3.5 ms at most, out of 8.3 ms. We did not record the slowest moment in runs 1 to 3, so we cannot say for certain what made pictures late there. The laptop was running other programs.
 
-The iPhone has not been measured yet.
+iPhone 17, Safari 27.2, opened over Tailscale as a finished build.
+
+| Run | Size | Pictures a second | Late | Longest wait |
+|---|---|---|---|---|
+| 1, interrupted: Safari went into the background | 804 x 1428 | 54.6 | 4 of 1142 | 1846 ms |
+| 2 | 804 x 1428 | 60 | 1 of 1200 | 26 ms |
+
+In run 2 our own work took 1.6 ms per picture and 6 ms at most, out of 16.7 ms. Run 1 is kept here, but it says nothing about speed: Safari stops drawing while it is in the background.
