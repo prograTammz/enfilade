@@ -7,6 +7,7 @@ export interface MadePart {
   readonly positions: readonly number[];
   readonly normals: readonly number[];
   readonly places: readonly number[];
+  readonly colours?: readonly number[];
   readonly indices: readonly number[];
 }
 

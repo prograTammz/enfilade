@@ -35,14 +35,15 @@ function shade(mesh: THREE.InstancedMesh, group: readonly PlacedItem[], lightIn:
   return mesh;
 }
 
-function buildMade(placed: PlacedItem, parts: readonly MadePart[], lightIn: ReadonlyMap<string, Colour> | null, findMaterial: (name: string, isSheer: boolean) => THREE.Material): readonly THREE.InstancedMesh[] {
-  return parts.filter(({ look }) => look !== 'hidden').map(({ material: name, look, positions, normals, places, indices }) => {
+function buildMade(placed: PlacedItem, parts: readonly MadePart[], lightIn: ReadonlyMap<string, Colour> | null, findMaterial: (name: string, isSheer: boolean, isColoured: boolean) => THREE.Material): readonly THREE.InstancedMesh[] {
+  return parts.filter(({ look }) => look !== 'hidden').map(({ material: name, look, positions, normals, places, colours, indices }) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(places, 2));
+    if (colours) geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
     geometry.setIndex([...indices]);
-    const mesh = new THREE.InstancedMesh(geometry, findMaterial(name, look === 'sheer'), 1);
+    const mesh = new THREE.InstancedMesh(geometry, findMaterial(name, look === 'sheer', colours !== undefined), 1);
     mesh.setMatrixAt(0, findPlace(placed));
     mesh.name = placed.item.id;
     shade(mesh, [placed], lightIn);
@@ -73,11 +74,12 @@ export async function buildFurniture({ placed, files, made }: Furniture, lightIn
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => item.model!)];
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
-  const findMaterial = (name: string, isSheer: boolean): THREE.Material => {
-    const key = `${name} ${isSheer}`;
+  const findMaterial = (name: string, isSheer: boolean, isColoured: boolean): THREE.Material => {
+    const key = `${name} ${isSheer} ${isColoured}`;
     const known = lit.get(key);
     if (known) return known;
     const material = findOwn(name).clone();
+    material.vertexColors = isColoured;
     if (lightIn) material.lightMapNode = attribute(ROOM_LIGHT, 'vec3');
     if (isSheer) letLightThrough(material, sun);
     lit.set(key, material);
