@@ -6,6 +6,7 @@ const checks = {
   light: () => import('./light/check.ts'),
   walk: () => import('./walk/check.ts'),
   phone: () => import('./phone/check.ts'),
+  threert: () => import('./threert/check.ts'),
 };
 
 const [name = '', ...options] = process.argv.slice(2);

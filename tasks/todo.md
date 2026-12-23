@@ -123,7 +123,10 @@ Worst of three moves, M1 Pro, visible window at 1920x1080. The limits are 2 s to
 **Needs:** 3, 9. **Files:** `checks/walk/person.ts`, `checks/walk/input.ts`, `checks/room/main.ts`. **Size:** M
 
 ### Task 11: Check 4, the phone
-Blocked until you say which phone you have and approve how it connects.
+Approved 23 December: iPhone on iOS 26 or later, over Tailscale HTTPS. The page is written and rehearsed in an emulated phone.
+Waiting for Tailscale on the iPhone and HTTPS turned on at https://login.tailscale.com/admin/dns. It uses lighting option B, which is recommended but not yet confirmed.
+Decided before any phone result: a frame counts as too long above 34.3 ms, because Safari may only report whole milliseconds.
+Next: `npm run check -- phone`, then `phone 1.5` and `phone 1` if it fails.
 - [ ] The room loads on the phone with the lighting you chose
 - [ ] A 3-minute run records every frame time and any reload
 - [ ] If it fails, it is repeated at a lower resolution to find what does hold
@@ -138,7 +141,9 @@ Blocked until you say which phone you have and approve how it connects.
 ## Phase 4: Wrap up
 
 ### Task 12: Check 5, ThreeRT
-Blocked until you approve installing Node 24 and Rust on the mini.
+Approved 23 December: built on the laptop, alone, in `~/git/enfilade-threert` (delete the folder to undo all of it). Pinned commit 570e138.
+Next, once `~/git/enfilade-threert/build.log` shows the build is done: `npm run check -- threert ~/git/enfilade-threert/ThreeRT`, then look at the picture.
+Workaround 1: its small runtime has no web page, so the room must be given a canvas.
 - [ ] The test room builds with the pinned ThreeRT commit
 - [ ] A picture from it is compared with the browser's
 - [ ] Every workaround needed is written down

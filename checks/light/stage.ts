@@ -23,17 +23,17 @@ function fieldOfView(aspect: number): number {
   return Math.max(FIELD_OF_VIEW, 2 * THREE.MathUtils.radToDeg(Math.atan(across / aspect)));
 }
 
-/** The room, ready to draw and filling the window. */
-export async function createStage(pixelRatio = 1): Promise<Stage> {
+/** The room, ready to draw and filling the window. Outside a browser there is no page, so a canvas has to be given. */
+export async function createStage(pixelRatio = 1, canvas?: HTMLCanvasElement): Promise<Stage> {
   if (!(await findGpu())) throw new Error('This browser has no WebGPU, so the room cannot be drawn.');
 
-  const renderer = new THREE.WebGPURenderer({ antialias: true });
+  const renderer = new THREE.WebGPURenderer({ antialias: true, ...(canvas && { canvas }) });
   renderer.setPixelRatio(pixelRatio);
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 1.6;
   await renderer.init();
-  document.body.append(renderer.domElement);
+  if (!canvas) document.body.append(renderer.domElement);
 
   const room = createRoomScene();
   room.scene.background = createSky();
