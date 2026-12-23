@@ -14,6 +14,7 @@ function twoRooms(doors: readonly Door[], right: readonly Point[] = [[4.12, 0], 
     ],
     openings: doors,
     items: [],
+    materials: [{ id: 'oak', colour: '#b08a5e', roughness: 0.6 }],
   };
 }
 

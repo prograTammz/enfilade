@@ -11,5 +11,8 @@
   ],
   "items": [
     { "id": "chair", "model": "test-chair", "room": "nook", "at": [7.2, 1.4], "turn": 30 }
+  ],
+  "materials": [
+    { "id": "oak", "colour": "#b08a5e", "roughness": 0.6 }
   ]
 }

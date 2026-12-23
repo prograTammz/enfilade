@@ -1,12 +1,19 @@
-import type { Door, Home, Item, Opening, Passage, Point, Problem, Room, Window } from './home.ts';
+import type { Door, Home, Item, Material, Opening, Passage, Point, Problem, Room, Window } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
   readonly wanted: string;
   readonly accepts: (value: unknown) => value is T;
+  readonly isOptional?: true;
 }
 
 type Fields<T> = { readonly [Name in keyof T]-?: Reader<T[Name]> };
+
+type Loose = Readonly<Record<string, unknown>>;
+
+const isObject = (value: unknown): value is Loose => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const optional = <T>(needed: Reader<T>): Reader<T> => ({ ...needed, isOptional: true });
 
 const reader = <T>(wanted: string, accepts: (value: unknown) => boolean): Reader<T> => ({ wanted, accepts: accepts as Reader<T>['accepts'] });
 
@@ -20,13 +27,14 @@ const oneOf = <T extends string>(meaning: string, ...values: readonly T[]): Read
 
 const id = reader<string>('a short name in small letters, numbers and dashes, such as "west-window"', (value) => typeof value === 'string' && /^[a-z][a-z0-9-]*$/.test(value));
 const name = reader<string>('a name in letters, numbers, dashes and underscores', (value) => typeof value === 'string' && /^\w[\w-]*$/.test(value));
+const material = reader<string>('the "id" of one of the "materials"', (value) => id.accepts(value));
 const point = reader<Point>('a place in metres, such as [3.1, 2.4]', isPoint);
 
 const ROOM: Fields<Room> = {
   id,
   outline: reader('a list of at least 3 corners in metres, such as [[0, 0], [5, 0], [5, 4], [0, 4]]', (value) => Array.isArray(value) && value.length >= 3 && value.every(isPoint)),
   height: metres(1.8, 20),
-  floor: name,
+  floor: material,
 };
 
 const CUT = {
@@ -57,12 +65,14 @@ const ITEM: Fields<Item> = {
   turn: reader('a number of degrees between -360 and 360', (value) => isNumber(value, -360, 360)),
 };
 
+const MATERIAL: Fields<Material> = {
+  id,
+  colour: reader('the average colour, such as "#b08a5e"', (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)),
+  roughness: reader('a number between 0 for a mirror and 1 for chalk', (value) => isNumber(value, 0, 1)),
+};
+
 const list = reader<readonly unknown[]>('a list', Array.isArray);
-const HOME = { format: exactly(1), rooms: reader<readonly unknown[]>('a list of at least one room', (value) => Array.isArray(value) && value.length > 0), openings: list, items: list };
-
-type Loose = Readonly<Record<string, unknown>>;
-
-const isObject = (value: unknown): value is Loose => typeof value === 'object' && value !== null && !Array.isArray(value);
+const HOME = { format: exactly(1), rooms: reader<readonly unknown[]>('a list of at least one room', (value) => Array.isArray(value) && value.length > 0), openings: list, items: list, materials: optional(list) };
 
 function show(value: unknown): string {
   const text = JSON.stringify(value);
@@ -79,9 +89,9 @@ function findFieldProblems(item: string, value: Loose, fields: Readonly<Record<s
     const fix = similar ? `Did you mean "${similar}"? Rename it, or remove it.` : `Remove it. The known names are: ${known.join(', ')}.`;
     problems.push({ item, problem: `"${field}" is not known here.`, fix });
   }
-  for (const [field, { wanted, accepts }] of Object.entries(fields)) {
+  for (const [field, { wanted, accepts, isOptional }] of Object.entries(fields)) {
     if (!(field in value)) {
-      if (!explained.has(field)) problems.push({ item, problem: `"${field}" is missing.`, fix: `Add "${field}": ${wanted}.` });
+      if (!isOptional && !explained.has(field)) problems.push({ item, problem: `"${field}" is missing.`, fix: `Add "${field}": ${wanted}.` });
     } else if (!accepts(value[field])) {
       problems.push({ item, problem: `"${field}" is ${show(value[field])}.`, fix: `Use ${wanted}.` });
     }
@@ -107,7 +117,7 @@ export function readHome(value: unknown): ReadHome {
   if (!isObject(value)) problems.push({ item: 'home', problem: 'The file does not hold a home.', fix: 'Start with { "format": 1, "rooms": [...], "openings": [...], "items": [...] }.' });
   else problems.push(...findFieldProblems('home', value, HOME));
 
-  function readAll<T>(field: 'rooms' | 'openings' | 'items', findEntryProblems: (item: string, entry: Loose) => readonly Problem[]): readonly T[] {
+  function readAll<T>(field: 'rooms' | 'openings' | 'items' | 'materials', findEntryProblems: (item: string, entry: Loose) => readonly Problem[]): readonly T[] {
     const entries: readonly unknown[] = isObject(value) && Array.isArray(value[field]) ? value[field] : [];
     return entries.filter((entry, index): entry is T => {
       const place = `${field}[${index}]`;
@@ -128,6 +138,7 @@ export function readHome(value: unknown): ReadHome {
     rooms: readAll<Room>('rooms', (item, entry) => findFieldProblems(item, entry, ROOM)),
     openings: readAll<Opening>('openings', findOpeningProblems),
     items: readAll<Item>('items', (item, entry) => findFieldProblems(item, entry, ITEM)),
+    materials: readAll<Material>('materials', (item, entry) => findFieldProblems(item, entry, MATERIAL)),
   };
   return { home, problems, brokenIds };
 }

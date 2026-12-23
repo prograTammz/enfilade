@@ -12,5 +12,9 @@
     { "id": "living-door", "kind": "door", "wall": ["living", 1], "at": 1.5, "width": 0.88, "height": 2.1, "hinge": "start", "swing": "in" },
     { "id": "bathroom-door", "kind": "door", "wall": ["bathroom", 3], "at": 0.4, "width": 0.8, "height": 2.1, "hinge": "start", "swing": "in" }
   ],
-  "items": []
+  "items": [],
+  "materials": [
+    { "id": "oak", "colour": "#b08a5e", "roughness": 0.6 },
+    { "id": "tiles", "colour": "#c9d0d2", "roughness": 0.3 }
+  ]
 }

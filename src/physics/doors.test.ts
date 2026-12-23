@@ -18,6 +18,7 @@ const twoRooms = (depth: number): Home => ({
   ],
   openings: [{ id: 'door', kind: 'door', wall: ['far', 3], at: 1.5, width: 0.9, height: 2.1, hinge: 'start', swing: 'in' }],
   items: [],
+  materials: [{ id: 'oak', colour: '#b08a5e', roughness: 0.6 }],
 });
 
 async function build(home: Home) {

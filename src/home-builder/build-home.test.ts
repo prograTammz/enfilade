@@ -28,6 +28,7 @@ const corner = parse(
       { id: 'front', kind: 'door', wall: ['bend', 4], at: 1, width: 0.9, height: 2.1, hinge: 'start', swing: 'in' },
     ],
     items: [],
+    materials: [{ id: 'oak', colour: '#b08a5e', roughness: 0.6 }, { id: 'tiles', colour: '#c9d0d2', roughness: 0.3 }],
   }),
 );
 

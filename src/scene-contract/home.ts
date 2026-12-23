@@ -7,6 +7,12 @@ export interface Room {
   readonly floor: string;
 }
 
+export interface Material {
+  readonly id: string;
+  readonly colour: string;
+  readonly roughness: number;
+}
+
 interface Cut {
   readonly id: string;
   readonly wall: readonly [room: string, side: number];
@@ -45,6 +51,7 @@ export interface Home {
   readonly rooms: readonly Room[];
   readonly openings: readonly Opening[];
   readonly items: readonly Item[];
+  readonly materials: readonly Material[];
 }
 
 export interface Problem {

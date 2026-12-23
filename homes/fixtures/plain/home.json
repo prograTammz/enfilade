@@ -11,5 +11,9 @@
   ],
   "items": [
     { "id": "table", "model": "test-table", "room": "main", "at": [3.6, 2.8], "turn": 0 }
+  ],
+  "materials": [
+    { "id": "oak", "colour": "#b08a5e", "roughness": 0.6 },
+    { "id": "tiles", "colour": "#c9d0d2", "roughness": 0.3 }
   ]
 }
