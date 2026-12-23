@@ -11,7 +11,7 @@ export interface PlacedItem {
 }
 
 const BASE = 0.01;
-const SHELF_SLACK = 0.02;
+export const SHELF_SLACK = 0.02;
 const DEEPEST_SINK = 0.008;
 const TOUCHED_SHARE = 0.9;
 
