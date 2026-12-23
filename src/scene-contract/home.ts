@@ -137,7 +137,32 @@ export interface ShowerScreen {
   readonly metal: string;
 }
 
-export type Made = Rug | Throw | Curtain | Books | BookPile | Basin | Tap | Toilet | Shower | ShowerScreen;
+export interface GlassTable {
+  readonly kind: 'glass-table';
+  readonly width: number;
+  readonly depth: number;
+  readonly tall: number;
+  readonly material: string;
+  readonly frame: string;
+}
+
+export interface FloorLamp {
+  readonly kind: 'floor-lamp';
+  readonly tall: number;
+  readonly wide: number;
+  readonly material: string;
+  readonly shade: string;
+}
+
+export interface Mirror {
+  readonly kind: 'mirror';
+  readonly width: number;
+  readonly tall: number;
+  readonly material: string;
+  readonly frame: string;
+}
+
+export type Made = Rug | Throw | Curtain | Books | BookPile | Basin | Tap | Toilet | Shower | ShowerScreen | GlassTable | FloorLamp | Mirror;
 
 export interface Item {
   readonly id: string;

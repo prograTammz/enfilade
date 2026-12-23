@@ -1,4 +1,4 @@
-import { USUAL_SUN, type Basin, type BookPile, type Books, type Curtain, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Sky, type Sun, type Tap, type Texture, type Throw, type Toilet, type Window } from './home.ts';
+import { USUAL_SUN, type Basin, type BookPile, type Books, type Curtain, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Sky, type Sun, type Tap, type Texture, type Throw, type Toilet, type Window } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -73,7 +73,10 @@ const TAP: Fields<Tap> = { kind: exactly('tap'), tall: metres(0.12, 0.4), reach:
 const TOILET: Fields<Toilet> = { kind: exactly('toilet'), width: metres(0.33, 0.45), depth: metres(0.55, 0.8), tall: metres(0.7, 1.1), material, metal: material };
 const SHOWER: Fields<Shower> = { kind: exactly('shower'), tall: metres(0.6, 1.6), reach: metres(0.25, 0.6), material };
 const SHOWER_SCREEN: Fields<ShowerScreen> = { kind: exactly('shower-screen'), width: metres(0.3, 2), tall: metres(1, 3), material, metal: material };
-const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN, books: BOOKS, 'book-pile': BOOK_PILE, basin: BASIN, tap: TAP, toilet: TOILET, shower: SHOWER, 'shower-screen': SHOWER_SCREEN };
+const GLASS_TABLE: Fields<GlassTable> = { kind: exactly('glass-table'), width: metres(0.3, 3), depth: metres(0.3, 1.5), tall: metres(0.25, 0.8), material, frame: material };
+const FLOOR_LAMP: Fields<FloorLamp> = { kind: exactly('floor-lamp'), tall: metres(0.8, 2.2), wide: metres(0.2, 0.7), material, shade: material };
+const MIRROR: Fields<Mirror> = { kind: exactly('mirror'), width: metres(0.2, 3), tall: metres(0.2, 3), material, frame: material };
+const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN, books: BOOKS, 'book-pile': BOOK_PILE, basin: BASIN, tap: TAP, toilet: TOILET, shower: SHOWER, 'shower-screen': SHOWER_SCREEN, 'glass-table': GLASS_TABLE, 'floor-lamp': FLOOR_LAMP, mirror: MIRROR };
 const isMade = (value: unknown): value is Made['kind'] => typeof value === 'string' && Object.hasOwn(MAKES, value);
 const MAKE = { kind: reader<Made['kind']>(`one of ${Object.keys(MAKES).map((kind) => `"${kind}"`).join(', ')}`, isMade) };
 

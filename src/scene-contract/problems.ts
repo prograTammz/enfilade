@@ -6,7 +6,7 @@ import { along, crossesItself, distanceBetween, distanceToSide, findFacing, isIn
 const SLACK = 0.01;
 const SHORTEST_SIDE = 0.1;
 const SMALLEST_AREA = 0.5;
-const MADE_OF = ['material', 'rail', 'paper', 'cabinet', 'metal'];
+const MADE_OF = ['material', 'rail', 'paper', 'cabinet', 'metal', 'frame', 'shade'];
 
 const roundDown = (metres: number): number => Math.floor(metres * 100 + 1e-6) / 100;
 const roundUp = (metres: number): number => Math.ceil(metres * 100 - 1e-6) / 100;

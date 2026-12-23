@@ -4,6 +4,7 @@ import type { Item } from '../scene-contract/home.ts';
 import { makeBasin, makeShower, makeShowerScreen, makeTap, makeToilet } from './bathroom.ts';
 import { makeBookPile, makeBooks } from './books.ts';
 import { makeCurtain } from './curtain.ts';
+import { makeFloorLamp, makeGlassTable, makeMirror } from './furnishings.ts';
 import { toShape, type MadePart } from './made-shape.ts';
 import { makeRug } from './rug.ts';
 import { makeThrow } from './throw.ts';
@@ -23,6 +24,9 @@ function make(item: Item, onto: PlacedItem | null): readonly MadePart[] | null {
   if (wanted.kind === 'toilet') return makeToilet(wanted);
   if (wanted.kind === 'shower') return makeShower(wanted);
   if (wanted.kind === 'shower-screen') return makeShowerScreen(wanted);
+  if (wanted.kind === 'glass-table') return makeGlassTable(wanted);
+  if (wanted.kind === 'floor-lamp') return makeFloorLamp(wanted);
+  if (wanted.kind === 'mirror') return makeMirror(wanted);
   if (!onto) return null;
   return wanted.kind === 'books' ? makeBooks(wanted, item, onto) : makeThrow(wanted, item, onto);
 }
