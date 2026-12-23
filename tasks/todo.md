@@ -142,8 +142,9 @@ Next: `npm run check -- phone`, then `phone 1.5` and `phone 1` if it fails.
 
 ### Task 12: Check 5, ThreeRT
 Approved 23 December: built on the laptop, alone, in `~/git/enfilade-threert` (delete the folder to undo all of it). Pinned commit 570e138.
-Next, once `~/git/enfilade-threert/build.log` shows the build is done: `npm run check -- threert ~/git/enfilade-threert/ThreeRT`, then look at the picture.
 Workaround 1: its small runtime has no web page, so the room must be given a canvas.
+Pinned version (570e138): failed, 70 GPU errors. Walls, shadows and the light map are right, but furniture is far too dark, because it can't draw into the 3D texture that holds the light probes.
+Being tested: the same version plus only its own fix #526 (commit 2f7fe8a), saved as `threert-570e138-with-fix-526`. Rebuild log: `~/git/enfilade-threert/build-fix.log`.
 - [ ] The test room builds with the pinned ThreeRT commit
 - [ ] A picture from it is compared with the browser's
 - [ ] Every workaround needed is written down

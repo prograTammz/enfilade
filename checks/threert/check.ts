@@ -1,5 +1,6 @@
 // Check 5: does the same room run in ThreeRT?
-//   npm run check -- threert /path/to/ThreeRT    a clone, already built with --renderer webgpu
+//   npm run check -- threert /path/to/ThreeRT            a clone, already built with --renderer webgpu
+//   npm run check -- threert /path/to/ThreeRT with-fix   the same, saved under another name
 import { execFile } from 'node:child_process';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -16,8 +17,10 @@ interface Bundler {
   build(options: object): Promise<unknown>;
 }
 
-export async function run(site: string, [clone]: readonly string[]): Promise<boolean> {
+export async function run(site: string, [clone, label]: readonly string[]): Promise<boolean> {
   if (!clone) throw new Error('Say where ThreeRT is: npm run check -- threert /path/to/ThreeRT');
+  const { stdout: commit } = await promisify(execFile)('git', ['-C', clone, 'rev-parse', '--short=7', 'HEAD']);
+  const name = ['threert', commit.trim(), label].filter(Boolean).join('-');
   const out = join(clone, 'out/enfilade');
   await mkdir(out, { recursive: true });
 
@@ -40,13 +43,14 @@ export async function run(site: string, [clone]: readonly string[]): Promise<boo
     ({ stdout, stderr }) => ({ started: true, log: stdout + stderr }),
     (error: { stdout?: string; stderr?: string; message: string }) => ({ started: false, log: `${error.stdout}${error.stderr}` || error.message }),
   );
-  const log = native.log.trim().split('\n').slice(-30);
-  console.log(log.join('\n'));
+  const lines = native.log.trim().split('\n');
+  const gpuErrors = lines.filter((line) => line.startsWith('[error]')).length;
+  // GPU errors repeat for every draw, so each different line is kept once.
+  const log = [...new Set(lines)].slice(0, 40);
 
   let difference = null;
   if (native.started) {
-    const picture = new URL('threert/room.png', RESULTS);
-    await mkdir(new URL('.', picture), { recursive: true });
+    const picture = new URL(`${name}.png`, RESULTS);
     await copyFile(shot, picture);
     const browser = await chromium.launch({ channel: 'chromium' });
     const page = await browser.newPage();
@@ -66,9 +70,10 @@ export async function run(site: string, [clone]: readonly string[]): Promise<boo
     await browser.close();
   }
 
-  // Whether the room is drawn correctly is for a person to say, by looking at the picture.
-  const report = { check: 'threert', started: native.started, machine: cpus()[0]!.model, date: new Date().toISOString(), differenceFromBrowser: difference, log };
-  await writeFile(new URL('threert.json', RESULTS), `${JSON.stringify(report, null, 2)}\n`);
-  console.log(difference);
-  return native.started;
+  // Whether the room looks right is still for a person to say, by looking at the picture.
+  const passed = native.started && gpuErrors === 0;
+  const report = { check: 'threert', commit: commit.trim(), passed, started: native.started, gpuErrors, machine: cpus()[0]!.model, date: new Date().toISOString(), differenceFromBrowser: difference, log };
+  await writeFile(new URL(`${name}.json`, RESULTS), `${JSON.stringify(report, null, 2)}\n`);
+  console.log(JSON.stringify(report, null, 2));
+  return passed;
 }
