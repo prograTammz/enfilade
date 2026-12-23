@@ -141,13 +141,13 @@ Brings in a 3D file at its real size and makes it light enough for a phone.
 
 ### Task 13: Placing furniture and checking it fits
 Items stand on floors, tables and shelves, are solid, and can be reached around.
-- [ ] `check` finds overlaps over 1 cm, floating over 5 mm and rooms nobody can reach
-- [ ] Chairs pushed under a table are not reported as overlapping
-- [ ] 100 scripted walks through a 70 cm gap give no snags
-- [ ] `enfilade check` reports an item in the path of a door
+- [x] `check` finds overlaps over 1 cm, floating over 5 mm and rooms nobody can reach
+- [x] Chairs pushed under a table are not reported as overlapping
+- [x] 100 scripted walks through a 70 cm gap give no snags
+- [x] `enfilade check` reports an item in the path of a door
 
 **Verify:** ten fixture layouts with known mistakes, and five correct ones that must pass.
-**Needs:** 6, 12. **Files:** `src/home-builder/items.ts`, `src/asset-pipeline/collision.ts`, `src/scene-contract/fit.ts`, their tests. **Size:** M
+**Needs:** 6, 12. **Files:** `src/home-builder/items.ts`, `src/home-builder/fit.ts`, `src/home-builder/walk-shape.ts`, `src/navigation/reach.ts`, their tests. **Size:** M
 
 ### Task 14: Light on furniture
 Furniture takes its light from sample points spread through each room.
