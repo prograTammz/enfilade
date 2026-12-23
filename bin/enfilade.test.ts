@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
@@ -63,7 +63,7 @@ test('says whether the light is baked, and whether the home has changed since', 
   expect(lightOf()).toBe('old');
 });
 
-test('refuses a model without its source or licence, and imports nothing', () => {
+test('refuses a model or texture without its source or licence, and imports nothing', () => {
   const home = join(folder, 'bare');
   cpSync(PLAIN, home, { recursive: true });
   const model = join(folder, 'any.glb');
@@ -72,6 +72,11 @@ test('refuses a model without its source or licence, and imports nothing', () =>
   expect(enfilade('import', model, home, '--source', 'https://example.com/a')).toMatchObject({ status: 2, stderr: expect.stringMatching(/Add --licence/) });
   expect(enfilade('import', model, home, '--licence', 'CC0-1.0', '--source', ' ')).toMatchObject({ status: 2, stderr: expect.stringMatching(/Add --source/) });
   expect(existsSync(join(home, 'models'))).toBe(false);
+  const pictures = join(folder, 'oak');
+  mkdirSync(pictures);
+  expect(enfilade('import', pictures, home, '--covers', '2')).toMatchObject({ status: 2, stderr: expect.stringMatching(/known origin/) });
+  expect(enfilade('import', pictures, home, '--source', 'here', '--licence', 'mine')).toMatchObject({ status: 2, stderr: expect.stringMatching(/--covers 2.4/) });
+  expect(existsSync(join(home, 'textures'))).toBe(false);
 });
 
 test('explains how to use it', () => {

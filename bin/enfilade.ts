@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 import { check, describeCheck, type CheckResult } from '../src/agent-tools/check.ts';
@@ -16,6 +16,9 @@ const USAGE = `Usage:
                            Saves a smaller copy of a 3D file with the home, at its real size.
                            Also: --name dining-chair, --height 0.9 (its real height in metres),
                            --triangles 20000, --texture 1024 (the most it may use)
+  enfilade import <folder> <home> --covers 2.4 --source https://... --licence CC0-1.0
+                           Saves the pictures of a floor, wall or fabric with the home, and gives the
+                           material to add to home.json. --covers is how many metres one picture covers.
 
 <home> is a folder with a home.json, or the file itself.
 Add --json for output that a program can read.`;
@@ -35,7 +38,8 @@ const OPTIONS = {
   name: { type: 'string' },
   height: { type: 'string' },
   triangles: { type: 'string', default: '20000' },
-  texture: { type: 'string', default: '1024' },
+  texture: { type: 'string' },
+  covers: { type: 'string' },
 } as const;
 
 interface Options {
@@ -50,7 +54,8 @@ interface Options {
   readonly name?: string;
   readonly height?: string;
   readonly triangles: string;
-  readonly texture: string;
+  readonly texture?: string;
+  readonly covers?: string;
 }
 
 async function checkFile(path: string | undefined, purpose: string): Promise<CheckResult> {
@@ -98,21 +103,40 @@ async function runBake([path]: readonly string[], { json, rays }: Options): Prom
   return 0;
 }
 
-async function runImport([file, path]: readonly string[], { json, source, licence, name, height, triangles, texture }: Options): Promise<number> {
-  if (!file || !/\.(glb|gltf)$/i.test(file)) throw new Misused('Say which 3D file to import. It must end in .glb or .gltf.');
+function readOrigin({ source, licence }: Options): { readonly source: string; readonly licence: string } {
+  if (source?.trim() && licence?.trim()) return { source, licence };
   const missing = [source?.trim() ? [] : ['--source with the page it came from'], licence?.trim() ? [] : ['--licence, such as CC0-1.0']].flat();
-  if (missing.length > 0) throw new Misused(`Every model needs a known origin. Add ${missing.join(' and ')}.`);
-  const chosen = name ?? basename(file, extname(file));
-  if (!/^\w[\w-]*$/.test(chosen)) throw new Misused(`"${chosen}" cannot be a name. Give one in letters, numbers and dashes, such as --name dining-chair.`);
-  const [tall, most, pixels] = [height === undefined ? null : Number(height), Number(triangles), Number(texture)];
-  if (tall !== null && !(tall > 0 && tall < 20)) throw new Misused('Give the real height in metres, such as --height 0.9.');
-  if (!Number.isInteger(most) || most < 12) throw new Misused('Give the most triangles it may use, such as --triangles 20000.');
-  if (!Number.isInteger(pixels) || pixels < 16) throw new Misused('Give the most pixels a picture may be wide, such as --texture 1024.');
-  const home = await checkFile(path, 'import it into');
-  if (!existsSync(file)) throw new Misused(`There is no file at ${file}.`);
-  const { importModel } = await import('../src/asset-pipeline/import.ts');
-  const { describeSize } = await import('../src/asset-pipeline/real-size.ts');
-  const { record, out, warnings } = await importModel({ file, home: dirname(home.file), name: chosen, source: source!, licence: licence!, height: tall, budget: { triangles: most, texture: pixels } });
+  throw new Misused(`Everything in a home needs a known origin. Add ${missing.join(' and ')}.`);
+}
+
+function readNumber(text: string, least: number, most: number, ask: string): number {
+  const value = Number(text);
+  if (!text.trim() || !(value >= least && value <= most)) throw new Misused(ask);
+  return value;
+}
+
+async function runImport([from, path]: readonly string[], options: Options): Promise<number> {
+  const { json, height, triangles, texture, covers } = options;
+  if (!from) throw new Misused('Say which 3D file, or which folder of pictures, to import.');
+  const origin = readOrigin(options);
+  if (!existsSync(from)) throw new Misused(`There is nothing at ${from}.`);
+  const isFolder = statSync(from).isDirectory();
+  if (!isFolder && !/\.(glb|gltf)$/i.test(from)) throw new Misused('A 3D file must end in .glb or .gltf.');
+  const name = options.name ?? basename(from, isFolder ? '' : extname(from));
+  if (!/^\w[\w-]*$/.test(name)) throw new Misused(`"${name}" cannot be a name. Give one in letters, numbers and dashes, such as --name dining-chair.`);
+  const pixels = texture === undefined ? null : readNumber(texture, 16, 8192, 'Give the most pixels a picture may be wide, such as --texture 1024.');
+  const home = dirname((await checkFile(path, 'import it into')).file);
+  if (isFolder) {
+    const metres = readNumber(covers ?? '', 0.01, 100, 'Say how many metres one picture covers, such as --covers 2.4.');
+    const { importTexture } = await import('../src/asset-pipeline/import-texture.ts');
+    const { out, record, material } = await importTexture({ folder: from, home, name, ...origin, covers: metres, most: pixels });
+    console.log(json ? JSON.stringify({ ok: true, out, ...record, material }, null, 2) : `Saved ${out}, ${(record.bytes / 1e6).toFixed(2)} MB. Add this to "materials" in home.json:\n${JSON.stringify(material, null, 2)}`);
+    return 0;
+  }
+  const budget = { triangles: Math.floor(readNumber(triangles, 12, 1e7, 'Give the most triangles it may use, such as --triangles 20000.')), texture: pixels ?? 1024 };
+  const real = height === undefined ? null : readNumber(height, 0.001, 20, 'Give the real height in metres, such as --height 0.9.');
+  const [{ importModel }, { describeSize }] = await Promise.all([import('../src/asset-pipeline/import.ts'), import('../src/asset-pipeline/real-size.ts')]);
+  const { record, out, warnings } = await importModel({ file: from, home, name, ...origin, height: real, budget });
   const summary = `Saved ${out}: ${describeSize(record.size)} (width, height, depth), ${record.original.triangles} triangles down to ${record.triangles}, ${(record.bytes / 1e6).toFixed(2)} MB.`;
   console.log(json ? JSON.stringify({ ok: true, out, ...record, warnings }, null, 2) : [summary, ...warnings.map((warning) => `Warning: ${warning}`)].join('\n'));
   return 0;
