@@ -110,13 +110,15 @@ function findFreePlace(placed: PlacedItem, others: readonly PlacedItem[], room: 
   return null;
 }
 
+const liesOn = ({ item: { make, on } }: PlacedItem, { item: { id } }: PlacedItem): boolean => make?.kind === 'throw' && on === id;
+
 const areaOf = ({ columns: { wide, deep } }: PlacedItem): number => wide * deep;
 
 function checkOverlaps(all: readonly PlacedItem[], rooms: ReadonlyMap<string, Room>): readonly Problem[] {
   const solid = all.filter((placed) => !isFloorCovering(placed));
   return solid.flatMap((one, index) =>
     solid.slice(0, index).flatMap((other): readonly Problem[] => {
-
+      if (liesOn(one, other) || liesOn(other, one)) return [];
       if (!overlap(...((areaOf(one) <= areaOf(other) ? [one, other] : [other, one]) as [PlacedItem, PlacedItem]))) return [];
       const [small, large] = areaOf(one) <= areaOf(other) ? [one, other] : [other, one];
       const at = findFreePlace(small, solid.filter((placed) => placed !== small), rooms.get(small.item.room)!);

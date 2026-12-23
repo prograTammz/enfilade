@@ -64,7 +64,14 @@ export interface Rug {
   readonly material: string;
 }
 
-export type Made = Rug;
+export interface Throw {
+  readonly kind: 'throw';
+  readonly width: number;
+  readonly depth: number;
+  readonly material: string;
+}
+
+export type Made = Rug | Throw;
 
 export interface Item {
   readonly id: string;

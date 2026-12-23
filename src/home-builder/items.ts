@@ -59,7 +59,8 @@ export function placeItems(items: readonly Item[], shapeOf: ShapeOf): readonly P
       const columns = shapeOf(item, onto);
       if (!columns) continue;
       const own: PlacedItem = { item, columns, way: wayOf(item.turn), low: item.height ?? 0, supported: 1 };
-      placed.set(item.id, onto ? lower(own, onto) : own);
+      if (!onto) placed.set(item.id, own);
+      else placed.set(item.id, item.make?.kind === 'throw' ? { ...own, low: onto.low } : lower(own, onto));
     }
   }
   return items.flatMap(({ id }) => placed.get(id) ?? []);
