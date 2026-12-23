@@ -178,9 +178,9 @@ About 200 different books that fill any shelf, and clutter for a tabletop.
 
 ### Task 17: Bathroom fittings
 Basin, toilet, tap and glass shower screen, generated at standard sizes.
-- [ ] Edges are rounded and shapes are smooth from 50 cm away
-- [ ] Each fitting is solid and sits against its wall or floor
-- [ ] Sizes can be changed in the scene file
+- [x] Edges are rounded and shapes are smooth from 50 cm away
+- [x] Each fitting is solid and sits against its wall or floor
+- [x] Sizes can be changed in the scene file
 
 **Verify:** close-up pictures of each fitting.
 **Needs:** 13. **Files:** `src/asset-pipeline/bathroom.ts`, `src/asset-pipeline/rounded.ts`, their tests. **Size:** M
