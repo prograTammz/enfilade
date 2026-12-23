@@ -145,7 +145,9 @@ function findItemProblems(item: string, entry: Loose): readonly Problem[] {
   if (!isObject(make)) return problems;
   const { kind } = make;
   const found = isMade(kind) ? findFieldProblems(item, make, MAKES[kind]) : findFieldProblems(item, kind === undefined ? {} : { kind }, MAKE);
-  return [...problems, ...found.map(({ problem, fix }) => ({ item, problem: `In "make": ${problem}`, fix }))];
+  const isAdrift = (kind === 'throw' || kind === 'books') && entry['on'] === undefined;
+  const adrift = isAdrift ? [{ item, problem: `It is not on anything, but its shape depends on what is below it.`, fix: kind === 'books' ? 'Add "on": the "id" of the shelf to fill, with the same "at" and "turn".' : 'Add "on": the "id" of the item it lies on.' }] : [];
+  return [...problems, ...found.map(({ problem, fix }) => ({ item, problem: `In "make": ${problem}`, fix })), ...adrift];
 }
 
 export interface ReadHome {

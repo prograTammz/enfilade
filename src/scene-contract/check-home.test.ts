@@ -57,6 +57,9 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
 test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['a misspelled name', 'window', /"heigth" is not known/, /Did you mean "height"/, (h) => (h.openings[0] = { ...h.openings[0], heigth: 1.4 })],
   ['a missing value', 'side', /"height" is missing/, /number of metres/, (h) => delete h.rooms[1].height],
+  ['a throw that lies on nothing', 'throw', /not on anything/, /Add "on"/, (h) => h.items.push({ id: 'throw', make: { kind: 'throw', width: 1, depth: 1, material: 'oak' }, room: 'main', at: [1, 1], turn: 0 })],
+  ['books without a shelf', 'novels', /not on anything/, /shelf to fill/, (h) => h.items.push({ id: 'novels', make: { kind: 'books', width: 1, depth: 0.2, material: 'oak', paper: 'oak' }, room: 'main', at: [1, 1], turn: 0 })],
+  ['book covers without a colour code', 'pile', /In "make": "colours" is \["red"\]/, /"#27405e"/, (h) => h.items.push({ id: 'pile', make: { kind: 'book-pile', count: 3, material: 'oak', paper: 'oak', colours: ['red'] }, room: 'main', at: [1, 1], turn: 0 })],
   ['centimetres instead of metres', 'main', /"height" is 270/, /between 1\.8 and 20/, (h) => (h.rooms[0].height = 270)],
   ['a sill on a door', 'front-door', /"sill" is not known/, /Remove/, (h) => (h.openings[1].sill = 0)],
   ['a kind that does not exist', 'window', /"kind" is "hatch"/, /"window", "door" or "passage"/, (h) => (h.openings[0].kind = 'hatch')],

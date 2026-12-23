@@ -46,6 +46,16 @@ const check = (...items: readonly Item[]): readonly Problem[] => findFitProblems
 const TABLE = item('table', 'table', [2, 2]);
 const AROUND = [item('north', 'chair', [2, 1.5]), item('south', 'chair', [2, 2.5], { turn: 180 }), item('west', 'chair', [1.15, 2], { turn: -90 })];
 
+test('says when a shelf has no free board for books', () => {
+  const books: Item = { id: 'novels', make: { kind: 'books', width: 1, depth: 0.2, material: 'oak', paper: 'oak' }, room: 'main', at: [2, 2], turn: 0, on: 'wardrobe' };
+  const nothing = buildColumns({ positions: new Float32Array(), indices: new Uint32Array() });
+  const items = [item('wardrobe', 'chair', [2, 2], { turn: 90 }), books];
+  const problems = findFitProblems(furnish(items), placeItems(items, ({ model }) => (model ? COARSE.get(model)! : nothing)), ({ item: { model } }) => (model ? FINE.get(model)! : nothing));
+  expect(problems.map(({ item: id }) => id)).toEqual(['novels']);
+  expect(problems[0]!.problem).toBe('"wardrobe" has no free board for books there.');
+  expect(problems[0]!.fix).toMatch(/19 cm of height and 11 cm of depth.*\[2, 2\] and 90/);
+});
+
 describe('five correct rooms have no problems', () => {
   test('chairs pushed under a table', () => expect(check(TABLE, ...AROUND)).toEqual([]));
   test('cups on a table and on every board of a shelf', () =>

@@ -4,6 +4,7 @@ import { findSimilar, quoteAll } from '../scene-contract/names.ts';
 import { distanceToSide, dot, isInside, minus, sidesOf } from '../scene-contract/plan.ts';
 import type { Columns, Span } from './columns.ts';
 import { cellCentre, spansAt, type PlacedItem } from './items.ts';
+import { LEAST_CLEAR, LEAST_DEEP } from './shelf.ts';
 
 export const FINE_CELL = 0.005;
 
@@ -66,6 +67,7 @@ function checkHanging(placed: PlacedItem, room: Room): readonly Problem[] {
 function checkSupport(placed: PlacedItem, onto: PlacedItem): readonly Problem[] {
   const { item, supported } = placed;
   if (supported >= LEAST_SUPPORT) return [];
+  if (item.make?.kind === 'books') return [{ item: item.id, problem: `"${onto.item.id}" has no free board for books there.`, fix: `Books need ${LEAST_CLEAR * 100} cm of height and ${LEAST_DEEP * 100} cm of depth. Use the "at" and "turn" of "${onto.item.id}": ${show(onto.item.at)} and ${onto.item.turn}${item.height === undefined ? '' : ', or change "height"'}.` }];
   if (supported > 0) return [{ item: item.id, problem: `${Math.round((1 - supported) * 100)}% of its base hangs over the edge of "${onto.item.id}".`, fix: `Move "at" closer to the middle of "${onto.item.id}", which is at ${show(onto.item.at)}.` }];
   const tops = spansAt(onto, item.at).map(([, high]) => Number((high + onto.low).toFixed(2)));
   if (item.height !== undefined && tops.length > 0) return [{ item: item.id, problem: `"${onto.item.id}" has nothing to stand on at or below ${item.height} m there.`, fix: `Set "height" to one of its surfaces: ${tops.join(', ')}.` }];

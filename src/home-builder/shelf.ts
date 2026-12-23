@@ -21,8 +21,8 @@ export interface WantedBoards {
 
 const CELL = 0.01;
 const LEVEL = 0.003;
-const LEAST_CLEAR = 0.19;
-const LEAST_DEEP = 0.11;
+export const LEAST_CLEAR = 0.19;
+export const LEAST_DEEP = 0.11;
 const LEAST_WIDE = 0.15;
 const LEAST_SHARE = 0.4;
 const NEARLY_ALL = 0.9;
