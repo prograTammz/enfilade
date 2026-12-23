@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>Walk the room</title>
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #111; }
+      canvas { display: block; touch-action: none; cursor: grab; }
+      canvas:active { cursor: grabbing; }
+      body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+      #readout {
+        position: fixed; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left));
+        padding: 6px 10px; border-radius: 6px; background: rgb(0 0 0 / 65%); color: #fff;
+        font: 13px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: pre-line; pointer-events: none;
+      }
+      #stick {
+        position: fixed; bottom: calc(28px + env(safe-area-inset-bottom)); left: calc(28px + env(safe-area-inset-left));
+        display: none; width: 120px; height: 120px; box-sizing: border-box; border: 2px solid rgb(255 255 255 / 70%);
+        border-radius: 50%; background: rgb(0 0 0 / 25%); touch-action: none;
+      }
+      #knob { position: absolute; inset: 33px; border-radius: 50%; background: rgb(255 255 255 / 85%); pointer-events: none; }
+      @media (any-pointer: coarse) { #stick { display: block; } }
+    </style>
+  </head>
+  <body>
+    <div id="readout">Lighting the room…</div>
+    <div id="stick"><div id="knob"></div></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

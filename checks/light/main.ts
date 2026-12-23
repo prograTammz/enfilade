@@ -1,14 +1,12 @@
-import * as THREE from 'three/webgpu';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { findGpu } from '../gpu.ts';
 import { summariseFrames, type FrameSummary } from '../measure/frames.ts';
 import type { Image } from '../measure/images.ts';
 import { measureSettling, type Settling } from '../measure/settle.ts';
 import { VIEWS } from '../room/room.ts';
-import { createRoomScene } from '../room/scene.ts';
 import { bakeEverything } from './bake.ts';
-import { SKY_COLOUR, type LightingMethod, type Stage } from './method.ts';
+import type { LightingMethod, Stage } from './method.ts';
 import { bakeBuildingOnly } from './probes.ts';
+import { createStage } from './stage.ts';
 import { liveVoxels } from './voxels.ts';
 
 const METHODS: Readonly<Record<string, (stage: Stage) => LightingMethod>> = {
@@ -37,46 +35,18 @@ declare global {
   }
 }
 
-/** A plain sky as a panorama, because the baker ignores background colours. */
-function createSky(): THREE.DataTexture {
-  const [width, height] = [64, 32];
-  const { r, g, b } = new THREE.Color(SKY_COLOUR);
-  const data = new Float32Array(Array.from({ length: width * height }, () => [r, g, b, 1]).flat());
-  const sky = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
-  sky.mapping = THREE.EquirectangularReflectionMapping;
-  sky.needsUpdate = true;
-  return sky;
-}
-
 async function start(): Promise<void> {
   const query = new URLSearchParams(location.search);
   const create = METHODS[query.get('method') ?? 'a'];
   if (!create) throw new Error(`Unknown method. Use one of: ${Object.keys(METHODS).join(', ')}.`);
-  if (!(await findGpu())) throw new Error('This browser has no WebGPU, so the room cannot be drawn.');
-
-  const renderer = new THREE.WebGPURenderer({ antialias: true });
-  renderer.shadowMap.enabled = true;
-  renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 1.6;
-  await renderer.init();
-  document.body.append(renderer.domElement);
-
-  const room = createRoomScene();
-  room.scene.background = createSky();
-  const camera = new THREE.PerspectiveCamera(65, 1, 0.05, 50);
+  const stage = await createStage();
+  const { renderer, camera } = stage;
   const controls = new OrbitControls(camera, renderer.domElement);
   // Checks run in a visible window, where a stray scroll would move the camera and spoil the result.
   controls.enabled = !query.has('still');
-  const resize = (): void => {
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-  };
-  addEventListener('resize', resize);
-  resize();
 
-  const sofa = room.meshes.get('sofa')!;
-  const method = create({ ...room, renderer, camera });
+  const sofa = stage.meshes.get('sofa')!;
+  const method = create(stage);
   let sofaMoved = false;
   let lastFrame = performance.now();
   let afterFrame: ((now: number) => void) | null = null;

@@ -93,7 +93,7 @@ Worst of three moves, M1 Pro, visible window at 1920x1080. The limits are 2 s to
 |---|---|---|---|---|---|---|
 | A. Bake everything again | passed | 764 ms | 19.2 ms | 8.9 ms | 0.2% | 0.6% |
 | A, all bounces in one frame | failed | 103 ms | 175.2 ms | 47.6 ms | 0.1% | 0.8% |
-| B. Bake the building only | passed | 8 ms | 9.4 ms | 8.3 ms | 1.5% | 2.0% |
+| B. Bake the building only | passed | 26 ms | 25.1 ms | 8.3 ms | 1.5% | 2.0% |
 | C. Live light, no bake | failed | 50 ms | 33.9 ms | 16.6 ms | 6.0% | 23.9% |
 
 - A only passes with the bounces spread over frames, which overrides a private method of three.js r188
@@ -105,17 +105,19 @@ Worst of three moves, M1 Pro, visible window at 1920x1080. The limits are 2 s to
 ## Phase 3: Movement
 
 ### Task 9: Check 3, the doorway
-- [ ] 100 scripted walks through the doorway, from different angles and speeds
-- [ ] Snags and the deepest wall contact are recorded
-- [ ] The same input ends in the same position in Chrome and Safari
+- [x] 100 scripted walks through the doorway, from different angles and speeds
+- [x] Snags and the deepest wall contact are recorded
+- [x] The same input ends in the same position in Chrome and Safari
 
 **Verify:** `npm run check -- walk` in both browsers. Then narrow the doorway until walks fail, to prove the check can catch a failure.
+**Result:** passed. 100 walks, no snags, no wall contact. Chromium, WebKit and Safari 27 agree to the last bit.
 **Needs:** 2. **Files:** `checks/walk/world.ts`, `checks/walk/walks.ts`, `checks/walk/check.ts`. **Size:** M
 
 ### Task 10: Walk it yourself
-- [ ] Keyboard and mouse work on the laptop
-- [ ] A one-finger drag looks around and a second thumb walks, on a touch screen
-- [ ] The view never shows the inside of a wall
+- [x] Keyboard and mouse work on the laptop
+- [x] A one-finger drag looks around and a second thumb walks, on a touch screen
+- [x] The view never shows the inside of a wall
+- [ ] You have walked it yourself, in Chrome and Safari
 
 **Verify:** walk between both rooms in Chrome and Safari.
 **Needs:** 3, 9. **Files:** `checks/walk/person.ts`, `checks/walk/input.ts`, `checks/room/main.ts`. **Size:** M
