@@ -1,7 +1,9 @@
 import { holesInSide, type Hole } from '../home-builder/openings.ts';
 import type { Rectangle, Vec3 } from '../home-builder/surface.ts';
 import { OUTER_WALL, type Home, type Point, type Room } from '../scene-contract/home.ts';
-import { along, dot, findFacing, minus, sidesOf } from '../scene-contract/plan.ts';
+import { along, distanceToSide, dot, findFacing, isInside, minus, sidesOf } from '../scene-contract/plan.ts';
+import type { PlacedItem } from '../home-builder/items.ts';
+import { findWalkPieces, type Piece } from '../home-builder/walk-shape.ts';
 
 export interface Solid {
   readonly id: string;
@@ -9,6 +11,12 @@ export interface Solid {
   readonly half: Vec3;
   readonly along: Point;
 }
+
+export interface Block extends Piece {
+  readonly id: string;
+}
+
+export type Obstacle = Solid | Block;
 
 const TINY = 1e-5;
 const GROUND = 0.2;
@@ -57,7 +65,22 @@ export function buildSolids(home: Home, holes: readonly Hole[]): readonly Solid[
   return [buildGround(home), ...home.rooms.flatMap((room) => buildWalls(room, home, holes)), ...holes.flatMap(buildBarrier)];
 }
 
-export function distanceToSolid([x, z]: Point, { centre, half, along: way }: Solid): number {
+export function buildItemBlocks({ item: { id, at }, columns, way, low: floor }: PlacedItem): readonly Block[] {
+  return findWalkPieces(columns, floor).map(({ outline, low, high }) => ({
+    id,
+    outline: outline.map(([x, z]): Point => [at[0] + way[0] * x - way[1] * z, at[1] + way[1] * x + way[0] * z]),
+    low: low + floor,
+    high: high + floor,
+  }));
+}
+
+export function distanceToSolid(point: Point, solid: Obstacle): number {
+  if ('outline' in solid) {
+    const nearest = Math.min(...sidesOf(solid.outline).map((side) => distanceToSide(point, side)));
+    return isInside(point, solid.outline) ? -nearest : nearest;
+  }
+  const [x, z] = point;
+  const { centre, half, along: way } = solid;
   const from: Point = [x - centre[0], z - centre[2]];
   const across = Math.abs(dot(from, way)) - half[0];
   const deep = Math.abs(dot(from, [-way[1], way[0]])) - half[2];

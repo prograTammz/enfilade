@@ -3,7 +3,7 @@ import type { Vec3 } from '../home-builder/surface.ts';
 import type { Swing } from '../scene-contract/doors.ts';
 import type { Point } from '../scene-contract/home.ts';
 import { buildLeaf, createDoor, type MovingDoor } from './doors.ts';
-import { distanceToSolid, type Solid } from './solids.ts';
+import { distanceToSolid, type Block, type Obstacle, type Solid } from './solids.ts';
 
 export const STEP_SECONDS = 1 / 60;
 export const BODY = { radius: 0.25, height: 1.75, eyes: 1.6 } as const;
@@ -36,7 +36,7 @@ function turnTo([x, z]: Point): { x: number; y: number; z: number; w: number } {
   return { x: 0, y: w > 1e-6 ? -z / (2 * w) : 1, z: 0, w };
 }
 
-export async function createWorld(solids: readonly Solid[], swings: readonly Swing[] = []): Promise<World> {
+export async function createWorld(solids: readonly Obstacle[], swings: readonly Swing[] = []): Promise<World> {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   world.timestep = STEP_SECONDS;
@@ -46,7 +46,14 @@ export async function createWorld(solids: readonly Solid[], swings: readonly Swi
     names.set(collider.handle, id);
     return collider;
   };
-  solids.forEach(addBox);
+  const addBlock = ({ id, outline, low, high }: Block): void => {
+    const collider = world.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(outline.flatMap(([x, z]) => [x, low, z, x, high, z])))!);
+    names.set(collider.handle, id);
+  };
+  for (const solid of solids) {
+    if ('outline' in solid) addBlock(solid);
+    else addBox(solid);
+  }
   const doors = swings.map((swing) => createDoor(swing, STEP_SECONDS));
   const leaves = swings.map((swing) => addBox(buildLeaf(swing, 0)));
 
