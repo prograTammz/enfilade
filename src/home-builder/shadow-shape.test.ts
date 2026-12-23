@@ -9,7 +9,7 @@ import { isInside } from '../scene-contract/plan.ts';
 import { towardsSun } from '../scene-contract/sun.ts';
 import { findHoles, type Hole } from './openings.ts';
 import { growOutline } from './outside.ts';
-import { buildShadowShape } from './shadow-shape.ts';
+import { buildLightSeal, buildShadowShape, type Block } from './shadow-shape.ts';
 import type { Vec3 } from './surface.ts';
 
 const STEP = 0.01;
@@ -54,22 +54,27 @@ interface Stage {
   readonly isBlocked: (from: Vec3, way: Vec3) => boolean;
 }
 
-function prepare(name: string): Stage {
+type Shape = 'shadow shape' | 'light seal';
+
+const BUILD: Readonly<Record<Shape, (home: Home, blocks: readonly Block[]) => readonly Vec3[]>> = { 'shadow shape': buildShadowShape, 'light seal': buildLightSeal };
+const SHAPES = (['shadow shape', 'light seal'] as const).flatMap((shape) => ['plain', 'slanted', 'door-ahead'].map((name) => [shape, name] as const));
+
+function prepare(name: string, shape: Shape): Stage {
   const { home } = checkHome(readFileSync(new URL(`../../homes/fixtures/${name}/home.json`, import.meta.url), 'utf8'));
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(buildShadowShape(home!, buildSolids(home!, findHoles(home!))).flat(), 3));
-  const shape = new MeshBVH(geometry);
+  geometry.setAttribute('position', new Float32BufferAttribute(BUILD[shape](home!, buildSolids(home!, findHoles(home!))).flat(), 3));
+  const tree = new MeshBVH(geometry);
   const holes = findHoles(home!);
   const shells = home!.rooms.map((room) => ({ outline: growOutline(room.outline, 0.3), top: room.height + 0.3 }));
   return {
     home: home!,
     canSee: (from, way) => seesTheSky(home!, shells, holes, from, way),
-    isBlocked: (from, way) => shape.raycastFirst(new Ray(new Vector3(...from), new Vector3(...way)), DoubleSide) !== null,
+    isBlocked: (from, way) => tree.raycastFirst(new Ray(new Vector3(...from), new Vector3(...way)), DoubleSide) !== null,
   };
 }
 
-test.each(['plain', 'slanted', 'door-ahead'])('sunlight enters the %s fixture only through its openings', (name) => {
-  const { home, canSee, isBlocked } = prepare(name);
+test.each(SHAPES)('the %s lets light into the %s fixture only through its openings', (shape, name) => {
+  const { home, canSee, isBlocked } = prepare(name, shape);
   const holes = findHoles(home);
   const random = createRandom(7);
   const seen = { lit: 0, dark: 0 };
@@ -91,15 +96,15 @@ test.each(['plain', 'slanted', 'door-ahead'])('sunlight enters the %s fixture on
   expect(seen.dark).toBeGreaterThan(200);
 });
 
-test.each(['plain', 'slanted', 'door-ahead'])('no light comes through the joints of the %s fixture', (name) => {
-  const { home, canSee, isBlocked } = prepare(name);
+test.each(SHAPES)('the %s closes the joints of the %s fixture', (shape, name) => {
+  const { home, canSee, isBlocked } = prepare(name, shape);
   const random = createRandom(11);
-  const reach = 0.015;
   let tried = 0;
   for (let ray = 0; ray < 1200; ray += 1) {
     const room = home.rooms[ray % home.rooms.length]!;
     const index = Math.floor(random(0, room.outline.length));
     const isAtCeiling = ray % 4 < 2;
+    const reach = shape === 'light seal' && ray % 8 < 4 ? 0.0001 : 0.015;
     const share = isAtCeiling ? random(0, 1) : 0;
     const beside = (distance: number): Point => {
       const outline = growOutline(room.outline, distance);
@@ -109,7 +114,7 @@ test.each(['plain', 'slanted', 'door-ahead'])('no light comes through the joints
     const [corner, outer] = [beside(0), beside(reach)];
     const up = isAtCeiling ? room.height : random(0.3, room.height - 0.3);
     const way = towardsSun({ compass: random(0, 360), height: random(3, 70) });
-    const around: readonly Vec3[] = [beside(-reach), beside(-reach * 3)].flatMap(([x, z]) => [0.015, 0.045].map((down): Vec3 => [x, up - down, z]));
+    const around: readonly Vec3[] = [beside(-0.015), beside(-0.045)].flatMap(([x, z]) => [0.015, 0.045].map((down): Vec3 => [x, up - down, z]));
     if (around.some((place) => canSee(place, way))) continue;
     tried += 1;
     const from: Vec3 = [outer[0], up + (isAtCeiling ? reach : 0), outer[1]];
