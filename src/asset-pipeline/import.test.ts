@@ -7,6 +7,7 @@ import { getBounds } from '@gltf-transform/functions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { readShape } from '../home-builder/model-shape.ts';
 import { importModel, type Imported, type Wanted } from './import.ts';
 import { countTriangles } from './triangles.ts';
 
@@ -87,6 +88,14 @@ describe('a heavy model with a large picture', () => {
     expect(min[1]).toBeCloseTo(0, 2);
     expect(min[0]! + max[0]!).toBeCloseTo(0, 2);
     expect(min[2]! + max[2]!).toBeCloseTo(0, 2);
+  });
+
+  test('has the same shape when the engine reads the file itself', async () => {
+    const { positions, indices } = await readShape(await readFile(imported.out));
+    expect(indices.length / 3).toBe(imported.record.triangles);
+    const heights = positions.filter((_, index) => index % 3 === 1);
+    expect(Math.min(...heights)).toBeCloseTo(0, 2);
+    expect(Math.max(...heights)).toBeCloseTo(imported.record.size[1], 2);
   });
 
   test('leaves the original as it was, and records where it came from', async () => {
