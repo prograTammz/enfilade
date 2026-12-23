@@ -97,9 +97,9 @@ Touch was checked in Safari on the iPhone simulator (iOS 27.3): walking and look
 
 ### Task 9: The list of things to download
 Every model, texture and outdoor sky the apartment needs, for you to approve.
-- [ ] Each entry has a preview, its source, licence, download size and triangle count
-- [ ] Missing pieces are named, with what Enfilade generates instead
-- [ ] Nothing is downloaded before your yes
+- [x] Each entry has a preview, its source, licence, download size and triangle count
+- [x] Missing pieces are named, with what Enfilade generates instead
+- [x] Nothing is downloaded before your yes
 
 **Verify:** you read the list and approve or change it.
 **Needs:** nothing. **Files:** `homes/apartment/sources.json`, `docs/reference/apartment-models.md`. **Size:** S

@@ -1,6 +1,6 @@
 # What the apartment needs to download
 
-Status: **proposed on 23 December 2026, waiting for the user's approval.** Only small preview pictures have been fetched so far.
+Status: **approved on 23 December 2026.** All 111 files were then downloaded to the laptop and the mini, and every one matched its checksum. They are in `homes/apartment/originals/`, which Git ignores.
 
 Everything comes from [Poly Haven](https://polyhaven.com/license) under CC0: free for any use, including commercial, without attribution, and it may be passed on. The exact files, authors and checksums are in [sources.json](../../homes/apartment/sources.json).
 
