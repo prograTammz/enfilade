@@ -47,8 +47,13 @@ for (const [name, launch] of Object.entries(BROWSERS)) {
   });
 }
 
+const drawFrames = (page: Page, frames: number): Promise<void> =>
+  page.evaluate(async (count) => {
+    for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
+  }, frames);
+
 async function photograph(page: Page): Promise<Buffer> {
-  await page.waitForTimeout(500);
+  await Promise.all([page.waitForTimeout(500), drawFrames(page, 30)]);
   return page.screenshot();
 }
 
