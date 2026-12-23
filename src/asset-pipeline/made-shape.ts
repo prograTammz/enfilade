@@ -3,6 +3,7 @@ import type { Flat, Vec3 } from '../home-builder/surface.ts';
 
 export interface MadePart {
   readonly material: string;
+  readonly look?: 'sheer' | 'hidden';
   readonly positions: readonly number[];
   readonly normals: readonly number[];
   readonly places: readonly number[];
@@ -31,6 +32,29 @@ export function buildSheet(material: string, columns: number, rows: number, poin
   const positions = cells.flatMap(([column, row]) => pointAt(column, row));
   const indices = cells.flatMap(([column, row], corner) => (column === columns - 1 || row === rows - 1 ? [] : [corner, corner + columns, corner + 1, corner + 1, corner + columns, corner + columns + 1]));
   return { material, positions, normals: smoothNormals(positions, indices), places: cells.flatMap(([column, row]) => placeAt(column, row)), indices };
+}
+
+export function buildBox(material: string, low: Vec3, high: Vec3): MadePart {
+  const faces = [0, 1, 2].flatMap((axis) => {
+    const [across, up] = [(axis + 1) % 3, (axis + 2) % 3] as [number, number];
+    return [low, high].map((side, isFar) => ({
+      corners: [[low, low], [high, low], [high, high], [low, high]].map(([a, b]) => {
+        const corner = [0, 0, 0];
+        [corner[axis], corner[across], corner[up]] = [side[axis]!, a![across]!, b![up]!];
+        return corner;
+      }),
+      normal: [0, 1, 2].map((other) => (other === axis ? isFar * 2 - 1 : 0)),
+      places: [[0, 0], [1, 0], [1, 1], [0, 1]].flatMap(([a, b]) => [a! * (high[across]! - low[across]!), b! * (high[up]! - low[up]!)]),
+      order: isFar === 1 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2],
+    }));
+  });
+  return {
+    material,
+    positions: faces.flatMap(({ corners }) => corners.flat()),
+    normals: faces.flatMap(({ normal }) => [normal, normal, normal, normal].flat()),
+    places: faces.flatMap(({ places }) => places),
+    indices: faces.flatMap(({ order }, face) => order.map((corner) => face * 4 + corner)),
+  };
 }
 
 export function toShape(parts: readonly MadePart[]): Shape {

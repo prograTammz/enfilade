@@ -1,10 +1,12 @@
 import * as THREE from 'three/webgpu';
-import { attribute } from 'three/tsl';
+import { attribute, cameraViewMatrix, float, materialColor, normalViewGeometry, positionViewDirection, vec3, vec4 } from 'three/tsl';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import type { Colour } from './eye.ts';
+import type { Sun } from '../scene-contract/home.ts';
+import { towardsSun } from '../scene-contract/sun.ts';
 import type { FindMaterial } from './materials.ts';
 import { SHADOW_LAYER } from './sun.ts';
 
@@ -16,6 +18,10 @@ export interface Furniture {
 
 const ROOM_LIGHT = 'roomLight';
 const SHARPNESS = 8;
+const SEEN_THROUGH = 0.3;
+const PASSED_ON = 0.72;
+const DENSER = 0.22;
+const EDGE_ON = 0.2;
 
 function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Matrix4 {
   return new THREE.Matrix4().set(cos, 0, -sin, at[0], 0, 1, 0, low, sin, 0, cos, at[1], 0, 0, 0, 1);
@@ -29,17 +35,19 @@ function shade(mesh: THREE.InstancedMesh, group: readonly PlacedItem[], lightIn:
   return mesh;
 }
 
-function buildMade(placed: PlacedItem, parts: readonly MadePart[], lightIn: ReadonlyMap<string, Colour> | null, findMaterial: FindMaterial): readonly THREE.InstancedMesh[] {
-  return parts.map(({ material: name, positions, normals, places, indices }) => {
+function buildMade(placed: PlacedItem, parts: readonly MadePart[], lightIn: ReadonlyMap<string, Colour> | null, findMaterial: (name: string, isSheer: boolean) => THREE.Material): readonly THREE.InstancedMesh[] {
+  return parts.filter(({ look }) => look !== 'hidden').map(({ material: name, look, positions, normals, places, indices }) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(places, 2));
     geometry.setIndex([...indices]);
-    const mesh = new THREE.InstancedMesh(geometry, findMaterial(name), 1);
+    const mesh = new THREE.InstancedMesh(geometry, findMaterial(name, look === 'sheer'), 1);
     mesh.setMatrixAt(0, findPlace(placed));
     mesh.name = placed.item.id;
-    return shade(mesh, [placed], lightIn);
+    shade(mesh, [placed], lightIn);
+    if (look === 'sheer') mesh.layers.disable(SHADOW_LAYER);
+    return mesh;
   });
 }
 
@@ -50,14 +58,29 @@ function takeMaterial(source: THREE.MeshStandardMaterial, isLit: boolean): THREE
   return material;
 }
 
-export async function buildFurniture({ placed, files, made }: Furniture, lightIn: ReadonlyMap<string, Colour> | null, findOwn: FindMaterial): Promise<readonly THREE.InstancedMesh[]> {
+function letLightThrough(material: THREE.MeshStandardNodeMaterial, sun: Sun): void {
+  const towards = cameraViewMatrix.mul(vec4(...towardsSun(sun), 0)).xyz;
+  const layers = normalViewGeometry.dot(positionViewDirection).abs().max(EDGE_ON).reciprocal();
+  material.normalNode = normalViewGeometry.mul(normalViewGeometry.dot(towards).sign());
+  material.colorNode = vec3((material.colorNode ?? materialColor) as THREE.Node<'vec3'>).mul(PASSED_ON).mul(layers.mul(DENSER).negate().exp());
+  material.opacityNode = float(SEEN_THROUGH).pow(layers).oneMinus();
+  material.side = THREE.DoubleSide;
+  material.transparent = true;
+
+}
+
+export async function buildFurniture({ placed, files, made }: Furniture, lightIn: ReadonlyMap<string, Colour> | null, sun: Sun, findOwn: FindMaterial): Promise<readonly THREE.InstancedMesh[]> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => item.model!)];
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
-  const findMaterial: FindMaterial = (name) => {
-    const material = lit.get(name) ?? findOwn(name).clone();
+  const findMaterial = (name: string, isSheer: boolean): THREE.Material => {
+    const key = `${name} ${isSheer}`;
+    const known = lit.get(key);
+    if (known) return known;
+    const material = findOwn(name).clone();
     if (lightIn) material.lightMapNode = attribute(ROOM_LIGHT, 'vec3');
-    lit.set(name, material);
+    if (isSheer) letLightThrough(material, sun);
+    lit.set(key, material);
     return material;
   };
   const built = await Promise.all(

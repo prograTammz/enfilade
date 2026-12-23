@@ -70,7 +70,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const eye = createEye(home.rooms, lightIn ?? new Map());
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findMaterial));
   if (!light) scene.add(new THREE.HemisphereLight(...FILL));
-  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors, ...(await buildFurniture(furniture, lightIn, findMaterial)));
+  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors, ...(await buildFurniture(furniture, lightIn, home.sun, findMaterial)));
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
     const asked = turns.join();

@@ -1,6 +1,7 @@
 import { buildColumns, type Columns } from '../home-builder/columns.ts';
 import type { PlacedItem, ShapeOf } from '../home-builder/items.ts';
 import type { Item } from '../scene-contract/home.ts';
+import { makeCurtain } from './curtain.ts';
 import { toShape, type MadePart } from './made-shape.ts';
 import { makeRug } from './rug.ts';
 import { makeThrow } from './throw.ts';
@@ -13,6 +14,7 @@ export interface Workshop {
 function make(item: Item, onto: PlacedItem | null): readonly MadePart[] | null {
   const wanted = item.make!;
   if (wanted.kind === 'rug') return makeRug(wanted, item.id);
+  if (wanted.kind === 'curtain') return makeCurtain(wanted, item.id);
   return onto && makeThrow(wanted, item, onto);
 }
 

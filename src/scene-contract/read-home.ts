@@ -1,4 +1,4 @@
-import { USUAL_SUN, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Sky, type Sun, type Texture, type Throw, type Window } from './home.ts';
+import { USUAL_SUN, type Curtain, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Sky, type Sun, type Texture, type Throw, type Window } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -63,7 +63,8 @@ const thing = <T = Loose>(meaning: string, example: string): Reader<T> => reader
 
 const RUG: Fields<Rug> = { kind: exactly('rug'), width: metres(0.3, 20), depth: metres(0.3, 20), thickness: metres(0.004, 0.06), material };
 const THROW: Fields<Throw> = { kind: exactly('throw'), width: metres(0.3, 3), depth: metres(0.3, 3), material };
-const MAKES = { rug: RUG, throw: THROW };
+const CURTAIN: Fields<Curtain> = { kind: exactly('curtain'), width: metres(0.3, 10), height: metres(0.3, 10), material, rail: material };
+const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN };
 const isMade = (value: unknown): value is Made['kind'] => typeof value === 'string' && Object.hasOwn(MAKES, value);
 const MAKE = { kind: reader<Made['kind']>(`one of ${Object.keys(MAKES).map((kind) => `"${kind}"`).join(', ')}`, isMade) };
 
