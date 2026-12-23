@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Check 2: three ways to light a room</title>
+    <style>
+      body { margin: 0 auto; max-width: 1500px; padding: 24px; background: #f6f6f5; color: #1c1c1b; font: 15px/1.5 system-ui, sans-serif; }
+      h1 { margin: 0 0 4px; font-size: 24px; }
+      h2 { margin: 32px 0 8px; font-size: 17px; }
+      p { margin: 0 0 12px; max-width: 72ch; }
+      .scroll { overflow-x: auto; }
+      table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th, td { padding: 8px 20px 8px 0; border-bottom: 1px solid #dcdcd9; text-align: left; vertical-align: top; }
+      .pass { color: #17693a; font-weight: 600; }
+      .fail { color: #a8261c; font-weight: 600; }
+      .pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 16px; }
+      figure { margin: 0; }
+      img { display: block; width: 100%; aspect-ratio: 16 / 9; background: #dcdcd9; }
+      figcaption { padding-top: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>Three ways to light a room</h1>
+    <p>
+      The sofa moves 1 m. To pass, the light must settle within 2 seconds, and no frame may take longer than 33.3 ms.
+      Every option was measured three times; the table shows the worst.
+    </p>
+    <div class="scroll"><table id="numbers"></table></div>
+    <h2>Recommendation: B, bake the building only</h2>
+    <p>
+      Moving furniture costs nothing, because no light has to be worked out again. The main drawback is that furniture does not
+      darken the floor and walls it stands against, so it can look slightly lifted. Compare the foot of the sofa with the
+      reference. Bounced light on the walls also stays as it was in the empty room.
+    </p>
+    <div id="views"></div>
+    <script type="module" src="./compare.ts"></script>
+  </body>
+</html>
