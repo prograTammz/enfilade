@@ -144,15 +144,17 @@ Next: `npm run check -- phone`, then `phone 1.5` and `phone 1` if it fails.
 Approved 23 December: built on the laptop, alone, in `~/git/enfilade-threert` (delete the folder to undo all of it). Pinned commit 570e138.
 Workaround 1: its small runtime has no web page, so the room must be given a canvas.
 Pinned version (570e138): failed, 70 GPU errors. Walls, shadows and the light map are right, but furniture is far too dark, because it can't draw into the 3D texture that holds the light probes.
-Being tested: the same version plus only its own fix #526 (commit 2f7fe8a), saved as `threert-570e138-with-fix-526`. Rebuild log: `~/git/enfilade-threert/build-fix.log`.
-- [ ] The test room builds with the pinned ThreeRT commit
-- [ ] A picture from it is compared with the browser's
-- [ ] Every workaround needed is written down
+With only its own fix #526 added (commit 2f7fe8a, on ThreeRT's main branch): passed, no GPU errors, 17 of 2,073,600 pixels differ from the browser.
+The 100 walks also ran inside ThreeRT and gave the browsers' fingerprint, `c062d717`.
+- [x] The test room builds with the pinned ThreeRT commit
+- [x] A picture from it is compared with the browser's
+- [x] Every workaround needed is written down
 
 **Verify:** the picture and notes are in `checks/results/`. Stop after one 5-hour window, whatever the state.
 **Needs:** 3. **Files:** `checks/threert/notes.md`, `checks/threert/main.ts`. **Size:** M
 
 ### Task 13: Results page
+Drafted in `docs/research/slice-0-results.md`. The phone section is open until check 4 has run.
 - [ ] Every question has an answer, its numbers and the machine it ran on
 - [ ] It records the lighting method, the phone target, and what each check cost in usage
 - [ ] Any change needed in the capability map is listed for your approval

@@ -1,0 +1,19 @@
+{
+  "check": "threert",
+  "commit": "570e138",
+  "passed": true,
+  "started": true,
+  "gpuErrors": 0,
+  "machine": "Apple M1 Pro",
+  "date": "2026-12-23T14:51:01.859Z",
+  "differenceFromBrowser": {
+    "differentShare": 0.000008198302469135803,
+    "brightnessDifference": 0.00041433758018644096
+  },
+  "log": [
+    "[log] walks: 0 snags, fingerprint c062d717",
+    "[log] room drawn: 313 frames in 6059 ms",
+    "[threert-webgpu-sample] wrote /Users/ahmedtamer/git/enfilade-threert/ThreeRT/out/enfilade/room.png (1920x1080)",
+    "[threert-webgpu-sample] frames=313 elapsed=6152.5ms"
+  ]
+}

@@ -2,5 +2,6 @@
   { "work": "Tasks 1 to 3", "date": "2026-12-23", "fiveHourPercent": { "before": 12, "after": 14 }, "weeklyPercent": { "before": 12, "after": 12 } },
   { "work": "Task 4 and checkpoint 1", "date": "2026-12-23", "fiveHourPercent": { "before": 14, "after": 15 }, "weeklyPercent": { "before": 12, "after": 12 } },
   { "work": "Tasks 5 to 8", "date": "2026-12-23", "fiveHourPercent": { "before": 15, "after": 21 }, "weeklyPercent": { "before": 12, "after": 13 } },
-  { "work": "Tasks 9 and 10, and preparing 11 and 12", "date": "2026-12-23", "fiveHourPercent": { "before": 21, "after": 26 }, "weeklyPercent": { "before": 13, "after": 14 } }
+  { "work": "Tasks 9 and 10, and preparing 11 and 12", "date": "2026-12-23", "fiveHourPercent": { "before": 21, "after": 26 }, "weeklyPercent": { "before": 13, "after": 14 } },
+  { "work": "Task 12 and the draft of task 13", "date": "2026-12-23", "fiveHourPercent": { "before": 26, "after": 29 }, "weeklyPercent": { "before": 14, "after": 14 } }
 ]
