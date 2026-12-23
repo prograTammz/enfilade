@@ -3,6 +3,8 @@ import type { Building } from '../home-builder/build-home.ts';
 import { buildDoorBoxes } from '../home-builder/doors.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import { turnLeaf, type Swing } from '../scene-contract/doors.ts';
+import type { Home } from '../scene-contract/home.ts';
+import { createMaterials, type FindMaterial } from './materials.ts';
 
 export interface View {
   readonly position: Vec3;
@@ -23,33 +25,32 @@ export interface Drawing {
   getReady(view: View): Promise<void>;
 }
 
-const FINISHES: Readonly<Record<string, number>> = { plaster: 0xf1eee8, oak: 0xb08a5e, tiles: 0xc9d0d2, door: 0xe4dfd4, metal: 0x77797c };
-const UNKNOWN_FINISH = 0x9a9a9a;
 const SKY = 0xbfd9ee;
 const NARROWEST_VIEW = 50;
 const USUAL_VIEW = 62;
 
-function buildMeshes({ surfaces }: Building): readonly THREE.Mesh[] {
+function buildMeshes({ surfaces }: Building, findMaterial: FindMaterial): readonly THREE.Mesh[] {
   return [...Map.groupBy(surfaces, ({ finish }) => finish)].map(([finish, group]) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(group.flatMap(({ corners }) => corners.flat()), 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap(() => frame.normal)), 3));
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardNodeMaterial({ color: FINISHES[finish] ?? UNKNOWN_FINISH, roughness: 0.9 }));
+    const mesh = new THREE.Mesh(geometry, findMaterial(finish));
     mesh.name = finish;
     return mesh;
   });
 }
 
-function buildDoor(swing: Swing): THREE.Group {
+function buildDoor(swing: Swing, findMaterial: FindMaterial): THREE.Group {
   const group = new THREE.Group();
   const { along, deep } = turnLeaf(swing, 0);
   const side = Math.sign(deep[1] * along[0] - deep[0] * along[1]);
   for (const { finish, centre, size } of buildDoorBoxes(swing)) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshStandardNodeMaterial({ color: FINISHES[finish] ?? UNKNOWN_FINISH, roughness: 0.5 }));
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), findMaterial(finish));
     mesh.position.set(centre[0], centre[1], centre[2] * side);
     group.add(mesh);
   }
   group.position.set(swing.hinge[0], 0, swing.hinge[1]);
+  turnDoor(group, swing, 0);
   return group;
 }
 
@@ -64,7 +65,7 @@ function chooseViewAngle(shape: number): number {
   return across >= least ? USUAL_VIEW : (2 * Math.atan(Math.tan(least / 2) / shape) * 180) / Math.PI;
 }
 
-export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, building: Building, size: PictureSize): Promise<Drawing> {
+export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, building: Building, size: PictureSize): Promise<Drawing> {
   const renderer = new THREE.WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: true });
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -72,13 +73,13 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
+  const findMaterial = createMaterials(home.materials);
+  const doors = building.swings.map((swing) => buildDoor(swing, findMaterial));
   const daylight = new THREE.DirectionalLight(0xfff4e4, 1.4);
   daylight.position.set(-2, 5, -4);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdb9a0, 2), daylight, ...buildMeshes(building));
-  const doors = building.swings.map(buildDoor);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdb9a0, 2), daylight, ...buildMeshes(building, findMaterial));
   if (doors.length > 0) scene.add(...doors);
   const turnDoors = (turns: readonly number[]): void => doors.forEach((door, index) => turnDoor(door, building.swings[index]!, turns[index] ?? 0));
-  turnDoors([]);
 
   const camera = new THREE.PerspectiveCamera(USUAL_VIEW, 1, 0.03, 100);
   camera.rotation.order = 'YXZ';

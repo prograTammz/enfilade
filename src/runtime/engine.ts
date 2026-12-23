@@ -35,7 +35,7 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
   const building = await loading.run('building', () => buildHome(home));
   const [world, drawing] = await Promise.all([
     loading.run('physics', () => createWorld(buildSolids(home, building.holes), building.swings)),
-    loading.run('drawing', () => createDrawing(canvas, building, size)),
+    loading.run('drawing', () => createDrawing(canvas, home, building, size)),
   ]);
   const walker = createWalker(world, chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));
