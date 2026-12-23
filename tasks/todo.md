@@ -1,0 +1,140 @@
+# Tasks: Risk checks (slice 0)
+
+Plan: [plan.md](plan.md). Spec: [SPEC-risk-checks.md](../spec/SPEC-risk-checks.md).
+
+Work happens on `checks/slice-0`. "Laptop" is the M1 Pro and "mini" is the Mac mini. Every task ends with a commit and a usage log entry.
+
+## Phase 1: Tools we can trust
+
+### Task 1: Project that opens a page
+An empty TypeScript project with exact versions, so every later result can be repeated.
+- [ ] `npm ci` installs exactly the versions in the spec
+- [ ] `npm run dev` opens a page that names the GPU, or says clearly that WebGPU is missing
+- [ ] `npm run typecheck` and `npm test` run
+
+**Verify:** open the page in Chrome and Safari on the laptop.
+**Needs:** nothing. **Files:** `package.json`, `tsconfig.json`, `vite.config.ts`, `checks/index.html`, `.gitignore`. **Size:** M
+
+### Task 2: Measuring code
+Frame timing and image comparison, written test first, because every decision rests on them.
+- [ ] Given a list of frame times, reports the longest, the median and how many ran over 33.3 ms
+- [ ] Given two images, reports the share of different pixels and the average brightness difference
+- [ ] Tests cover the edges: no frames, one slow frame, images of different sizes
+
+**Verify:** `npm test`, after seeing each test fail first.
+**Needs:** 1. **Files:** `checks/measure/frames.ts`, `checks/measure/images.ts` and their tests. **Size:** M
+
+### Task 3: Test room
+The shared room at real size, with plain direct light.
+- [ ] One data file holds every size and position in metres
+- [ ] The room, its doorway, the dark second room, window, lamp, sofa and table are all visible
+- [ ] CPU and GPU time per frame show on screen
+
+**Verify:** open it on the laptop, look around, and compare the sizes with the spec.
+**Needs:** 2. **Files:** `checks/room/room.ts`, `checks/room/scene.ts`, `checks/room/main.ts`. **Size:** M
+
+### Task 4: Check 1, automated screenshots
+- [ ] Two hidden-browser runs on the same machine are compared, on the laptop and on the mini
+- [ ] The result records the GPU each browser reported, and whether it was a software fallback
+- [ ] Frame times are compared between hidden and visible windows on the laptop
+
+**Verify:** `npm run check -- images` on both Macs writes a result file each.
+**Needs:** 3. **Files:** `checks/run.ts`, `checks/images/check.ts`. **Size:** S
+
+### Checkpoint 1
+- [ ] Tests and type checking pass on the mini
+- [ ] You have looked at the room
+- [ ] Check 1 is reported with its numbers
+
+## Phase 2: Light
+
+Each option gets the same treatment: a picture before the sofa moves, one after, the time until it settles, and every frame time during the move.
+
+### Task 5: Option A, bake everything
+- [ ] Bounced light is visible, and daylight comes through the window opening
+- [ ] Moving the sofa starts a new bake without freezing the page
+- [ ] A long reference bake is saved for comparing all three options
+
+**Verify:** `npm run check -- light a` on the laptop, then look at the pictures.
+**Needs:** 4. **Files:** `checks/light/bake.ts`, `checks/light/check.ts`. **Size:** M
+
+### Task 6: Option B, bake the building only
+- [ ] The sofa and table are left out of the bake and lit by probes
+- [ ] The sofa's shadow follows it with no new bake
+- [ ] The dark second room shows whether light leaks through the wall
+
+**Verify:** `npm run check -- light b` on the laptop, then look at the pictures.
+**Needs:** 5. **Files:** `checks/light/probes.ts`, `checks/light/check.ts`. **Size:** S
+
+### Task 7: Option C, live light
+- [ ] The room is lit with no bake
+- [ ] The cost of moving the sofa is measured
+- [ ] The dark second room shows whether light leaks through the wall
+
+**Verify:** `npm run check -- light c` on the laptop, then look at the pictures.
+**Needs:** 5. **Files:** `checks/light/voxels.ts`, `checks/light/check.ts`. **Size:** S
+
+### Task 8: Compare the three
+- [ ] One page shows all pictures side by side, with settle time, longest frame, and difference from the reference
+- [ ] It says plainly which options passed
+- [ ] It gives one recommendation, with its main drawback
+
+**Verify:** open the page and check three numbers against the raw results.
+**Needs:** 5, 6, 7. **Files:** `checks/light/compare.html`, `checks/light/compare.ts`. **Size:** S
+
+### Checkpoint 2
+- [ ] You have chosen the lighting method
+
+## Phase 3: Movement
+
+### Task 9: Check 3, the doorway
+- [ ] 100 scripted walks through the doorway, from different angles and speeds
+- [ ] Snags and the deepest wall contact are recorded
+- [ ] The same input ends in the same position in Chrome and Safari
+
+**Verify:** `npm run check -- walk` in both browsers. Then narrow the doorway until walks fail, to prove the check can catch a failure.
+**Needs:** 2. **Files:** `checks/walk/world.ts`, `checks/walk/walks.ts`, `checks/walk/check.ts`. **Size:** M
+
+### Task 10: Walk it yourself
+- [ ] Keyboard and mouse work on the laptop
+- [ ] A one-finger drag looks around and a second thumb walks, on a touch screen
+- [ ] The view never shows the inside of a wall
+
+**Verify:** walk between both rooms in Chrome and Safari.
+**Needs:** 3, 9. **Files:** `checks/walk/person.ts`, `checks/walk/input.ts`, `checks/room/main.ts`. **Size:** M
+
+### Task 11: Check 4, the phone
+Blocked until you say which phone you have and approve how it connects.
+- [ ] The room loads on the phone with the lighting you chose
+- [ ] A 3-minute run records every frame time and any reload
+- [ ] If it fails, it is repeated at a lower resolution to find what does hold
+
+**Verify:** results from the phone arrive in `checks/results/`.
+**Needs:** 8, 10. **Files:** `checks/phone/check.ts`, `checks/phone/report.ts`. **Size:** S
+
+### Checkpoint 3
+- [ ] You have walked the room on the laptop and the phone
+- [ ] The phone target for V1 is agreed
+
+## Phase 4: Wrap up
+
+### Task 12: Check 5, ThreeRT
+Blocked until you approve installing Node 24 and Rust on the mini.
+- [ ] The test room builds with the pinned ThreeRT commit
+- [ ] A picture from it is compared with the browser's
+- [ ] Every workaround needed is written down
+
+**Verify:** the picture and notes are in `checks/results/`. Stop after one 5-hour window, whatever the state.
+**Needs:** 3. **Files:** `checks/threert/notes.md`, `checks/threert/main.ts`. **Size:** M
+
+### Task 13: Results page
+- [ ] Every question has an answer, its numbers and the machine it ran on
+- [ ] It records the lighting method, the phone target, and what each check cost in usage
+- [ ] Any change needed in the capability map is listed for your approval
+
+**Verify:** each number on the page matches a file in `checks/results/`.
+**Needs:** all of the above. **Files:** `docs/research/slice-0-results.md`. **Size:** S
+
+### Checkpoint 4
+- [ ] You have approved the results
+- [ ] The results page is on `main`, and the code is not
