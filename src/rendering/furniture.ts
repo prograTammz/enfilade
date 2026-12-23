@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, float, materialColor, normalViewGeometry, positionViewDirection, texture, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraViewMatrix, float, materialColor, normalViewGeometry, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { PlacedItem } from '../home-builder/items.ts';
@@ -9,7 +9,7 @@ import type { Sun } from '../scene-contract/home.ts';
 import { towardsSun } from '../scene-contract/sun.ts';
 import { drawLetters, LETTERS_SIZE } from '../asset-pipeline/letters.ts';
 import type { FindMaterial } from './materials.ts';
-import { SHADOW_LAYER } from './sun.ts';
+import { JOINT, SHADOW_LAYER } from './sun.ts';
 
 export interface Furniture {
   readonly placed: readonly PlacedItem[];
@@ -27,6 +27,7 @@ const DENSER = 0.22;
 const EDGE_ON = 0.2;
 const INK_ROUGHNESS = 0.55;
 const GLASS = 0.14;
+const THINNEST = 0.005;
 
 function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Matrix4 {
   return new THREE.Matrix4().set(cos, 0, -sin, at[0], 0, 1, 0, low, sin, 0, cos, at[1], 0, 0, 0, 1);
@@ -57,11 +58,16 @@ function buildMade(placed: PlacedItem, parts: readonly MadePart[], lightIn: Read
   });
 }
 
-function takeMaterial(source: THREE.MeshStandardMaterial, isLit: boolean): THREE.MeshStandardNodeMaterial {
+function takeMaterial(source: THREE.MeshStandardMaterial, isLit: boolean, sun: Sun): THREE.MeshStandardNodeMaterial {
   const material = Object.assign(new THREE.MeshStandardNodeMaterial(), Object.fromEntries(Object.entries(source).filter(([key]) => !['uuid', 'type', 'defines'].includes(key))));
   for (const picture of [source.map, source.normalMap, source.roughnessMap, source.metalnessMap]) if (picture) picture.anisotropy = SHARPNESS;
   if (isLit) material.lightMapNode = attribute(ROOM_LIGHT, 'vec3');
+  keepThinThingsLit(material, sun);
   return material;
+}
+
+function keepThinThingsLit(material: THREE.MeshStandardNodeMaterial, sun: Sun): void {
+  material.receivedShadowPositionNode = positionWorld.add(vec3(...towardsSun(sun)).mul(JOINT - THINNEST));
 }
 
 function letLightThrough(material: THREE.MeshStandardNodeMaterial, sun: Sun): void {
@@ -97,6 +103,7 @@ export async function buildFurniture({ placed, files, made }: Furniture, lightIn
     const material = look === 'print' ? createPrint() : findOwn(name).clone();
     material.vertexColors = isColoured;
     if (lightIn) material.lightMapNode = attribute(ROOM_LIGHT, 'vec3');
+    keepThinThingsLit(material, sun);
     if (look === 'sheer') letLightThrough(material, sun);
     if (look === 'glass') Object.assign(material, { transparent: true, opacity: GLASS, depthWrite: false });
     lit.set(key, material);
@@ -111,7 +118,7 @@ export async function buildFurniture({ placed, files, made }: Furniture, lightIn
         if (!(part instanceof THREE.Mesh)) return;
         const geometry = part.geometry as THREE.BufferGeometry;
 
-        const mesh = new THREE.InstancedMesh(geometry, takeMaterial(part.material as THREE.MeshStandardMaterial, lightIn !== null), group.length);
+        const mesh = new THREE.InstancedMesh(geometry, takeMaterial(part.material as THREE.MeshStandardMaterial, lightIn !== null, sun), group.length);
         group.forEach((one, index) => mesh.setMatrixAt(index, findPlace(one).multiply(part.matrixWorld)));
         mesh.name = model;
         parts.push(shade(mesh, group, lightIn));

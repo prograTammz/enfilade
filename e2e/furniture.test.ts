@@ -55,6 +55,24 @@ test('a curtain is seen, and the sun shines through it as if it were not there',
   }
 });
 
+test('a thin board that faces the sun is as bright as a thick one', async () => {
+  const browser = await openHidden();
+  try {
+    const page = await browser.newPage({ viewport: SIZE });
+    const [from, at]: readonly Place[] = [[2.5, 1.4, 1.6], [2.5, 0.6, 3.6]];
+    const basin = { id: 'basin', make: { kind: 'basin', width: 0.8, depth: 0.46, tall: 0.55, material: 'plaster', cabinet: 'plaster', metal: 'plaster' }, room: 'main', at: [2.5, 3.77], turn: 180, height: 0.3 };
+    const [thick, thin]: readonly Place[] = [[2.6, 0.78, 3.54], [2.6, 0.6, 3.546]];
+    let seen: readonly number[] = [];
+    await withHome('plain', (home) => Object.assign(home, { items: [basin], sun: { compass: 0, height: 19 } }), async (address) => {
+      const picture = await lookAt(page, address, from!, at!);
+      seen = (await readPixels(page, picture, [thick!, thin!].map((place) => findPixel(place, from!, at!)!))).map(brightness);
+    });
+    expect(Math.abs(seen[0]! - seen[1]!)).toBeLessThan(6);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('a visitor cannot walk through a table', async () => {
   const browser = await openHidden();
   try {

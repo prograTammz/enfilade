@@ -11,7 +11,7 @@ const HAZE = [0.06, 0.076, 0.168] as const;
 const SHADOW_TEXEL = 0.007;
 const LARGEST_SHADOW = 4096;
 const SMALLEST_SHADOW = 256;
-const JOINT = 0.03;
+export const JOINT = 0.03;
 const MARGIN = 0.1;
 const FAR_AWAY = 60;
 
