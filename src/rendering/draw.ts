@@ -5,6 +5,8 @@ import { buildShadowShape, type Block } from '../home-builder/shadow-shape.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { balanceBrightness } from './exposure.ts';
+import type { LightLayer } from './light-file.ts';
+import { createLightMap } from './light.ts';
 import { createMaterials } from './materials.ts';
 import { buildDoor, buildMeshes, turnDoor } from './meshes.ts';
 import type { LoadFile } from './pictures.ts';
@@ -40,7 +42,7 @@ function chooseViewAngle(shape: number): number {
   return across >= least ? USUAL_VIEW : (2 * Math.atan(Math.tan(least / 2) / shape) * 180) / Math.PI;
 }
 
-export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, building: Building, blocks: readonly Block[], size: PictureSize, load: LoadFile): Promise<Drawing> {
+export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, building: Building, blocks: readonly Block[], size: PictureSize, load: LoadFile, light: readonly LightLayer[] | null): Promise<Drawing> {
   const renderer = new THREE.WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: true });
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -51,11 +53,12 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   balanceBrightness(renderer);
 
   const scene = new THREE.Scene();
-  const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, home.sky, home.sun, load)]);
+  const [findMaterial] = await Promise.all([createMaterials(home.materials, load, light && createLightMap(light[0]!)), showSky(scene, home.sky, home.sun, load)]);
   const sun = createSun(home.sun, home.rooms, buildShadowShape(home, blocks));
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
-  const doors = building.swings.map((swing) => buildDoor(swing, findMaterial));
-  scene.add(new THREE.HemisphereLight(...FILL), ...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors);
+  const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findMaterial));
+  if (!light) scene.add(new THREE.HemisphereLight(...FILL));
+  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors);
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
     const asked = turns.join();

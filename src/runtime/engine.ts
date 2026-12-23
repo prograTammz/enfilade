@@ -6,6 +6,7 @@ import { chooseStart, createWalker } from '../navigation/walker.ts';
 import { buildSolids } from '../physics/solids.ts';
 import { createWorld } from '../physics/world.ts';
 import { createDrawing, type PictureSize, type View } from '../rendering/draw.ts';
+import { loadLight } from '../rendering/light.ts';
 import type { LoadFile } from '../rendering/pictures.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { createLoading, type Tell } from './loading.ts';
@@ -37,7 +38,7 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
   const solids = buildSolids(home, building.holes);
   const [world, drawing] = await Promise.all([
     loading.run('physics', () => createWorld(solids, building.swings)),
-    loading.run('drawing', () => createDrawing(canvas, home, building, solids, size, load)),
+    loading.run('drawing', () => loadLight(home, load).then((light) => createDrawing(canvas, home, building, solids, size, load, light))),
   ]);
   const walker = createWalker(world, chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));

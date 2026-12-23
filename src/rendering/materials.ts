@@ -26,9 +26,10 @@ async function buildMaterial({ id, colour, roughness, texture: pictures }: Mater
   return material;
 }
 
-export async function createMaterials(materials: readonly Material[], load: LoadFile): Promise<FindMaterial> {
+export async function createMaterials(materials: readonly Material[], load: LoadFile, light: THREE.Texture | null): Promise<FindMaterial> {
   const wanted = new Map([...OWN_MATERIALS, ...materials].map((material) => [material.id, material]));
   const built = new Map(await Promise.all([...wanted].map(async ([id, material]) => [id, await buildMaterial(material, load)] as const)));
+  if (light) for (const material of built.values()) material.lightMapNode = texture(light, uv(1));
   return (id) => {
     const material = built.get(id);
     if (!material) throw new Error(`There is no material called "${id}".`);

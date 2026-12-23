@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { buildDoorBoxes } from '../home-builder/doors.ts';
+import { buildDoorBoxes, type Leaf } from '../home-builder/doors.ts';
 import { lightCoordinates, type LightLayout } from '../home-builder/light-layout.ts';
 import { toFlat, type Surface } from '../home-builder/surface.ts';
 import { LEAF_THICKNESS, turnLeaf, type Swing } from '../scene-contract/doors.ts';
@@ -23,7 +23,17 @@ export function buildMeshes(surfaces: readonly Surface[], layout: LightLayout, f
   });
 }
 
-export function buildDoor(swing: Swing, findMaterial: FindMaterial): THREE.Group {
+function lightDoor(mesh: THREE.Mesh, swing: Swing, { front, back }: Leaf, layout: LightLayout, side: number): void {
+  const { position } = mesh.geometry.attributes as { position: THREE.BufferAttribute };
+  const places = Array.from({ length: position.count }, (_, index) => {
+    const [across, up, deep] = [0, 1, 2].map((axis) => position.getComponent(index, axis) + mesh.position.getComponent(axis)) as [number, number, number];
+    const face = deep * side < LEAF_THICKNESS / 2 ? front : back;
+    return lightCoordinates(face, layout, [swing.hinge[0] + swing.closed[0] * across, up, swing.hinge[1] + swing.closed[1] * across]);
+  });
+  mesh.geometry.setAttribute('uv1', new THREE.Float32BufferAttribute(places.flat(), 2));
+}
+
+export function buildDoor(swing: Swing, leaf: Leaf, layout: LightLayout, findMaterial: FindMaterial): THREE.Group {
   const group = new THREE.Group();
   const { along, deep } = turnLeaf(swing, 0);
   const side = Math.sign(deep[1] * along[0] - deep[0] * along[1]);
@@ -31,6 +41,7 @@ export function buildDoor(swing: Swing, findMaterial: FindMaterial): THREE.Group
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), findMaterial(finish));
     mesh.receiveShadow = true;
     mesh.position.set(centre[0], centre[1], centre[2] * side);
+    lightDoor(mesh, swing, leaf, layout, side);
     group.add(mesh);
   }
   const blocker = new THREE.Mesh(new THREE.BoxGeometry(swing.width, swing.height, LEAF_THICKNESS), new THREE.MeshBasicNodeMaterial());
