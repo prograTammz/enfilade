@@ -8,6 +8,7 @@ import { OWN_MATERIALS, type Home } from '../scene-contract/home.ts';
 import type { LoadFile } from './pictures.ts';
 import { buildMeshes } from './meshes.ts';
 import { lightWithSky } from './sky.ts';
+import { smoothLight } from './smooth.ts';
 import { createSunlight } from './sun.ts';
 
 export const DAYLIGHT = 'daylight';
@@ -61,5 +62,6 @@ export async function bakeDaylight(home: Home, building: Building, blocks: reado
   mapper.dispose();
   radiosity.dispose();
   renderer.dispose();
-  return Float32Array.from({ length: (halves.length / CHANNELS) * 3 }, (_, index) => THREE.DataUtils.fromHalfFloat(halves[Math.floor(index / 3) * CHANNELS + (index % 3)]!));
+  const colours = Float32Array.from({ length: (halves.length / CHANNELS) * 3 }, (_, index) => THREE.DataUtils.fromHalfFloat(halves[Math.floor(index / 3) * CHANNELS + (index % 3)]!));
+  return smoothLight(colours, layout);
 }

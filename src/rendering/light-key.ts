@@ -1,7 +1,7 @@
 import { LIGHT_SIZE } from '../home-builder/light-layout.ts';
 import type { Home } from '../scene-contract/home.ts';
 
-const METHOD = 1;
+const METHOD = 2;
 
 function mix(bytes: Uint8Array, seed: number): number {
   let hash = 0x811c9dc5 ^ seed;
