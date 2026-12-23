@@ -43,12 +43,12 @@ The shared room at real size, with plain direct light.
 
 ### Checkpoint 1
 - [x] Tests and type checking pass on the mini (22 tests)
-- [ ] You have looked at the room, in Chrome and in Safari itself (only Safari's engine was tested by script)
+- [ ] You have looked at the room in Safari itself (only Safari's engine was tested by script)
 - [x] Check 1 is reported with its numbers: **passed**
   - 0 of 2,073,600 pixels differed between runs, in all three views, on both Macs
   - Both Macs, and both Chromium 161 and Chrome 159, produced identical pictures
   - Hidden windows are capped at 60 fps and visible ones ran at 120 fps. GPU times were 3.9 to 4.1 ms hidden and 3.3 to 3.4 ms visible, so speed is still judged in a visible window
-- [ ] Decide the settle rule for check 2 before Phase 2. Moving the sofa 1 m changes the whole picture by only 3.7%, so a 2% tolerance over the whole picture is too loose. Proposed: apply the same 2% only to the pixels that the move changes
+- [x] Settle rule for check 2 decided before Phase 2: the same 2%, but only over the pixels that the move changes
 
 ## Phase 2: Light
 

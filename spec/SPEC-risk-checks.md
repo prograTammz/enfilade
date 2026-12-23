@@ -30,7 +30,7 @@ It compares three ways to light the room, using features already in three.js r18
 - **B. Bake the building only.** Movable furniture is lit by light probes, with its own live shadow.
 - **C. No bake.** Live voxel lighting (`VXGINode`).
 
-Each gets a screenshot before and after the move, the time until the picture settles, and frame times throughout. "Settled" means within 2% average brightness difference of that option's own final picture, so an option that is not a bake is timed fairly.
+Each gets a screenshot before and after the move, the time until the picture settles, and frame times throughout. "Settled" means within 2% average brightness difference of that option's own final picture, so an option that is not a bake is timed fairly. The average covers only the pixels that the move changes. Over the whole picture 2% would be too loose: moving the sofa 1 m changes the whole picture by only 3.7%.
 
 Each option's difference from a long reference bake is recorded as a measure of realism, but it is not pass or fail. If more than one option passes, you choose by looking at the pictures.
 
