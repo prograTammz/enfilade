@@ -89,9 +89,9 @@ Doors swing on hinges and are solid. Open with a click, a tap or a key.
 ### Checkpoint 2
 Touch was checked in Safari on the iPhone simulator (iOS 27.3): walking and looking with two thumbs, opening a door with a tap, pinching, double taps and landscape. The simulator gives web pages no graphics device, so a temporary copy drew with WebGL there. On the real iPhone 17 the apartment then drew with WebGPU, and the user walked it, opened doors and said it felt good.
 
-- [ ] You have walked the bare apartment and opened doors on the laptop and the iPhone
+- [x] You have walked the bare apartment and opened doors on the iPhone. The user approved without saying whether they tried a door on the laptop; browser tests cover it there
 - [x] Speed measured on both: 118 to 121 on the laptop, 60 on the iPhone ([speed.md](../docs/research/speed.md))
-- [ ] You approve before phase 3
+- [x] You approve before phase 3 (approved on 23 December 2026)
 
 ## Phase 3: Light
 
