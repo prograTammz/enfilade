@@ -66,7 +66,7 @@ iPhone 17 with Safari 27.2, at 2 pixels per point (804x1428), with option B's li
 
 **Not known:** how much room is left. Safari stops at 60 fps, and this room is nearly empty. No older iPhone and no Android phone was tested.
 
-**Phone target for V1:** iPhone 17 at 60 fps and 2 pixels per point, with no frame above 33.3 ms, on a first visit too. Older phones are not promised until one is tested.
+**Phone target for V1:** iPhone 17 at 60 fps and 2 pixels per point, with no frame above 33.3 ms, on a first visit too. Older phones are not promised until one is tested. Later the same day the user raised the target to 120 fps, see the [slice 1 spec](../../spec/SPEC-slice-1-apartment.md).
 
 ## 5. ThreeRT
 

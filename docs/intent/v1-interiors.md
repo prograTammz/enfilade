@@ -1,13 +1,13 @@
 # Enfilade V1 intent: agent-first interiors engine
 
-Confirmed 23 December 2026, with the name and the Pascal comparison added the same day. Changes to this file need a new confirmation.
+Confirmed 23 December 2026, with the name, the Pascal comparison and the 120 fps target added the same day. Changes to this file need a new confirmation.
 
 - **Outcome:** an agent-first 3D engine. From a brief or floor plan, a developer's own coding agent builds a realistic, furnished home that people can walk through in the browser.
 - **User:** developers building interior applications with Claude Code, Codex, Cursor or similar.
 - **Exceptional interiors:** true-to-scale rooms, daylight and lamps that bounce naturally, convincing materials, glass and mirrors, and assets light enough for a phone.
 - **Exceptional navigation:** walk, tap a spot to go there, or jump between rooms and a whole-home overview. Visitors never pass through a wall, snag in a doorway or lose their bearings.
 - **Strong physics:** furniture sits, collides and fits properly, doors work, and pieces can be moved around.
-- **Success:** 10 interior briefs, each built by the same agent three times: with this engine, with plain three.js and with Pascal Editor. Nobody edits the code by hand. In a blind test on laptop and phone, this engine wins at least 8 of 10 against plain three.js and at least 6 of 10 against Pascal. In all 10, every room is reachable, nothing floats or overlaps, and the scene holds 60 fps at 1080p on an M1 Pro. The phone target is set after measuring a real device.
+- **Success:** 10 interior briefs, each built by the same agent three times: with this engine, with plain three.js and with Pascal Editor. Nobody edits the code by hand. In a blind test on laptop and phone, this engine wins at least 8 of 10 against plain three.js and at least 6 of 10 against Pascal. In all 10, every room is reachable, nothing floats or overlaps, and the scene holds 120 fps at 1080p on an M1 Pro. The phone target is 120 fps on an iPhone 17, wherever the browser allows it.
 
 ## How we work
 

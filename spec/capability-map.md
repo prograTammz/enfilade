@@ -1,6 +1,6 @@
 # Capability map: Enfilade V1
 
-Status: **approved 23 December 2026,** and updated the same day after the [slice 0 results](../docs/research/slice-0-results.md). Each module gets its own spec before it is built. Intent: [v1-interiors.md](../docs/intent/v1-interiors.md).
+Status: **approved 23 December 2026,** and updated the same day after the [slice 0 results](../docs/research/slice-0-results.md). Each slice gets one spec before it is built, covering its part of each module. Intent: [v1-interiors.md](../docs/intent/v1-interiors.md).
 
 ## Position
 
@@ -31,18 +31,27 @@ Modules grow in thin slices, not one at a time. `agent-tools` starts in the firs
 | Slice | What you can try at the end | Modules it grows |
 |---|---|---|
 | 0. Risk checks (done) | Measurements only, code thrown away: baked light, phone, headless screenshots, one ThreeRT run | none |
-| 1. One room | An empty room you can walk around on laptop and phone. It shows its progress while it gets ready, and is tested on a phone that has never opened it | `scene-contract`, `runtime`, `home-builder`, `rendering` (basic), `physics`, `controls`, `navigation`, `agent-tools` |
-| 2. Real light | The same room at morning, evening and by lamplight. Starts by timing a change from day to evening, which needs a new bake | `rendering` |
-| 3. Furnished room | A living room where you can move the furniture, with soft shading where it meets the floor and walls | `asset-pipeline`, `physics`, `rendering` |
-| 4. Whole home | A two-bedroom home with doors, tap to go, room jumps and overview. Checks how light passes through opening doors | `home-builder`, `navigation` |
-| 5. Phone quality | The same home at 60 fps on an iPhone 17, on a first visit too | `rendering`, `asset-pipeline` |
+| 1. The apartment, rough | A whole furnished apartment in afternoon sun, to walk through on laptop and phone. It gets everything ready before you walk in | all nine |
+| 2. Real light | The same apartment from day to lamplight, with light through curtains and opening doors, and a true mirror. Starts by timing a change from day to evening | `rendering` |
+| 3. Things that move | The same apartment, where you can move the sofa and chairs, and light and shadows follow | `physics`, `rendering` |
+| 4. Getting around | Tap to go, room jumps and a whole-home overview | `controls`, `navigation` |
+| 5. Phone quality | The same apartment at full quality and 120 fps on an iPhone 17, on a first visit too | `rendering`, `asset-pipeline` |
 | 6. From a brief | A home built by a fresh agent from one paragraph, then the full blind test | `agent-tools`, `home-builder` |
 
 ## Success test
 
 The same agent builds each of the 10 briefs three times: with Enfilade, with plain three.js and with Pascal, which is what a developer would really choose instead. V1 passes if Enfilade wins at least 8 of 10 against plain three.js **and** at least 6 of 10 against Pascal in a blind comparison.
 
-That is 30 agent runs, saved for the end of V1. Each slice before that uses one brief.
+That is 30 agent runs, saved for the end of V1. Each slice before that uses the apartment and one surprise home.
+
+## Test homes
+
+Slices 1 to 5 all use the same complex apartment, so progress is visible and weak spots can't hide. Four rules keep it honest:
+
+1. After each slice, the user writes a surprise home. A fresh agent builds it with the engine frozen.
+2. The engine contains nothing about the apartment. Everything specific lives in its scene file.
+3. The user chooses the camera spots once a slice is done.
+4. The user judges the pictures, next to real photos.
 
 ## Decisions this map makes
 

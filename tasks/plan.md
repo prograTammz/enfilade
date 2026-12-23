@@ -1,83 +1,97 @@
-# Implementation Plan: Risk checks (slice 0)
+# Implementation Plan: The apartment, whole and rough (slice 1)
 
-Source spec: [spec/SPEC-risk-checks.md](../spec/SPEC-risk-checks.md)
+Spec: [SPEC-slice-1-apartment.md](../spec/SPEC-slice-1-apartment.md). Tasks: [todo.md](todo.md).
 
-Status: **approved 23 December 2026.** Tasks with their acceptance criteria are in [todo.md](todo.md).
+This replaces slice 0's plan, which is finished. Its ticked task list stays on the `checks/slice-0` branch.
 
 ## Overview
 
-Build one simple test room, measure five things with it, and write down what the measurements mean for the design. The code lives on the branch `checks/slice-0` and is never merged. Only the results page reaches `main`.
+Build the engine in 26 small tasks, in six phases. Each phase ends with something you can open and try, and stops for your approval. The order puts the biggest doubts first: whether an iPhone can show 120 fps, then whether the light looks good, then everything else.
 
 ## Design decisions
 
-- **The room is one data file.** Sizes and positions sit in `checks/room/room.ts`, and the lighting, walking and ThreeRT checks all read it. They can't drift apart.
-- **"30 fps or better" means no single frame over 33.3 ms.** An average would hide the stutter we are looking for, such as the moment a bake restarts.
-- **"A different pixel" means any colour channel off by more than 2 out of 255.** This is fixed now so it can't be adjusted to fit a result.
-- **GPU time comes from `GPUTimer`.** r188 removed `resolveTimestampsAsync`, which older guides and most agents will still reach for.
-- **Option A copies the method of r188's `webgpu_baking_lightmap` example,** which spreads the bake over frames to keep the display smooth. Option C starts from `webgpu_vxgi`.
-- **Window glass is left out of the bake.** The baker treats every surface as solid, so glass would block the daylight.
-- **Walking uses Rapier's own character controller,** not a custom one, until the check shows that it isn't good enough.
+1. **The engine never touches the web page directly.** Only `src/page/` knows about the page, the screen and touch events. It sends plain messages to the rest. The same engine can then run on a background thread or on the page's own thread, whichever task 1 shows is better.
+2. **Light before furniture.** The baked light covers only the building, so it can be finished and judged in empty rooms. If it looks poor, we find out at checkpoint 3 and not at the end.
+3. **The building gets its light map layout from its own shape.** Walls and floors are generated, so each surface already has a known place in the light map. No extra library is needed.
+4. **Textured materials carry an average colour.** The three.js baker ignores textures and uses plain colours, so an oak floor needs its average colour or it would bounce white light.
+5. **Movement runs on a fixed clock, drawing does not.** Physics steps 60 times a second, and the camera moves smoothly between steps, so walking looks smooth at 120 fps and replays stay identical.
+6. **Repeated things are drawn together.** Books, chairs and plants share geometry, to keep the number of drawing commands low on the phone.
+7. **Speed is measured at every checkpoint,** in a visible window, so a slow feature is caught when it is added.
 
 ## Order
 
-```text
-1 Project ─┬─ 2 Measuring code ─┬─ 3 Test room ── 4 Screenshots ─┬─ 5 Light A ─┐
-           │                    │                                ├─ 6 Light B ─┼─ 8 Compare
-           │                    │                                └─ 7 Light C ─┘
-           │                    └─ 9 Doorway ── 10 Walk it yourself ── 11 Phone
-           └─ 12 ThreeRT (also needs 3)                 13 Results (needs all)
+```
+1 iPhone test ──┐
+2 project ──────┼─ 5 picture ─ 6 walk ─ 7 touch ─ 8 doors
+3 scene file ─ 4 rooms ─┘         │
+                                  ├─ 9 list ─ 10 sun ─ 11 bake
+                                  │              │
+                                  └─ 12 import ─ 13 placing ─ 14 furniture light
+                                                 │
+                             15 fabric, 16 books, 17 bathroom ─ 18 apartment
+                                                 │
+                    19 reflections ─ 20 soft shading ─ 21 sharp when still
+                                                 │
+                   22 laptop ─ 23 iPhone ─ 24 guide ─ 25 judging ─ 26 surprise home
 ```
 
-Lighting comes before walking because it is the likeliest to change the design. Tasks run one at a time: two speed measurements on the same laptop would spoil each other.
+## Phases
 
-## Task list
+| Phase | Tasks | What you can try at the end |
+|---|---|---|
+| 1. Settle the doubts | 1 to 3 | A 120 fps test on your iPhone, and clear errors for a broken scene file |
+| 2. Walk an empty home | 4 to 8 | The bare apartment, on laptop and iPhone, with working doors |
+| 3. Light | 9 to 11 | Afternoon sun in the empty rooms, beside the photos |
+| 4. Furniture | 12 to 18 | The whole furnished apartment |
+| 5. The look | 19 to 21 | Reflections, soft shading and sharp still pictures |
+| 6. Proof | 22 to 26 | Speed results, your three camera spots and your surprise home |
 
-### Phase 1: Tools we can trust
-- [ ] Task 1: Project that opens a page
-- [ ] Task 2: Measuring code
-- [ ] Task 3: Test room
-- [ ] Task 4: Check 1, automated screenshots
+## How the spec is covered
 
-**Checkpoint 1:** you look at the room and I report check 1.
+| Success criterion | Tasks |
+|---|---|
+| 1. Complete | 13, 15 to 18 |
+| 2. Solid | 6, 8, 13, 18 |
+| 3. Repeatable | 5, 25 |
+| 4. Fast on the laptop | 22, and every checkpoint |
+| 5. Works on the iPhone 17 | 1, 7, 23 |
+| 6. Looks right | 10, 11, 14, 19 to 21, 25 |
+| 7. A home we never saw | 3, 24, 26 |
 
-### Phase 2: Light
-- [ ] Task 5: Option A, bake everything
-- [ ] Task 6: Option B, bake the building only
-- [ ] Task 7: Option C, live light
-- [ ] Task 8: Compare the three
+The four rules against cheating are enforced by task 2 (the engine cannot import a home), task 25 (you pick the camera spots and judge) and task 26 (surprise home, frozen engine).
 
-**Checkpoint 2:** you choose the lighting method from the pictures and numbers.
+## What needs you
 
-### Phase 3: Movement
-- [ ] Task 9: Check 3, the doorway
-- [ ] Task 10: Walk it yourself
-- [ ] Task 11: Check 4, the phone
+| When | What |
+|---|---|
+| Task 1 | Sharing one page over Tailscale, and about 5 minutes with the iPhone |
+| Task 9 | Approve the list of models, textures and sky before anything is downloaded |
+| Checkpoint 2 and task 23 | Walk on the iPhone |
+| Every checkpoint | Try the result and say continue or change |
+| Task 25 | Pick three camera spots and judge the pictures |
+| Task 26 | Write the surprise home |
 
-**Checkpoint 3:** you walk the room on the laptop and phone, and we set the phone target.
+## Where work happens
 
-### Phase 4: Wrap up
-- [ ] Task 12: Check 5, ThreeRT
-- [ ] Task 13: Results page
-
-**Checkpoint 4:** you approve the results and any change to the capability map.
+- Engine work goes on `slice/1-apartment`, branched from `main`. Each task ends with one commit, pushed to GitHub and to the mini.
+- Task 1 is a throwaway test on `checks/iphone-120` and is never merged.
+- Full tests and Playwright run on the mini. Speed is measured on the laptop and the iPhone.
 
 ## Usage limit
 
-- Every task ends in a commit, so any task boundary is a safe place to pause.
-- Usage is read before and after each task and logged in `checks/results/usage.json`.
-- A task starts only with at least 25% of the 5-hour window left. At 90% used, I commit, note the next step in `todo.md` and pause until the reset.
+- Read the 5-hour and weekly usage before and after each task, and log both in `tasks/usage.json`.
+- Start a task only with at least 25% of the window left. At 90% used, commit what works, note the next step and pause until the reset.
+- Slice 0's 13 smaller tasks used about 20% of one window. These 26 are larger, so expect to need more than one window. Checkpoints are the natural places to pause.
 
 ## Risks
 
 | Risk | Impact | What we do |
 |---|---|---|
-| Restarting the bake freezes the picture for a moment, because the scene has to be collected again | High | Measure the longest single frame, not only the average. Option B exists for this reason |
-| Hidden browsers use a slower or different GPU path | Medium | Check 1 settles it first. Until then, speed is measured in a visible window |
-| Light leaks through thin walls with probes or voxels | Medium | The second room is dark on purpose, so any leak shows in the pictures |
-| The phone runs out of memory. r188's own example warns that its largest light map takes over 1 GB with noise removal on | Medium | Start at 1024 and record memory failures as results |
-| ThreeRT needs workarounds for Vite or physics | Low for V1 | Record them. Stop after one 5-hour window, whatever the state |
-
-## Questions for later, not blocking
-
-- **Before task 11:** which phone you have, and whether I may turn on Tailscale's HTTPS sharing on the laptop.
-- **Before task 12:** whether I may install Node 24 and Rust on the Mac mini.
+| The background thread does not give 120 fps on the iPhone | High | Task 1 finds out first. The spec already says what happens then: a steady 60 for normal visitors |
+| The method works now, but Apple closes it later | Medium | The engine also runs on the page's own thread, so it falls back to 60 instead of breaking |
+| The apartment is too heavy for 8.3 ms per frame | High | Speed check at every checkpoint, a triangle budget in task 12, automatic resolution in task 22 |
+| The light looks flat, as in many baked scenes | High | Judged at checkpoint 3 beside the photos, before any furniture work |
+| Light leaks or lines in corners, as slice 0 saw once | Medium | Task 11 tests a sealed dark room and every corner |
+| Generated fabric looks fake | Medium | Task 15 is judged at checkpoint 4. If it fails, I bring you ready-made models to choose from |
+| Large textures use up the iPhone's memory | Medium | Task 12 limits texture sizes and task 23 watches for reloads. Better compression would need a new library, so I would ask first |
+| The mini runs short of memory | Medium | Tests run one at a time there. I tell you if results look affected, and leave your other programs alone |
