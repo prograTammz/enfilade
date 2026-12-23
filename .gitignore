@@ -3,3 +3,4 @@ dist/
 test-results/
 shot.png
 .DS_Store
+homes/*/originals/
