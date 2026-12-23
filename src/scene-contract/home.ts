@@ -1,0 +1,55 @@
+export type Point = readonly [x: number, z: number];
+
+export interface Room {
+  readonly id: string;
+  readonly outline: readonly Point[];
+  readonly height: number;
+  readonly floor: string;
+}
+
+interface Cut {
+  readonly id: string;
+  readonly wall: readonly [room: string, side: number];
+  readonly at: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface Window extends Cut {
+  readonly kind: 'window';
+  readonly sill: number;
+}
+
+export interface Door extends Cut {
+  readonly kind: 'door';
+}
+
+export interface Passage extends Cut {
+  readonly kind: 'passage';
+}
+
+export type Opening = Window | Door | Passage;
+
+export interface Item {
+  readonly id: string;
+  readonly model: string;
+  readonly room: string;
+  readonly at: Point;
+  readonly turn: number;
+}
+
+export interface Home {
+  readonly format: 1;
+  readonly rooms: readonly Room[];
+  readonly openings: readonly Opening[];
+  readonly items: readonly Item[];
+}
+
+export interface Problem {
+  readonly item: string;
+  readonly problem: string;
+  readonly fix: string;
+}
+
+export const THINNEST_WALL = 0.05;
+export const THICKEST_WALL = 0.6;

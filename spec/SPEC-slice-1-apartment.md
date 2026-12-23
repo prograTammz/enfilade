@@ -107,11 +107,14 @@ A scene file says what is there, in metres and plain words:
 
 ```json
 {
+  "format": 1,
   "rooms": [{ "id": "living", "outline": [[0, 0], [7.2, 0], [7.2, 5.4], [0, 5.4]], "height": 2.7, "floor": "oak" }],
   "openings": [{ "id": "west-window", "kind": "window", "wall": ["living", 3], "at": 1.1, "width": 1.6, "height": 2.2, "sill": 0.2 }],
   "items": [{ "id": "sofa", "model": "sofa_02", "room": "living", "at": [3.1, 2.4], "turn": 90 }]
 }
 ```
+
+Outlines follow the inside faces of each room, so a room is exactly as big as its numbers. The space between two outlines is the wall.
 
 Code uses the same words. Functions are small, have one job, and return problems instead of hiding them:
 

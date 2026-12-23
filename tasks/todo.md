@@ -17,18 +17,18 @@ A throwaway page draws the same scene three ways: from the page, from a backgrou
 
 ### Task 2: Project with its rules built in
 An empty engine project where breaking a rule fails a test.
-- [ ] `npm ci`, `npm test` and `npm run typecheck` work on laptop and mini, with the exact versions in the spec
-- [ ] A test fails if a comment appears in `src/`, `bin/`, `e2e/` or `homes/`, and does not mistake a web address for one
-- [ ] A test fails if anything in `src/` imports from `homes/`
+- [x] `npm ci`, `npm test` and `npm run typecheck` work on laptop and mini, with the exact versions in the spec
+- [x] A test fails if a comment appears in `src/`, `bin/`, `e2e/` or `homes/`, and does not mistake a web address for one
+- [x] A test fails if anything in `src/` imports from `homes/`
 
 **Verify:** add a comment and a forbidden import, see both tests fail, remove them.
 **Needs:** nothing. **Files:** `package.json`, `tsconfig.json`, `vite.config.ts`, `src/rules.test.ts`. **Size:** S
 
 ### Task 3: Scene file and `enfilade check`
 The format for rooms, openings and items, with errors an agent can act on.
-- [ ] Two fixture homes are valid, one of them with slanted walls
-- [ ] Every error names the item, the problem and a fix, for example a window wider than its wall
-- [ ] `enfilade check` prints text or `--json`, and exits with an error when it finds a problem
+- [x] Two fixture homes are valid, one of them with slanted walls
+- [x] Every error names the item, the problem and a fix, for example a window wider than its wall
+- [x] `enfilade check` prints text or `--json`, and exits with an error when it finds a problem
 
 **Verify:** run it on ten broken scene files, each with one known mistake.
 **Needs:** 2. **Files:** `src/scene-contract/home.ts`, `src/scene-contract/problems.ts`, their tests, `bin/enfilade.ts`, `homes/fixtures/`. **Size:** M

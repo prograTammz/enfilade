@@ -1,0 +1,132 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { checkHome } from './check-home.ts';
+
+type Loose = Record<string, any>;
+
+const fixture = (name: string): string => readFileSync(new URL(`../../homes/fixtures/${name}/home.json`, import.meta.url), 'utf8');
+
+function broken(change: (home: Loose) => void, name = 'plain'): string {
+  const home = JSON.parse(fixture(name)) as Loose;
+  change(home);
+  return JSON.stringify(home);
+}
+
+test.each(['plain', 'slanted'])('the %s fixture has no problems', (name) => {
+  const { home, problems } = checkHome(fixture(name));
+  expect(problems).toEqual([]);
+  expect(home?.rooms).toHaveLength(2);
+});
+
+test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
+  ['a window wider than its wall', 'window', /6 m wide.*side 0 of "main" is 5 m long/, /"width" to at most 3\.5/, (h) => (h.openings[0].width = 6)],
+  ['a window taller than its room', 'window', /top is at 3\.2 m.*"main" is 2\.7 m high/, /"height" to at most 1\.8/, (h) => (h.openings[0].height = 2.3)],
+  ['two openings in the same place', 'second-window', /overlaps "window"/, /"at"/, (h) => h.openings.push({ ...h.openings[0], id: 'second-window', at: 3 })],
+  ['an opening in a room that does not exist', 'window', /no room called "mian"/, /"main"/, (h) => (h.openings[0].wall[0] = 'mian')],
+  ['an opening on a side that does not exist', 'window', /"main" has no side 7/, /0 to 3/, (h) => (h.openings[0].wall[1] = 7)],
+  ['a doorway that runs into a wall', 'between', /only partly into "side"/, /"at"/, (h) => h.rooms[1].outline.splice(0, 4, [5.12, 2], [8.12, 2], [8.12, 6], [5.12, 6])],
+  ['rooms that overlap', 'side', /overlaps "main"/, /Move/, (h) => (h.rooms[1].outline = [[4, 0], [8, 0], [8, 4], [4, 4]])],
+  ['rooms with no space for a wall', 'side', /no space for a wall/, /0\.05 m/, (h) => (h.rooms[1].outline = [[5, 0], [8, 0], [8, 4], [5, 4]])],
+  ['an outline that crosses itself', 'side', /crosses itself/, /order/, (h) => (h.rooms[1].outline = [[5.12, 0], [8.12, 4], [8.12, 0], [5.12, 4]])],
+  ['a room nobody can enter', 'side', /cannot be reached/, /door.*passage/, (h) => h.openings.splice(2, 1)],
+  ['an item outside its room', 'table', /outside "main"/, /"room" to "side"/, (h) => (h.items[0].at = [6, 2])],
+  ['two things with the same id', 'main', /used 2 times/, /different "id"/, (h) => (h.items[0].id = 'main')],
+])('finds %s', (_mistake, item, problem, fix, change) => {
+  const { problems } = checkHome(broken(change));
+  expect(problems.map((found) => found.item)).toEqual([item]);
+  expect(problems[0]!.problem).toMatch(problem);
+  expect(problems[0]!.fix).toMatch(fix);
+});
+
+test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
+  ['a misspelled name', 'window', /"heigth" is not known/, /Did you mean "height"/, (h) => (h.openings[0] = { ...h.openings[0], heigth: 1.4 })],
+  ['a missing value', 'side', /"height" is missing/, /number of metres/, (h) => delete h.rooms[1].height],
+  ['centimetres instead of metres', 'main', /"height" is 270/, /between 1\.8 and 20/, (h) => (h.rooms[0].height = 270)],
+  ['a sill on a door', 'front-door', /"sill" is not known/, /Remove/, (h) => (h.openings[1].sill = 0)],
+  ['a kind that does not exist', 'window', /"kind" is "hatch"/, /"window", "door" or "passage"/, (h) => (h.openings[0].kind = 'hatch')],
+  ['a newer format', 'home', /"format" is 2/, /1/, (h) => (h.format = 2)],
+])('finds %s', (_mistake, item, problem, fix, change) => {
+  const { home, problems } = checkHome(broken(change));
+  expect(home).toBeNull();
+  expect(problems.map((found) => found.item)).toEqual([item]);
+  expect(problems[0]!.problem).toMatch(problem);
+  expect(problems[0]!.fix).toMatch(fix);
+});
+
+test('says where the file stops being valid JSON', () => {
+  const { problems } = checkHome('{\n  "format": 1,\n  "rooms": [,]\n}');
+  expect(problems).toHaveLength(1);
+  expect(problems[0]!.problem).toMatch(/line 3/);
+});
+
+test('reports every mistake at once, without blaming other items for a broken one', () => {
+  const { problems } = checkHome(broken((h) => {
+    h.rooms[1].height = 270;
+    h.openings[0].width = 6;
+    h.items[0].at = [20, 20];
+  }));
+  expect(problems.map((found) => found.item).toSorted()).toEqual(['side', 'table', 'window']);
+});
+
+test('names an item by its place when it has no id', () => {
+  expect(checkHome(broken((h) => delete h.items[0].id)).problems[0]!.item).toBe('items[0]');
+});
+
+test('accepts an outline drawn in either direction', () => {
+  const turned = broken((h) => {
+    h.rooms[1].outline.reverse();
+  });
+  expect(checkHome(turned).problems).toEqual([]);
+});
+
+test('follows the fix for a slanted wall', () => {
+  const { problems } = checkHome(broken((h) => (h.openings[0].at = 2.8), 'slanted'));
+  expect(problems.map((found) => found.item)).toEqual(['slanted-door']);
+  const limit = Number(/"at" to at most ([\d.]+)/.exec(problems[0]!.fix)![1]);
+  expect(checkHome(broken((h) => (h.openings[0].at = limit), 'slanted')).problems).toEqual([]);
+});
+
+function placesIn(value: unknown, path: readonly (string | number)[] = []): readonly (readonly (string | number)[])[] {
+  if (typeof value !== 'object' || value === null) return [path];
+  const names = Array.isArray(value) ? [...value.keys()] : Object.keys(value);
+  return [path, ...names.flatMap((name) => placesIn((value as Loose)[name], [...path, name]))];
+}
+
+test('never crashes, whatever a value is replaced with', () => {
+  const nonsense = [null, true, '', 'main', -1, 0, 1e9, [], {}, [[]], [[0, 0], [0, 0], [0, 0]], { id: 'x' }];
+  for (const name of ['plain', 'slanted']) {
+    for (const path of placesIn(JSON.parse(fixture(name)))) {
+      for (const value of nonsense) {
+        const wrapped = { home: JSON.parse(fixture(name)) } as Loose;
+        const steps = ['home', ...path];
+        const parent = steps.slice(0, -1).reduce<Loose>((current, step) => current[step], wrapped);
+        parent[steps.at(-1)!] = value;
+        const { home, problems } = checkHome(JSON.stringify(wrapped.home) ?? '');
+        for (const problem of problems) expect(problem).toEqual({ item: expect.stringMatching(/./), problem: expect.stringMatching(/\.$/), fix: expect.stringMatching(/[.?]$/) });
+        expect(home !== null || problems.length > 0, `${name} ${steps.join('.')}`).toBe(true);
+      }
+    }
+  }
+});
+
+test('points at the right line whichever character is lost', () => {
+  const text = fixture('plain');
+  const lines = text.split('\n');
+  const isValid = (json: string): boolean => {
+    try {
+      return Boolean(JSON.parse(json));
+    } catch {
+      return false;
+    }
+  };
+  let start = 0;
+  for (const [index, line] of lines.entries()) {
+    for (const [column, letter] of [...line].entries()) {
+      const damaged = text.slice(0, start + column) + text.slice(start + column + 1);
+      if (!'{}[],:"'.includes(letter) || isValid(damaged)) continue;
+      const found = Number(/line (\d+)/.exec(checkHome(damaged).problems[0]!.problem)![1]);
+      expect(found, `${letter} lost on line ${index + 1}`).toBeGreaterThanOrEqual(index + 1);
+    }
+    start += line.length + 1;
+  }
+});
