@@ -1,5 +1,5 @@
-import { HANDLE_FROM_EDGE, HANDLE_REACH, LEAF_GAP, LEAF_THICKNESS, type Swing } from '../scene-contract/doors.ts';
-import type { Vec3 } from './surface.ts';
+import { HANDLE_FROM_EDGE, HANDLE_REACH, LEAF_GAP, LEAF_THICKNESS, leafPoint, type Swing } from '../scene-contract/doors.ts';
+import { fillAround, type Frame, type Surface, type Vec3 } from './surface.ts';
 
 const HANDLE_HEIGHT = 1.02;
 const LEVER = { length: 0.12, thickness: 0.018 };
@@ -24,4 +24,19 @@ export function buildDoorBoxes({ width, height }: Swing): readonly Box[] {
     ];
   });
   return [leaf, ...handles];
+}
+
+export interface Leaf {
+  readonly front: Surface;
+  readonly back: Surface;
+}
+
+export function buildLeaf(swing: Swing): Leaf {
+  const { id, closed, into, width, height, room } = swing;
+  const build = (name: string, depth: number, facing: 1 | -1): Surface => {
+    const [x, z] = leafPoint(swing, 0, 0, depth);
+    const frame: Frame = { origin: [x, 0, z], across: [closed[0], 0, closed[1]], up: [0, 1, 0], normal: [into[0] * facing, 0, into[1] * facing] };
+    return { id: `${id}/${name}`, part: 'door', room: room.id, finish: 'door', frame, corners: fillAround(frame, { left: 0, right: width, low: 0, high: height }, []) };
+  };
+  return { front: build('front', 0, 1), back: build('back', LEAF_THICKNESS, -1) };
 }

@@ -4,7 +4,7 @@ import { checkHome } from '../scene-contract/check-home.ts';
 import type { Home, Point, Room } from '../scene-contract/home.ts';
 import { distanceToSide, isInside, sidesOf, signedArea } from '../scene-contract/plan.ts';
 import { buildHome } from './build-home.ts';
-import { layOutLight, lightCoordinates } from './light-layout.ts';
+import { facesOf, layOutLight, lightCoordinates } from './light-layout.ts';
 import { cross3, dot3, minus3, type Surface, type Vec3 } from './surface.ts';
 
 function parse(text: string): Home {
@@ -42,7 +42,8 @@ const key = (point: Vec3): string => point.map((value) => (Math.round(value * 1e
 const isInRoom = ([x, , z]: Vec3, { outline }: Room): boolean => isInside([x, z], outline);
 
 describe.each(homes)('the %s home', (_name, home) => {
-  const { surfaces, holes } = buildHome(home);
+  const building = buildHome(home);
+  const { surfaces, holes, swings, leaves } = building;
 
   test('has no gaps and no doubled faces', () => {
     const edges = new Map<string, number>();
@@ -85,10 +86,25 @@ describe.each(homes)('the %s home', (_name, home) => {
     expect(add(surfaces, 'wall')).toBeCloseTo(walls - cut, 3);
   });
 
+  test('gives every closed door a face on both sides that fills its opening', () => {
+    for (const [index, { front, back }] of leaves.entries()) {
+      const { id, width, height } = swings[index]!;
+      const { near, far, low, high } = holes.find(({ opening }) => opening.id === id)!;
+      const frame = [...near, ...far].flatMap(([x, z]) => [low, high].map((y): Vec3 => [x, y, z]));
+      expect(areaOf(front)).toBeCloseTo(width * height);
+      expect(areaOf(back)).toBeCloseTo(width * height);
+      expect(dot3(front.frame.normal, back.frame.normal)).toBeCloseTo(-1);
+      for (const point of front.corners) expect(Math.min(...frame.map((end) => Math.hypot(...minus3(point, end)))), id).toBeLessThan(1e-6);
+      for (const [a, b, c] of [front, back].flatMap(trianglesOf)) expect(Math.hypot(...cross3(minus3(b, a), minus3(c, a)))).toBeGreaterThan(0.1);
+      for (const face of [front, back]) for (const [a, b, c] of trianglesOf(face)) expect(dot3(cross3(minus3(b, a), minus3(c, a)), face.frame.normal)).toBeGreaterThan(0);
+    }
+  });
+
   test('gives every surface its own place in the light map', () => {
-    const layout = layOutLight(surfaces, 1024);
+    const faces = facesOf(building);
+    const layout = layOutLight(faces, 1024);
     const places = [...layout.places.entries()];
-    expect(places).toHaveLength(surfaces.length);
+    expect(places).toHaveLength(surfaces.length + swings.length * 2);
     expect(layout.texelsPerMetre).toBeGreaterThan(40);
     for (const [index, [id, a]] of places.entries()) {
       for (const [other, b] of places.slice(index + 1)) {
@@ -96,7 +112,7 @@ describe.each(homes)('the %s home', (_name, home) => {
         expect(apart, `${id} and ${other}`).toBe(true);
       }
     }
-    for (const surface of surfaces) {
+    for (const surface of faces) {
       const { x, y, width, height } = layout.places.get(surface.id)!;
       for (const point of surface.corners) {
         const [u, v] = lightCoordinates(surface, layout, point).map((part) => part * 1024) as [number, number];

@@ -1,3 +1,4 @@
+import type { Building } from './build-home.ts';
 import { toFlat, type Flat, type Surface, type Vec3 } from './surface.ts';
 
 const MARGIN = 2;
@@ -68,6 +69,8 @@ export function layOutLight(surfaces: readonly Surface[], size: number): LightLa
   }
   return { size, texelsPerMetre: least, places };
 }
+
+export const facesOf = ({ surfaces, leaves }: Building): readonly Surface[] => [...surfaces, ...leaves.flatMap(({ front, back }) => [front, back])];
 
 export function lightCoordinates({ frame, id }: Surface, { size, places }: LightLayout, corner: Vec3): Flat {
   const { x, y, from, texelsPerMetre } = places.get(id)!;

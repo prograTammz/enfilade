@@ -2,7 +2,7 @@ import { ShapeUtils, Vector2 } from 'three/webgpu';
 
 export type Vec3 = readonly [x: number, y: number, z: number];
 export type Flat = readonly [across: number, up: number];
-export type Part = 'floor' | 'ceiling' | 'wall' | 'reveal' | 'outside';
+export type Part = 'floor' | 'ceiling' | 'wall' | 'reveal' | 'outside' | 'door';
 
 export interface Frame {
   readonly origin: Vec3;

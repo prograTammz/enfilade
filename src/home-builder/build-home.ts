@@ -1,4 +1,5 @@
 import { findSwing, type Swing } from '../scene-contract/doors.ts';
+import { buildLeaf, type Leaf } from './doors.ts';
 import { PLASTER, type Home, type Room } from '../scene-contract/home.ts';
 import { sidesOf } from '../scene-contract/plan.ts';
 import { buildReveals, findHoles, holesInSide, type Hole } from './openings.ts';
@@ -9,6 +10,7 @@ export interface Building {
   readonly surfaces: readonly Surface[];
   readonly holes: readonly Hole[];
   readonly swings: readonly Swing[];
+  readonly leaves: readonly Leaf[];
 }
 
 function buildRoom(room: Room, holes: readonly Hole[]): readonly Surface[] {
@@ -29,5 +31,5 @@ export function buildHome(home: Home): Building {
   const holes = findHoles(home);
   const surfaces = [...home.rooms.flatMap((room) => buildRoom(room, holes)), ...buildReveals(holes), ...buildOutside(home.rooms, holes)];
   const swings = home.openings.filter((opening) => opening.kind === 'door').map((door) => findSwing(door, home.rooms));
-  return { surfaces: joinSeams(surfaces), holes, swings };
+  return { surfaces: joinSeams(surfaces), holes, swings, leaves: swings.map(buildLeaf) };
 }
