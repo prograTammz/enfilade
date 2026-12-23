@@ -131,9 +131,10 @@ Calculates the building's bounced light once and saves it with the home.
 
 ### Task 12: `enfilade import`
 Brings in a 3D file at its real size and makes it light enough for a phone.
-- [ ] Warns when a size looks wrong, for example a chair 4 m tall
-- [ ] Meets a set triangle and texture budget, and keeps the original untouched
-- [ ] Records source and licence, and refuses a file without them
+- [x] Warns when a size looks wrong, for example a chair 4 m tall
+- [x] Meets a set triangle and texture budget, and keeps the original untouched
+- [x] Records source and licence, and refuses a file without them
+- [x] Takes the pictures of a floor, wall or fabric too, and gives the material to use
 
 **Verify:** import three approved models and compare pictures before and after.
 **Needs:** 9. **Files:** `src/asset-pipeline/import.ts`, `src/asset-pipeline/shrink.ts`, `src/agent-tools/import.ts`, their tests. **Size:** M
