@@ -1,4 +1,4 @@
-import { OUTER_WALL, THICKEST_WALL, THINNEST_WALL, type Home, type Item, type Opening, type Problem, type Room } from './home.ts';
+import { OUTER_WALL, OWN_MATERIALS, THICKEST_WALL, THINNEST_WALL, type Home, type Item, type Opening, type Problem, type Room } from './home.ts';
 import { findDoorClashes } from './door-clashes.ts';
 import { findSimilar, quoteAll } from './names.ts';
 import { along, crossesItself, distanceBetween, distanceToSide, findFacing, isInside, overlaps, sidesOf, signedArea, type Facing } from './plan.ts';
@@ -45,6 +45,19 @@ function describeUnknownRoom(item: string, name: string, rooms: readonly Room[])
   const names = rooms.map((room) => room.id);
   const similar = findSimilar(name, names);
   return { item, problem: `There is no room called "${name}".`, fix: similar ? `Did you mean "${similar}"?` : `Use one of: ${quoteAll(names)}.` };
+}
+
+function checkMaterials({ rooms, materials }: Home, brokenIds: ReadonlySet<string>): readonly Problem[] {
+  const own = materials.map(({ id }) => id);
+  const known = [...new Set([...own, ...OWN_MATERIALS.map(({ id }) => id)])];
+  const repeated = [...new Set(own.filter((id, index) => own.indexOf(id) !== index))].map((id): Problem => ({ item: id, problem: `The material "${id}" is described more than once.`, fix: 'Keep one of them.' }));
+  const unknown = rooms.flatMap(({ id, floor }): readonly Problem[] => {
+    if (known.includes(floor) || brokenIds.has(floor)) return [];
+    const similar = findSimilar(floor, known);
+    const add = `add it to "materials": { "id": "${floor}", "colour": "#b08a5e", "roughness": 0.6 }`;
+    return [{ item: id, problem: `The floor of "${id}" uses "${floor}", which is not in "materials".`, fix: similar ? `Did you mean "${similar}"? If not, ${add}.` : `${add[0]!.toUpperCase()}${add.slice(1)}.` }];
+  });
+  return [...repeated, ...unknown];
 }
 
 function checkTop(opening: Opening, room: Room): readonly Problem[] {
@@ -181,6 +194,7 @@ export function findProblems(home: Home, brokenIds: ReadonlySet<string> = new Se
   const planIsSound = roomProblems.length + openingProblems.length + brokenIds.size === 0 && rooms.length > 0;
   return [
     ...checkIds(home),
+    ...checkMaterials(home, brokenIds),
     ...roomProblems,
     ...openingProblems,
     ...(planIsSound ? checkReachable(rooms, placed) : []),

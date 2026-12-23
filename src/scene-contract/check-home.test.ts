@@ -26,6 +26,8 @@ test.each(['plain', 'slanted'])('the %s fixture has no problems', (name) => {
 test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['a window wider than its wall', 'window', /6 m wide.*side 0 of "main" is 5 m long/, /"width" to at most 3\.5/, (h) => (h.openings[0].width = 6)],
   ['a window taller than its room', 'window', /top is at 3\.2 m.*"main" is 2\.7 m high/, /"height" to at most 1\.8/, (h) => (h.openings[0].height = 2.3)],
+  ['a floor that is not in the materials', 'main', /floor of "main" uses "marble"/, /"id": "marble"/, (h) => (h.rooms[0].floor = 'marble')],
+  ['a material described twice', 'oak', /more than once/, /Keep one/, (h) => h.materials.push({ ...h.materials[0] })],
   ['a colour that is not a colour', 'oak', /"colour" is "brown"/, /"#b08a5e"/, (h) => (h.materials[0].colour = 'brown')],
   ['two openings in the same place', 'second-window', /overlaps "window"/, /"at"/, (h) => h.openings.push({ ...h.openings[0], id: 'second-window', at: 3 })],
   ['an opening in a room that does not exist', 'window', /no room called "mian"/, /"main"/, (h) => (h.openings[0].wall[0] = 'mian')],

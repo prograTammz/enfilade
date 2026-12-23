@@ -63,3 +63,10 @@ export interface Problem {
 export const THINNEST_WALL = 0.05;
 export const OUTER_WALL = 0.3;
 export const THICKEST_WALL = 0.6;
+
+export const PLASTER = 'plaster';
+export const OWN_MATERIALS: readonly Material[] = [
+  { id: PLASTER, colour: '#f1eee8', roughness: 0.9 },
+  { id: 'door', colour: '#e4dfd4', roughness: 0.5 },
+  { id: 'metal', colour: '#77797c', roughness: 0.4 },
+];
