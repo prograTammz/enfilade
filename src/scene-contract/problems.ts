@@ -51,12 +51,14 @@ function checkMaterials({ rooms, materials }: Home, brokenIds: ReadonlySet<strin
   const own = materials.map(({ id }) => id);
   const known = [...new Set([...own, ...OWN_MATERIALS.map(({ id }) => id)])];
   const repeated = [...new Set(own.filter((id, index) => own.indexOf(id) !== index))].map((id): Problem => ({ item: id, problem: `The material "${id}" is described more than once.`, fix: 'Keep one of them.' }));
-  const unknown = rooms.flatMap(({ id, floor }): readonly Problem[] => {
-    if (known.includes(floor) || brokenIds.has(floor)) return [];
-    const similar = findSimilar(floor, known);
-    const add = `add it to "materials": { "id": "${floor}", "colour": "#b08a5e", "roughness": 0.6 }`;
-    return [{ item: id, problem: `The floor of "${id}" uses "${floor}", which is not in "materials".`, fix: similar ? `Did you mean "${similar}"? If not, ${add}.` : `${add[0]!.toUpperCase()}${add.slice(1)}.` }];
-  });
+  const unknown = rooms.flatMap(({ id, floor, walls, ceiling }) =>
+    Object.entries({ floor, walls, ceiling }).flatMap(([part, name]): readonly Problem[] => {
+      if (name === undefined || known.includes(name) || brokenIds.has(name)) return [];
+      const similar = findSimilar(name, known);
+      const add = `add it to "materials": { "id": "${name}", "colour": "#b08a5e", "roughness": 0.6 }`;
+      return [{ item: id, problem: `The ${part} of "${id}" uses "${name}", which is not in "materials".`, fix: similar ? `Did you mean "${similar}"? If not, ${add}.` : `${add[0]!.toUpperCase()}${add.slice(1)}.` }];
+    }),
+  );
   return [...repeated, ...unknown];
 }
 

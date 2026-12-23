@@ -5,6 +5,8 @@ export interface Room {
   readonly outline: readonly Point[];
   readonly height: number;
   readonly floor: string;
+  readonly walls?: string;
+  readonly ceiling?: string;
 }
 
 export interface Material {

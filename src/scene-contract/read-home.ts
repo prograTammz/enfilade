@@ -35,6 +35,8 @@ const ROOM: Fields<Room> = {
   outline: reader('a list of at least 3 corners in metres, such as [[0, 0], [5, 0], [5, 4], [0, 4]]', (value) => Array.isArray(value) && value.length >= 3 && value.every(isPoint)),
   height: metres(1.8, 20),
   floor: material,
+  walls: optional(material),
+  ceiling: optional(material),
 };
 
 const CUT = {
