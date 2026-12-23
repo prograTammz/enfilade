@@ -106,9 +106,9 @@ Every model, texture and outdoor sky the apartment needs, for you to approve.
 
 ### Task 10: Sun, sky and materials
 Low western sun with live shadows, a real view outside, and textured floors, walls and tiles.
-- [ ] Sun direction comes from the scene file, and shadow edges line up with the windows
-- [ ] Textures show at their true size, for example oak boards at a real board width
-- [ ] Bright windows and dark corners are both readable from the same spot
+- [x] Sun direction comes from the scene file, and shadow edges line up with the windows
+- [x] Textures show at their true size, for example oak boards at a real board width
+- [x] Bright windows and dark corners are both readable from the same spot
 
 **Verify:** pictures of both fixtures at three sun angles, checked for shadow position.
 **Needs:** 5, 9. **Files:** `src/rendering/sun.ts`, `src/rendering/materials.ts`, `src/rendering/exposure.ts`, their tests. **Size:** M
