@@ -4,6 +4,7 @@ import { buildDoorBoxes } from '../home-builder/doors.ts';
 import { toFlat, type Vec3 } from '../home-builder/surface.ts';
 import { turnLeaf, type Swing } from '../scene-contract/doors.ts';
 import type { Home } from '../scene-contract/home.ts';
+import { balanceBrightness } from './exposure.ts';
 import { createMaterials, type FindMaterial } from './materials.ts';
 import type { LoadFile } from './pictures.ts';
 
@@ -72,6 +73,8 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
   if (!device) throw new Error('This browser has WebGPU, but it found no graphics chip it can use. Try another device, or another browser on this one.');
+
+  balanceBrightness(renderer);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
