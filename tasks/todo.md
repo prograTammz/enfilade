@@ -160,12 +160,12 @@ Furniture takes its light from sample points spread through each room.
 
 ### Task 15: Curtains, rug and throw
 Generated from sizes in the scene file, with folds and thickness.
-- [ ] Curtains hang from a rail in uneven folds, the rug has depth, and the throw follows the sofa under it
-- [ ] The same settings always give the same shape
-- [ ] Nothing pokes through the furniture below
+- [x] Curtains hang from a rail in uneven folds, the rug has depth, and the throw follows the sofa under it
+- [x] The same settings always give the same shape
+- [x] Nothing pokes through the furniture below
 
 **Verify:** close-up pictures of each, beside photos 1 and 2.
-**Needs:** 13. **Files:** `src/asset-pipeline/cloth.ts`, `src/asset-pipeline/rug.ts`, their tests. **Size:** M
+**Needs:** 13. **Files:** `src/asset-pipeline/cloth.ts`, `throw.ts`, `rug.ts`, `curtain.ts`, their tests. **Size:** M
 
 ### Task 16: Books and small things
 About 200 different books that fill any shelf, and clutter for a tabletop.

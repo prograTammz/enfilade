@@ -2,5 +2,6 @@
   { "work": "Tasks 2 and 3, and the page for task 1", "date": "2026-12-23", "fiveHourPercent": { "before": 40, "after": 44 }, "weeklyPercent": { "before": 16, "after": 16 } },
   { "work": "iPhone 120 fps tests for task 1", "date": "2026-12-23", "fiveHourPercent": { "before": 44, "after": 48 }, "weeklyPercent": { "before": 16, "after": 17 } },
   { "work": "Phase 2: tasks 4 to 8, the simulator and the iPhone", "date": "2026-12-23", "fiveHourPercent": { "before": 48, "after": 77 }, "weeklyPercent": { "before": 17, "after": 20 } },
-  { "work": "Phase 3: tasks 9 to 11, textures, sun and baked light", "date": "2026-12-23", "fiveHourPercent": { "before": 0, "after": 49 }, "weeklyPercent": { "before": 21, "after": 27 } }
+  { "work": "Phase 3: tasks 9 to 11, textures, sun and baked light", "date": "2026-12-23", "fiveHourPercent": { "before": 0, "after": 49 }, "weeklyPercent": { "before": 21, "after": 27 } },
+  { "work": "Phase 3: tasks 12, 13 and 15, importing, placing and making furniture", "date": "2026-12-23", "fiveHourPercent": { "before": 49, "after": 83 }, "weeklyPercent": { "before": 27, "after": 31 } }
 ]
