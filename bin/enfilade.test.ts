@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
@@ -29,6 +29,19 @@ test('explains a problem and exits with an error', () => {
   const json = enfilade('check', file, '--json');
   expect(json.status).toBe(1);
   expect(JSON.parse(json.stdout)).toMatchObject({ ok: false, problems: [{ item: 'window' }] });
+});
+
+test('names every picture that is missing', () => {
+  const sunny = join(folder, 'sunny');
+  cpSync(join(ROOT, 'homes/fixtures/sunny'), sunny, { recursive: true });
+  expect(enfilade('check', sunny).status).toBe(0);
+  rmSync(join(sunny, 'textures/stripes/relief.webp'));
+  rmSync(join(sunny, 'sky/park.webp'));
+  const { problems } = JSON.parse(enfilade('check', sunny, '--json').stdout);
+  expect(problems).toMatchObject([
+    { item: 'stripes', problem: expect.stringMatching(/textures\/stripes\/relief\.webp is missing/) },
+    { item: 'sky', problem: expect.stringMatching(/sky\/park\.webp is missing/) },
+  ]);
 });
 
 test('explains how to use it', () => {
