@@ -2,8 +2,8 @@ import { compareImages, type Image } from '../measure/images.ts';
 import type { MoveResult } from './main.ts';
 
 const OPTIONS = {
-  a: 'A. Bake everything, spread over frames',
-  'a-shipped': 'A, the way three.js does it',
+  a: 'A. Bake everything again',
+  'a-shipped': 'A, all bounces in one frame',
   b: 'B. Bake the building only',
   c: 'C. Live light, no bake',
 } as const;
@@ -24,7 +24,7 @@ async function readPicture(url: string): Promise<Image> {
 function row(tag: 'th' | 'td', cells: readonly string[], verdict?: boolean): HTMLTableRowElement {
   const element = document.createElement('tr');
   for (const text of cells) element.append(Object.assign(document.createElement(tag), { textContent: text }));
-  if (verdict !== undefined) element.lastElementChild!.className = verdict ? 'pass' : 'fail';
+  if (verdict !== undefined) element.children[1]!.className = verdict ? 'pass' : 'fail';
   return element;
 }
 
@@ -37,7 +37,7 @@ function figure(url: string, caption: string): HTMLElement {
 }
 
 const table = document.querySelector('#numbers')!;
-table.append(row('th', ['Option', 'Settles in', 'Longest frame', 'Usual frame', 'Off the reference: main room', 'Dark room', 'Result']));
+table.append(row('th', ['Option', 'Result', 'Settles in', 'Longest frame', 'Usual frame', 'Off the reference', 'Same, dark room']));
 
 const off = async (option: Option, view: string): Promise<string> => {
   const pictures = await Promise.all([address(option, view), address('reference', view)].map(readPicture));
@@ -49,12 +49,12 @@ for (const option of names) {
   const worst = (pick: (move: MoveResult) => number): string => `${Math.max(...report.moves.map(pick)).toFixed(1)} ms`;
   const cells = [
     OPTIONS[option],
+    report.passed ? 'Passed' : 'Failed',
     worst((move) => move.settledMs ?? Infinity),
     worst((move) => move.frames.longestMs),
     worst((move) => move.frames.medianMs),
     await off(option, 'after-main'),
     await off(option, 'after-dark'),
-    report.passed ? 'Passed' : 'Failed',
   ];
   table.append(row('td', cells, report.passed));
 }

@@ -55,38 +55,51 @@ The shared room at real size, with plain direct light.
 Each option gets the same treatment: a picture before the sofa moves, one after, the time until it settles, and every frame time during the move.
 
 ### Task 5: Option A, bake everything
-- [ ] Bounced light is visible, and daylight comes through the window opening
-- [ ] Moving the sofa starts a new bake without freezing the page
-- [ ] A long reference bake is saved for comparing all three options
+- [x] Bounced light is visible, and daylight comes through the window opening
+- [x] Moving the sofa starts a new bake without freezing the page
+- [x] A long reference bake is saved for comparing all three options
 
 **Verify:** `npm run check -- light a` on the laptop, then look at the pictures.
 **Needs:** 4. **Files:** `checks/light/bake.ts`, `checks/light/check.ts`. **Size:** M
 
 ### Task 6: Option B, bake the building only
-- [ ] The sofa and table are left out of the bake and lit by probes
-- [ ] The sofa's shadow follows it with no new bake
-- [ ] The dark second room shows whether light leaks through the wall
+- [x] The sofa and table are left out of the bake and lit by probes
+- [x] The sofa's shadow follows it with no new bake
+- [x] The dark second room shows whether light leaks through the wall
 
 **Verify:** `npm run check -- light b` on the laptop, then look at the pictures.
 **Needs:** 5. **Files:** `checks/light/probes.ts`, `checks/light/check.ts`. **Size:** S
 
 ### Task 7: Option C, live light
-- [ ] The room is lit with no bake
-- [ ] The cost of moving the sofa is measured
-- [ ] The dark second room shows whether light leaks through the wall
+- [x] The room is lit with no bake
+- [x] The cost of moving the sofa is measured
+- [x] The dark second room shows whether light leaks through the wall
 
 **Verify:** `npm run check -- light c` on the laptop, then look at the pictures.
 **Needs:** 5. **Files:** `checks/light/voxels.ts`, `checks/light/check.ts`. **Size:** S
 
 ### Task 8: Compare the three
-- [ ] One page shows all pictures side by side, with settle time, longest frame, and difference from the reference
-- [ ] It says plainly which options passed
-- [ ] It gives one recommendation, with its main drawback
+- [x] One page shows all pictures side by side, with settle time, longest frame, and difference from the reference
+- [x] It says plainly which options passed
+- [x] It gives one recommendation, with its main drawback
 
 **Verify:** open the page and check three numbers against the raw results.
 **Needs:** 5, 6, 7. **Files:** `checks/light/compare.html`, `checks/light/compare.ts`. **Size:** S
 
 ### Checkpoint 2
+Worst of three moves, M1 Pro, visible window at 1920x1080. The limits are 2 s to settle and 33.3 ms per frame.
+
+| Option | Result | Settles in | Longest frame | Usual frame | Off the reference | Dark room |
+|---|---|---|---|---|---|---|
+| A. Bake everything again | passed | 764 ms | 19.2 ms | 8.9 ms | 0.2% | 0.6% |
+| A, all bounces in one frame | failed | 103 ms | 175.2 ms | 47.6 ms | 0.1% | 0.8% |
+| B. Bake the building only | passed | 8 ms | 9.4 ms | 8.3 ms | 1.5% | 2.0% |
+| C. Live light, no bake | failed | 50 ms | 33.9 ms | 16.6 ms | 6.0% | 23.9% |
+
+- A only passes with the bounces spread over frames, which overrides a private method of three.js r188
+- B does not darken the floor and walls next to furniture, and leaves a faint light line in a corner of the dark room
+- C lets light into the dark room, and already uses a whole 60 fps frame in a nearly empty room
+
 - [ ] You have chosen the lighting method
 
 ## Phase 3: Movement
