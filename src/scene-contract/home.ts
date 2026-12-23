@@ -62,6 +62,8 @@ export interface Item {
   readonly room: string;
   readonly at: Point;
   readonly turn: number;
+  readonly on?: string;
+  readonly height?: number;
 }
 
 export interface Home {

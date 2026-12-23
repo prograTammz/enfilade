@@ -65,6 +65,8 @@ const ITEM: Fields<Item> = {
   room: id,
   at: point,
   turn: reader('a number of degrees between -360 and 360', (value) => isNumber(value, -360, 360)),
+  on: optional(id),
+  height: optional(metres(0, 20)),
 };
 
 const TEXTURE_EXAMPLE = '{ "folder": "textures/oak", "covers": 2 }, where "covers" is how many metres one picture covers';
