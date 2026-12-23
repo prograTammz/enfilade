@@ -1,0 +1,51 @@
+import * as THREE from 'three/webgpu';
+import type { Building } from '../home-builder/build-home.ts';
+import { buildDoorBoxes } from '../home-builder/doors.ts';
+import { toFlat } from '../home-builder/surface.ts';
+import { LEAF_THICKNESS, turnLeaf, type Swing } from '../scene-contract/doors.ts';
+import type { FindMaterial } from './materials.ts';
+import { SHADOW_LAYER } from './sun.ts';
+
+const BLOCKER = 'shadow-of-door';
+const INTO_WALL = 0.04;
+
+export function buildMeshes({ surfaces }: Building, findMaterial: FindMaterial): readonly THREE.Mesh[] {
+  return [...Map.groupBy(surfaces, ({ finish }) => finish)].map(([finish, group]) => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(group.flatMap(({ corners }) => corners.flat()), 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap(() => frame.normal)), 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap((corner) => toFlat(frame, corner))), 2));
+    const mesh = new THREE.Mesh(geometry, findMaterial(finish));
+    mesh.name = finish;
+    mesh.receiveShadow = true;
+    return mesh;
+  });
+}
+
+export function buildDoor(swing: Swing, findMaterial: FindMaterial): THREE.Group {
+  const group = new THREE.Group();
+  const { along, deep } = turnLeaf(swing, 0);
+  const side = Math.sign(deep[1] * along[0] - deep[0] * along[1]);
+  for (const { finish, centre, size } of buildDoorBoxes(swing)) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), findMaterial(finish));
+    mesh.receiveShadow = true;
+    mesh.position.set(centre[0], centre[1], centre[2] * side);
+    group.add(mesh);
+  }
+  const blocker = new THREE.Mesh(new THREE.BoxGeometry(swing.width, swing.height, LEAF_THICKNESS), new THREE.MeshBasicNodeMaterial());
+  blocker.position.set(swing.width / 2, swing.height / 2, (LEAF_THICKNESS / 2) * side);
+  blocker.name = BLOCKER;
+  blocker.castShadow = true;
+  blocker.layers.set(SHADOW_LAYER);
+  group.add(blocker);
+  group.position.set(swing.hinge[0], 0, swing.hinge[1]);
+  turnDoor(group, swing, 0);
+  return group;
+}
+
+export function turnDoor(door: THREE.Group, swing: Swing, turn: number): void {
+  const { along } = turnLeaf(swing, turn);
+  door.rotation.y = Math.atan2(-along[1], along[0]);
+  const intoWall = turn === 0 ? INTO_WALL * 2 : 0;
+  door.getObjectByName(BLOCKER)!.scale.set(1 + intoWall / swing.width, 1 + intoWall / swing.height, 1);
+}
