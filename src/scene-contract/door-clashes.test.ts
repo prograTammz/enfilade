@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { checkHome } from './check-home.ts';
 import { findSwing, LEAF_THICKNESS, leafPoint } from './doors.ts';
-import type { Door, Home, Point } from './home.ts';
+import { USUAL_SUN, type Door, type Home, type Point } from './home.ts';
 
 const DOOR: Door = { id: 'door', kind: 'door', wall: ['left', 1], at: 1, width: 0.8, height: 2.1, hinge: 'start', swing: 'in' };
 
@@ -15,6 +15,7 @@ function twoRooms(doors: readonly Door[], right: readonly Point[] = [[4.12, 0], 
     openings: doors,
     items: [],
     materials: [{ id: 'oak', colour: '#b08a5e', roughness: 0.6 }],
+    sun: USUAL_SUN,
   };
 }
 

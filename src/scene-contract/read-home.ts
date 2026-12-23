@@ -1,4 +1,4 @@
-import type { Door, Home, Item, Material, Opening, Passage, Point, Problem, Room, Texture, Window } from './home.ts';
+import { USUAL_SUN, type Door, type Home, type Item, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Sun, type Texture, type Window } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -77,8 +77,15 @@ const MATERIAL: Fields<Material> = {
   texture: optional(reader<Texture>(TEXTURE_EXAMPLE, (value) => isObject(value) && Object.keys(value).length === 2 && isPath(value['folder'], '') && isNumber(value['covers'], 0.01, 100))),
 };
 
+const degrees = (meaning: string, least: number, most: number): Reader<number> => reader(`a number of degrees between ${least} and ${most}, ${meaning}`, (value) => isNumber(value, least, most));
+const SUN: Fields<Sun> = {
+  compass: degrees('where the sun stands: 0 is towards smaller z, 90 towards larger x, 180 towards larger z, 270 towards smaller x', 0, 360),
+  height: degrees('how high the sun stands above the horizon', 1, 90),
+};
+
 const list = reader<readonly unknown[]>('a list', Array.isArray);
-const HOME = { format: exactly(1), rooms: reader<readonly unknown[]>('a list of at least one room', (value) => Array.isArray(value) && value.length > 0), openings: list, items: list, materials: optional(list) };
+const thing = (meaning: string, example: string): Reader<Loose> => reader(`an object that describes the ${meaning}, such as ${example}`, (value) => isObject(value));
+const HOME = { format: exactly(1), rooms: reader<readonly unknown[]>('a list of at least one room', (value) => Array.isArray(value) && value.length > 0), openings: list, items: list, materials: optional(list), sun: optional(thing('sun', '{ "compass": 270, "height": 20 }')) };
 
 function show(value: unknown): string {
   const text = JSON.stringify(value);
@@ -123,6 +130,14 @@ export function readHome(value: unknown): ReadHome {
   if (!isObject(value)) problems.push({ item: 'home', problem: 'The file does not hold a home.', fix: 'Start with { "format": 1, "rooms": [...], "openings": [...], "items": [...] }.' });
   else problems.push(...findFieldProblems('home', value, HOME));
 
+  function readOne<T>(field: 'sun', fields: Fields<T>): T | null {
+    const entry = isObject(value) ? value[field] : undefined;
+    if (!isObject(entry)) return null;
+    const found = findFieldProblems(field, entry, fields);
+    problems.push(...found);
+    return found.length === 0 ? (entry as T) : null;
+  }
+
   function readAll<T>(field: 'rooms' | 'openings' | 'items' | 'materials', findEntryProblems: (item: string, entry: Loose) => readonly Problem[]): readonly T[] {
     const entries: readonly unknown[] = isObject(value) && Array.isArray(value[field]) ? value[field] : [];
     return entries.filter((entry, index): entry is T => {
@@ -145,6 +160,7 @@ export function readHome(value: unknown): ReadHome {
     openings: readAll<Opening>('openings', findOpeningProblems),
     items: readAll<Item>('items', (item, entry) => findFieldProblems(item, entry, ITEM)),
     materials: readAll<Material>('materials', (item, entry) => findFieldProblems(item, entry, MATERIAL)),
+    sun: readOne('sun', SUN) ?? USUAL_SUN,
   };
   return { home, problems, brokenIds };
 }

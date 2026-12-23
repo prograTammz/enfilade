@@ -21,6 +21,11 @@ export interface Material {
   readonly texture?: Texture;
 }
 
+export interface Sun {
+  readonly compass: number;
+  readonly height: number;
+}
+
 interface Cut {
   readonly id: string;
   readonly wall: readonly [room: string, side: number];
@@ -60,6 +65,7 @@ export interface Home {
   readonly openings: readonly Opening[];
   readonly items: readonly Item[];
   readonly materials: readonly Material[];
+  readonly sun: Sun;
 }
 
 export interface Problem {
@@ -72,6 +78,7 @@ export const THINNEST_WALL = 0.05;
 export const OUTER_WALL = 0.3;
 export const THICKEST_WALL = 0.6;
 
+export const USUAL_SUN: Sun = { compass: 225, height: 35 };
 export const PLASTER = 'plaster';
 export const OWN_MATERIALS: readonly Material[] = [
   { id: PLASTER, colour: '#f1eee8', roughness: 0.9 },

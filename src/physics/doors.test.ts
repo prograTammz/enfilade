@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { findHoles } from '../home-builder/openings.ts';
 import { checkHome } from '../scene-contract/check-home.ts';
 import { findSwing } from '../scene-contract/doors.ts';
-import type { Home, Point } from '../scene-contract/home.ts';
+import { USUAL_SUN, type Home, type Point } from '../scene-contract/home.ts';
 import { buildLeaf } from './doors.ts';
 import { buildSolids, distanceToSolid } from './solids.ts';
 import { BODY, createWorld, STEP_SECONDS } from './world.ts';
@@ -19,6 +19,7 @@ const twoRooms = (depth: number): Home => ({
   openings: [{ id: 'door', kind: 'door', wall: ['far', 3], at: 1.5, width: 0.9, height: 2.1, hinge: 'start', swing: 'in' }],
   items: [],
   materials: [{ id: 'oak', colour: '#b08a5e', roughness: 0.6 }],
+  sun: USUAL_SUN,
 });
 
 async function build(home: Home) {
