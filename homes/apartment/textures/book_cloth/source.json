@@ -1,0 +1,16 @@
+{
+  "name": "book_cloth",
+  "source": "https://polyhaven.com/a/book_pattern",
+  "licence": "CC0-1.0",
+  "originals": [
+    {
+      "file": "book_pattern_nor_gl_1k.jpg",
+      "sha256": "db5d5a1e2bc68125857d3c0cc62502036a54168b646722892638b390ce0545d7"
+    },
+    {
+      "file": "book_pattern_arm_1k.jpg",
+      "sha256": "9c3c6c4c0aa378a9f9425d59438ebd908c5ca7a65f219c2e6cf503b7487d1113"
+    }
+  ],
+  "bytes": 49698
+}

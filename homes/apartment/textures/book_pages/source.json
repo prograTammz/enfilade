@@ -1,0 +1,12 @@
+{
+  "name": "book_pages",
+  "source": "https://polyhaven.com/a/book_pattern",
+  "licence": "CC0-1.0",
+  "originals": [
+    {
+      "file": "book_pages_diff_1k.jpg",
+      "sha256": "0d8e9efcd1204c86e92772b4ba0b9c51b5c190601c7556863bc04ef7fea6cc8b"
+    }
+  ],
+  "bytes": 23982
+}
