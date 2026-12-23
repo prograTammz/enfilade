@@ -59,7 +59,7 @@ function takeWalk(walker: Walker, solids: readonly Solid[], { from, slant, metre
   let snagged = false;
   let through = false;
   let deepestContactMetres = 0;
-  for (let i = 0; i < maxSteps && !through; i += 1) {
+  for (let i = 0; i < maxSteps && !through && !snagged; i += 1) {
     const before = walker.feet;
     walker.step(directionX * stride, directionZ * stride);
     const after = walker.feet;
