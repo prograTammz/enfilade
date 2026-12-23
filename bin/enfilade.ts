@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
+import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { basename, dirname, extname, join } from 'node:path';
 import { check, describeCheck, type CheckResult } from '../src/agent-tools/check.ts';
 
 const USAGE = `Usage:
@@ -11,6 +12,10 @@ const USAGE = `Usage:
                            Also: --out picture.png, --size 1920x1080
   enfilade bake <home>     Calculates how light bounces through the home, and saves it with the home.
                            Takes about half a minute. Also: --rays 4096 for a finer result
+  enfilade import <model.glb> <home> --source https://... --licence CC0-1.0
+                           Saves a smaller copy of a 3D file with the home, at its real size.
+                           Also: --name dining-chair, --height 0.9 (its real height in metres),
+                           --triangles 20000, --texture 1024 (the most it may use)
 
 <home> is a folder with a home.json, or the file itself.
 Add --json for output that a program can read.`;
@@ -25,6 +30,12 @@ const OPTIONS = {
   out: { type: 'string', default: 'shot.png' },
   size: { type: 'string', default: '1920x1080' },
   rays: { type: 'string', default: '1024' },
+  source: { type: 'string' },
+  licence: { type: 'string' },
+  name: { type: 'string' },
+  height: { type: 'string' },
+  triangles: { type: 'string', default: '20000' },
+  texture: { type: 'string', default: '1024' },
 } as const;
 
 interface Options {
@@ -34,6 +45,12 @@ interface Options {
   readonly out: string;
   readonly size: string;
   readonly rays: string;
+  readonly source?: string;
+  readonly licence?: string;
+  readonly name?: string;
+  readonly height?: string;
+  readonly triangles: string;
+  readonly texture: string;
 }
 
 async function checkFile(path: string | undefined, purpose: string): Promise<CheckResult> {
@@ -81,7 +98,27 @@ async function runBake([path]: readonly string[], { json, rays }: Options): Prom
   return 0;
 }
 
-const COMMANDS: Readonly<Record<string, typeof runCheck>> = { check: runCheck, shot: runShot, bake: runBake };
+async function runImport([file, path]: readonly string[], { json, source, licence, name, height, triangles, texture }: Options): Promise<number> {
+  if (!file || !/\.(glb|gltf)$/i.test(file)) throw new Misused('Say which 3D file to import. It must end in .glb or .gltf.');
+  const missing = [source?.trim() ? [] : ['--source with the page it came from'], licence?.trim() ? [] : ['--licence, such as CC0-1.0']].flat();
+  if (missing.length > 0) throw new Misused(`Every model needs a known origin. Add ${missing.join(' and ')}.`);
+  const chosen = name ?? basename(file, extname(file));
+  if (!/^\w[\w-]*$/.test(chosen)) throw new Misused(`"${chosen}" cannot be a name. Give one in letters, numbers and dashes, such as --name dining-chair.`);
+  const [tall, most, pixels] = [height === undefined ? null : Number(height), Number(triangles), Number(texture)];
+  if (tall !== null && !(tall > 0 && tall < 20)) throw new Misused('Give the real height in metres, such as --height 0.9.');
+  if (!Number.isInteger(most) || most < 12) throw new Misused('Give the most triangles it may use, such as --triangles 20000.');
+  if (!Number.isInteger(pixels) || pixels < 16) throw new Misused('Give the most pixels a picture may be wide, such as --texture 1024.');
+  const home = await checkFile(path, 'import it into');
+  if (!existsSync(file)) throw new Misused(`There is no file at ${file}.`);
+  const { importModel } = await import('../src/asset-pipeline/import.ts');
+  const { describeSize } = await import('../src/asset-pipeline/real-size.ts');
+  const { record, out, warnings } = await importModel({ file, home: dirname(home.file), name: chosen, source: source!, licence: licence!, height: tall, budget: { triangles: most, texture: pixels } });
+  const summary = `Saved ${out}: ${describeSize(record.size)} (width, height, depth), ${record.original.triangles} triangles down to ${record.triangles}, ${(record.bytes / 1e6).toFixed(2)} MB.`;
+  console.log(json ? JSON.stringify({ ok: true, out, ...record, warnings }, null, 2) : [summary, ...warnings.map((warning) => `Warning: ${warning}`)].join('\n'));
+  return 0;
+}
+
+const COMMANDS: Readonly<Record<string, typeof runCheck>> = { check: runCheck, shot: runShot, bake: runBake, import: runImport };
 
 async function run(): Promise<number> {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: OPTIONS });
