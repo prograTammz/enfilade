@@ -1,0 +1,20 @@
+{
+  "name": "curly_teddy_natural",
+  "source": "https://polyhaven.com/a/curly_teddy_natural",
+  "licence": "CC0-1.0",
+  "originals": [
+    {
+      "file": "curly_teddy_natural_diff_1k.jpg",
+      "sha256": "3e524df3f6b35bfd87b71ed6a1e2d0c96797e55ec4c1a5b2f7c4332b635a1d79"
+    },
+    {
+      "file": "curly_teddy_natural_nor_gl_1k.jpg",
+      "sha256": "a6cea84bddf31c9d4643a25a09c3ec8fa8884e3c3e2d8ac291623e3f702159b8"
+    },
+    {
+      "file": "curly_teddy_natural_arm_1k.jpg",
+      "sha256": "22dbdda2552ad143d93e34d83b38034fe5d48f7a20df1b2ac35802d61feedbb3"
+    }
+  ],
+  "bytes": 124300
+}

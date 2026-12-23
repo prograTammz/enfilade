@@ -1,0 +1,20 @@
+{
+  "name": "waffle_pique_cotton",
+  "source": "https://polyhaven.com/a/waffle_pique_cotton",
+  "licence": "CC0-1.0",
+  "originals": [
+    {
+      "file": "waffle_pique_cotton_diff_1k.jpg",
+      "sha256": "aefa6db3ee7f619f6ffa84ce7093af958faa15d457cb694e7dc540e0524561a8"
+    },
+    {
+      "file": "waffle_pique_cotton_nor_gl_1k.jpg",
+      "sha256": "d8aa0eef91fa7468d1f9a582301db6c17081a12bee9be42719de352e1a87efae"
+    },
+    {
+      "file": "waffle_pique_cotton_arm_1k.jpg",
+      "sha256": "1bd7d8f4ad0363738a9ffc491047e5414fb9a83a662ca5ec8a8b52ef99c61277"
+    }
+  ],
+  "bytes": 121020
+}
