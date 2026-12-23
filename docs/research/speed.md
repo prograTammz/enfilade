@@ -23,3 +23,15 @@ iPhone 17, Safari 27.2, opened over Tailscale as a finished build.
 | 2 | 804 x 1428 | 60 | 1 of 1200 | 26 ms |
 
 In run 2 our own work took 1.6 ms per picture and 6 ms at most, out of 16.7 ms. Run 1 is kept here, but it says nothing about speed: Safari stops drawing while it is in the background.
+
+## Checkpoint 3, 23 December 2026: the empty apartment with its light
+
+The same laptop and browser. The home now has textures, live sunlight with shadows, baked bounced light and the adapting eye. It still has no furniture or reflections.
+
+| Run | Window | Drawn at | Pictures a second | Late | Longest wait |
+|---|---|---|---|---|---|
+| 1 | 1920 x 1080 | 3840 x 2160 | 120 | 0 of 2400 | 12.2 ms |
+| 2 | 1920 x 1080 | 3840 x 2160 | 120 | 0 of 2400 | 11.5 ms |
+| 3 | 3200 x 1800 | 6400 x 3600 | 119.7 | 4 of 2393 | 42.4 ms |
+
+Our own work took 0.4 to 0.8 ms per picture and 4.5 ms at most, out of 8.3 ms. Baked light costs nothing extra while walking, because it is only one more picture to look up.
