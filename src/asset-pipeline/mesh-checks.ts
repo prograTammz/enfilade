@@ -3,6 +3,10 @@ import type { MadePart } from './made-shape.ts';
 
 type Mesh = Pick<MadePart, 'positions' | 'normals' | 'indices'>;
 
+const PIXEL_FROM_HALF_A_METRE = 0.00065;
+const LOOSEST = 0.0045;
+const FARTHEST_START = 0.003;
+
 const cornerOf = (list: readonly number[], corner: number): Vec3 => [list[corner * 3]!, list[corner * 3 + 1]!, list[corner * 3 + 2]!];
 const nameOf = (point: Vec3): string => point.map((metres) => Math.round(metres * 1e7)).join();
 
@@ -45,4 +49,28 @@ export function findCoarsestCurve(mesh: Mesh): number {
     });
   }
   return coarsest;
+}
+
+export function reachOf(parts: readonly MadePart[], axis: number): readonly [low: number, high: number] {
+  const along = parts.flatMap(({ positions }) => positions.filter((_, index) => index % 3 === axis));
+  return [along.reduce((least, metres) => Math.min(least, metres)), along.reduce((most, metres) => Math.max(most, metres))];
+}
+
+export function findFaults(parts: readonly MadePart[], size: readonly (number | null)[]): readonly string[] {
+  const glass = parts.filter(({ look }) => look === 'glass').map(({ material }) => material);
+  const pane = parts.filter(({ look, material }) => look !== 'hidden' && glass.includes(material));
+  const solids = [...parts.filter((part) => !pane.includes(part)).map((part) => [part]), ...(pane.length > 0 ? [pane] : [])];
+  return [
+    ...size.flatMap((wanted, axis) => {
+      if (wanted === null) return [];
+      const [low, high] = reachOf(parts, axis);
+      const start = axis === 1 ? 0 : -wanted / 2;
+      return Math.abs(high - low - wanted) < LOOSEST && Math.abs(low - start) < FARTHEST_START ? [] : [`along axis ${axis} it reaches from ${low} to ${high}, not over ${wanted}`];
+    }),
+    ...solids.flatMap((solid, index) => [
+      ...(countOpenEdges(solid) > 0 ? [`solid ${index} has ${countOpenEdges(solid)} open edges`] : []),
+      ...(solid.reduce((sum, part) => sum + volumeOf(part), 0) > 0 ? [] : [`solid ${index} is inside out`]),
+    ]),
+    ...parts.flatMap((part, index) => (findCoarsestCurve(part) < PIXEL_FROM_HALF_A_METRE ? [] : [`part ${index} is ${findCoarsestCurve(part)} m away from its true curve`])),
+  ];
 }
