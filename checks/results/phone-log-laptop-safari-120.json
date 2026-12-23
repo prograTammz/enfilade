@@ -1,0 +1,7 @@
+{
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15",
+  "lines": [
+    "679 ms: gpu apple apple, features bgra8unorm-storage clip-distances core-features-and-limits depth-clip-control depth32float-stencil8 float16-renderable float32-blendable float32-filterable float32-renderable indirect-first-instance primitive-index rg11b10ufloat-renderable shader-f16 texture-compression-astc texture-compression-astc-sliced-3d texture-compression-bc texture-compression-bc-sliced-3d texture-compression-etc2 texture-formats-tier1 texture-formats-tier2 timestamp-query",
+    "681 ms: limits {\"maxTextureDimension2D\":16384,\"maxBufferSize\":2147483644,\"maxStorageBufferBindingSize\":2147483644,\"maxStorageBuffersPerShaderStage\":44,\"maxSampledTexturesPerShaderStage\":44}"
+  ]
+}
