@@ -121,3 +121,39 @@ for (const one of CASES) {
     }
   });
 }
+
+test('opening a door lets the sun into the room behind it', async () => {
+  const browser = await openHidden();
+  try {
+    const page = await browser.newPage({ viewport: SIZE });
+    const window = { id: 'window', kind: 'window', wall: ['room', 0], at: 0.3, width: 1.4, height: 2.2, sill: 0.2 };
+    const letSunIn = (home: Record<string, unknown>): void => {
+      home['openings'] = [...(home['openings'] as readonly unknown[]), window];
+      home['sun'] = { compass: 0, height: 12 };
+    };
+    await withHome('door-ahead', letSunIn, async (address) => {
+      await page.goto(address);
+      await expect(page.locator('html')).toHaveAttribute('data-state', 'ready');
+      await page.mouse.move(640, 700);
+      await page.mouse.down();
+      await page.mouse.move(640, 100, { steps: 6 });
+      await page.mouse.up();
+      const floor = spread(100, 1180, 40).flatMap((x) => spread(420, 700, 20).map((y) => [Math.round(x), Math.round(y)] as const));
+      const lookDown = async (): Promise<readonly number[]> => (await readPixels(page, await page.screenshot(), floor)).map(brightness);
+      const settle = async (last: string): Promise<void> => {
+        const now = JSON.stringify(await lookDown());
+        if (now !== last) await settle(now);
+      };
+      await settle('');
+      const closed = await lookDown();
+      const usual = closed.toSorted((a, b) => a - b)[Math.floor(closed.length / 2)]!;
+      const sunnyShare = (lights: readonly number[]): number => lights.filter((light) => light > usual + 60).length / lights.length;
+      expect(sunnyShare(closed)).toBeLessThan(0.02);
+      await page.keyboard.press('e');
+      await expect(page.locator('#door')).toHaveText('Close the door (E)');
+      await expect.poll(async () => sunnyShare(await lookDown())).toBeGreaterThan(0.15);
+    });
+  } finally {
+    await browser.close();
+  }
+});
