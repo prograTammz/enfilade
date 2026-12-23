@@ -6,6 +6,7 @@ import { chooseStart, createWalker } from '../navigation/walker.ts';
 import { buildSolids } from '../physics/solids.ts';
 import { createWorld } from '../physics/world.ts';
 import { createDrawing, type PictureSize, type View } from '../rendering/draw.ts';
+import type { LoadFile } from '../rendering/pictures.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { createLoading, type Tell } from './loading.ts';
 
@@ -30,12 +31,12 @@ export function lookFrom(position: Vec3, target: Vec3): View {
   return { position, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)) };
 }
 
-export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, size: PictureSize, tell: Tell = () => {}): Promise<Engine> {
+export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, size: PictureSize, load: LoadFile, tell: Tell = () => {}): Promise<Engine> {
   const loading = createLoading({ building: 1, physics: 2, drawing: 3, picture: 4 }, tell);
   const building = await loading.run('building', () => buildHome(home));
   const [world, drawing] = await Promise.all([
     loading.run('physics', () => createWorld(buildSolids(home, building.holes), building.swings)),
-    loading.run('drawing', () => createDrawing(canvas, home, building, size)),
+    loading.run('drawing', () => createDrawing(canvas, home, building, size, load)),
   ]);
   const walker = createWalker(world, chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));

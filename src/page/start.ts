@@ -11,6 +11,7 @@ import { listenForDoors, listenToDesktop, listenToTouch } from './listen.ts';
 import { measureSpeed } from './measure.ts';
 import { createOverlay } from './overlay.ts';
 
+const HOME_FILE = 'home.json';
 const EYE_HEIGHT = 1.6;
 const SHARPEST_SCALE = 2;
 const FRAMES_BEFORE_A_PICTURE = 3;
@@ -26,10 +27,14 @@ function readPlace(query: URLSearchParams, name: string): Vec3 | null {
 const measurePage = (): PictureSize => ({ width: canvas.clientWidth, height: canvas.clientHeight, scale: Math.min(devicePixelRatio, SHARPEST_SCALE) });
 const nextFrame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
 
+async function loadFile(path: string): Promise<Blob> {
+  const response = await fetch(`/home/${path}`);
+  if (!response.ok) throw new Error(path === HOME_FILE ? 'The home could not be loaded.' : `A picture of this home could not be loaded: ${path}.`);
+  return response.blob();
+}
+
 async function loadHome(): Promise<Home> {
-  const response = await fetch('/home/home.json');
-  if (!response.ok) throw new Error('The home could not be loaded.');
-  const { home, problems } = checkHome(await response.text());
+  const { home, problems } = checkHome(await (await loadFile(HOME_FILE)).text());
   if (!home || problems.length > 0) throw new Error(problems.map(({ item, problem, fix }) => `${item}: ${problem} ${fix}`).join('\n'));
   return home;
 }
@@ -84,7 +89,7 @@ async function start(): Promise<void> {
   if (!navigator.gpu) throw new Error('This browser cannot show the home, because it has no WebGPU. Try a current version of Chrome, Edge or Safari.');
   const loading = createLoading({ home: 1, engine: 9 }, overlay.tell);
   const home = await loading.run('home', loadHome);
-  const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), tell));
+  const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), loadFile, tell));
   const query = new URLSearchParams(location.search);
   const [from, look] = [readPlace(query, 'from'), readPlace(query, 'look')];
   if (query.has('speed')) await showSpeed(engine);

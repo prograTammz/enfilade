@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
 import type { Building } from '../home-builder/build-home.ts';
 import { buildDoorBoxes } from '../home-builder/doors.ts';
-import type { Vec3 } from '../home-builder/surface.ts';
+import { toFlat, type Vec3 } from '../home-builder/surface.ts';
 import { turnLeaf, type Swing } from '../scene-contract/doors.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { createMaterials, type FindMaterial } from './materials.ts';
+import type { LoadFile } from './pictures.ts';
 
 export interface View {
   readonly position: Vec3;
@@ -34,6 +35,7 @@ function buildMeshes({ surfaces }: Building, findMaterial: FindMaterial): readon
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(group.flatMap(({ corners }) => corners.flat()), 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap(() => frame.normal)), 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap((corner) => toFlat(frame, corner))), 2));
     const mesh = new THREE.Mesh(geometry, findMaterial(finish));
     mesh.name = finish;
     return mesh;
@@ -65,7 +67,7 @@ function chooseViewAngle(shape: number): number {
   return across >= least ? USUAL_VIEW : (2 * Math.atan(Math.tan(least / 2) / shape) * 180) / Math.PI;
 }
 
-export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, building: Building, size: PictureSize): Promise<Drawing> {
+export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, building: Building, size: PictureSize, load: LoadFile): Promise<Drawing> {
   const renderer = new THREE.WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: true });
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -73,7 +75,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
-  const findMaterial = createMaterials(home.materials);
+  const findMaterial = await createMaterials(home.materials, load);
   const doors = building.swings.map((swing) => buildDoor(swing, findMaterial));
   const daylight = new THREE.DirectionalLight(0xfff4e4, 1.4);
   daylight.position.set(-2, 5, -4);
