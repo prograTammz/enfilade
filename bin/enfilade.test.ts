@@ -47,6 +47,22 @@ test('names every picture that is missing', () => {
   ]);
 });
 
+test('names furniture that does not fit, and a model that is missing', () => {
+  const furnished = join(folder, 'furnished');
+  cpSync(PLAIN, furnished, { recursive: true });
+  const text = readFileSync(join(furnished, 'home.json'), 'utf8');
+  const problemsWith = (items: readonly object[]): unknown => {
+    writeFileSync(join(furnished, 'home.json'), JSON.stringify({ ...JSON.parse(text), items }));
+    return JSON.parse(enfilade('check', furnished, '--json').stdout).problems;
+  };
+  const table = { id: 'table', model: 'test-table', room: 'main', at: [3.6, 2.8], turn: 0 };
+  expect(problemsWith([table, { ...table, id: 'second', at: [2.6, 2.8] }])).toMatchObject([{ item: 'second', problem: 'It overlaps "table".' }]);
+  expect(problemsWith([{ ...table, at: [4.6, 2], turn: 90 }])).toMatchObject([{ item: 'table', problem: expect.stringContaining('It blocks the way') }]);
+  expect(problemsWith([table, { ...table, id: 'other', model: 'test-tabel' }])).toMatchObject([{ item: 'other', problem: 'The model models/test-tabel.glb is missing.', fix: expect.stringMatching(/Did you mean "test-table"\?.*enfilade import/) }]);
+  writeFileSync(join(furnished, 'models/test-table.glb'), 'not a model');
+  expect(problemsWith([table])).toMatchObject([{ item: 'table', problem: 'The model models/test-table.glb cannot be read.' }]);
+});
+
 test('says whether the light is baked, and whether the home has changed since', async () => {
   const lit = join(folder, 'lit');
   cpSync(PLAIN, lit, { recursive: true });
@@ -71,7 +87,7 @@ test('refuses a model or texture without its source or licence, and imports noth
   expect(enfilade('import', model, home)).toMatchObject({ status: 2, stderr: expect.stringMatching(/known origin.*--source.*--licence/) });
   expect(enfilade('import', model, home, '--source', 'https://example.com/a')).toMatchObject({ status: 2, stderr: expect.stringMatching(/Add --licence/) });
   expect(enfilade('import', model, home, '--licence', 'CC0-1.0', '--source', ' ')).toMatchObject({ status: 2, stderr: expect.stringMatching(/Add --source/) });
-  expect(existsSync(join(home, 'models'))).toBe(false);
+  expect(existsSync(join(home, 'models/any.glb'))).toBe(false);
   const pictures = join(folder, 'oak');
   mkdirSync(pictures);
   expect(enfilade('import', pictures, home, '--covers', '2')).toMatchObject({ status: 2, stderr: expect.stringMatching(/known origin/) });

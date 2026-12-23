@@ -1,0 +1,17 @@
+{
+  "name": "test-table",
+  "source": "made for this test home",
+  "licence": "CC0",
+  "original": {
+    "file": "test-table.glb",
+    "sha256": "c557e273dd4137e55a9936d3b4c42ed54984c002474884e1e6f24ba93b0b5ce8",
+    "triangles": 60
+  },
+  "size": [
+    1.2,
+    0.75,
+    0.8
+  ],
+  "triangles": 60,
+  "bytes": 2680
+}

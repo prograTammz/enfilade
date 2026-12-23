@@ -5,6 +5,7 @@ import { LIGHT_FILE, readLightKey } from '../rendering/light-file.ts';
 import { findLightKey } from '../rendering/light-key.ts';
 import { TEXTURE_FILES } from '../rendering/texture-files.ts';
 import { checkHome } from '../scene-contract/check-home.ts';
+import { checkFurniture } from './check-furniture.ts';
 
 export interface CheckResult {
   readonly ok: boolean;
@@ -42,7 +43,8 @@ async function findLightState(home: Home, folder: string): Promise<CheckResult['
 export async function check(path: string): Promise<CheckResult> {
   const file = (await stat(path)).isDirectory() ? join(path, 'home.json') : path;
   const { home, problems: written } = checkHome(await readFile(file, 'utf8'));
-  const problems = [...written, ...(home ? await findMissingFiles(home, dirname(file)) : [])];
+  const found = home && (await Promise.all([findMissingFiles(home, dirname(file)), written.length === 0 ? checkFurniture(home, dirname(file)) : []]));
+  const problems = [...written, ...(found ?? []).flat()];
   const light = home && problems.length === 0 ? await findLightState(home, dirname(file)) : null;
   return { ok: problems.length === 0, file, home, problems, light };
 }

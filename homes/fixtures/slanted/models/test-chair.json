@@ -1,0 +1,17 @@
+{
+  "name": "test-chair",
+  "source": "made for this test home",
+  "licence": "CC0",
+  "original": {
+    "file": "test-chair.glb",
+    "sha256": "193e893a5524b1556893bc87f9ccf2c4235759c09b4a18f67aba585f0baa09a4",
+    "triangles": 72
+  },
+  "size": [
+    0.44,
+    0.9,
+    0.44
+  ],
+  "triangles": 72,
+  "bytes": 2832
+}
