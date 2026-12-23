@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>Which is smoother?</title>
+    <style>
+      html, body { height: 100%; margin: 0; overflow: hidden; background: #111; color: #fff; font: 17px/1.45 system-ui, sans-serif; }
+      #stage { position: fixed; inset: 0; touch-action: none; }
+      canvas { display: block; width: 100%; height: 100%; }
+      #panel { position: fixed; inset: auto 0 0; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); background: rgb(0 0 0 / 70%); font-variant-numeric: tabular-nums; pointer-events: none; }
+      #buttons { pointer-events: auto; }
+      p { margin: 0; }
+      button { width: 100%; min-height: 50px; margin-top: 12px; border: 0; border-radius: 12px; background: #fff; color: #111; font: inherit; font-weight: 600; }
+      #scroller { position: fixed; top: 0; left: 0; width: 2px; height: 2px; overflow: scroll; opacity: 0.01; pointer-events: none; }
+      #scroller div { width: 1px; height: 6000px; animation: drift 1s linear infinite alternate; }
+      @keyframes drift { to { transform: translateX(1px); } }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><canvas></canvas></div>
+    <div id="scroller"><div></div></div>
+    <div id="panel"><p id="message">Getting ready…</p><div id="buttons"></div></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

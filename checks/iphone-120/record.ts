@@ -90,7 +90,7 @@ export async function record(canvas: HTMLCanvasElement | OffscreenCanvas, job: J
     const soon = new MessageChannel();
     const next = guarded(() => {
       const nowMs = performance.now();
-      const { draw, waitMs } = pace(nowMs);
+      const { draw, waitMs } = pace.beat(nowMs);
       if (draw && waiting >= MOST_FRAMES_WAITING) skipped += 1;
       else if (draw && !drawOne(nowMs)) return resolve();
       if (waitMs > 2) setTimeout(next, Math.floor(waitMs - 1));

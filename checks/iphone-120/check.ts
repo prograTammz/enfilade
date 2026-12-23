@@ -6,36 +6,40 @@ import { WAYS } from './ways.ts';
 
 const TAILSCALE = '/Applications/Tailscale.app/Contents/MacOS/Tailscale';
 const LONGEST_WAIT_MINUTES = 30;
-const results = (name: string): URL => new URL(`../results/${name}.json`, import.meta.url);
+const TESTS = {
+  ways: { page: 'iphone-120/', reports: [...WAYS.map((way) => way.id), 'finished'], last: 'finished' },
+  bars: { page: 'iphone-120/bars/', reports: ['bars'], last: 'bars' },
+};
 
-async function waitForResults(by: string, stillSharing: () => boolean): Promise<boolean> {
-  for (let second = 0; second < LONGEST_WAIT_MINUTES * 60; second += 1) {
-    await wait(1000);
-    if (!stillSharing()) throw new Error('Tailscale stopped sharing the page');
-    if (!(await readFile(results(`${by}-120-finished`)).catch(() => null))) continue;
-    for (const { id } of WAYS) {
-      const { frameTimesMs, ...summary } = JSON.parse(await readFile(results(`${by}-120-${id}`), 'utf8')) as Record<string, unknown>;
-      console.log(JSON.stringify(summary, null, 2));
-    }
-    return true;
-  }
-  throw new Error(`No result within ${LONGEST_WAIT_MINUTES} minutes`);
-}
+export async function run(site: string, [name = 'bars', where = 'iphone']: readonly string[]): Promise<boolean> {
+  if (!Object.hasOwn(TESTS, name)) throw new Error(`Use one of: ${Object.keys(TESTS).join(', ')}`);
+  const { page, reports, last } = TESTS[name as keyof typeof TESTS];
+  const fileFor = (report: string): URL => new URL(`../results/${where}-120-${report}.json`, import.meta.url);
+  await Promise.all(reports.map((report) => rm(fileFor(report), { force: true })));
 
-export async function run(site: string, [where = 'iphone']: readonly string[]): Promise<boolean> {
-  await Promise.all([...WAYS.map((way) => way.id), 'finished'].map((name) => rm(results(`${where}-120-${name}`), { force: true })));
-  if (where !== 'iphone') {
-    console.log(`Open ${site}/iphone-120/?by=${where}&unattended&seconds=8`);
-    return waitForResults(where, () => true);
+  let address = site;
+  let sharing: ReturnType<typeof spawn> | null = null;
+  if (where === 'iphone') {
+    const { stdout } = await promisify(execFile)(TAILSCALE, ['status', '--json']);
+    const { CertDomains } = JSON.parse(stdout) as { CertDomains: string[] | null };
+    if (!CertDomains?.[0]) throw new Error('HTTPS is off for your Tailscale network');
+    address = `https://${CertDomains[0]}`;
+    sharing = spawn(TAILSCALE, ['serve', new URL(site).port], { stdio: ['ignore', 'ignore', 'inherit'] });
   }
-  const { stdout } = await promisify(execFile)(TAILSCALE, ['status', '--json']);
-  const { CertDomains } = JSON.parse(stdout) as { CertDomains: string[] | null };
-  if (!CertDomains?.[0]) throw new Error('HTTPS is off for your Tailscale network');
-  const sharing = spawn(TAILSCALE, ['serve', new URL(site).port], { stdio: ['ignore', 'ignore', 'inherit'] });
   try {
-    console.log(`Open this on the phone: https://${CertDomains[0]}/iphone-120/?log=iphone-120`);
-    return await waitForResults(where, () => sharing.exitCode === null);
+    console.log(`Open ${address}/${page}?by=${where}&log=${where}-120-${name}`);
+    for (let second = 0; second < LONGEST_WAIT_MINUTES * 60; second += 1) {
+      await wait(1000);
+      if (sharing && sharing.exitCode !== null) throw new Error('Tailscale stopped sharing the page');
+      if (!(await readFile(fileFor(last)).catch(() => null))) continue;
+      for (const report of reports) {
+        const { frameTimesMs, ...summary } = JSON.parse(await readFile(fileFor(report), 'utf8')) as Record<string, unknown>;
+        console.log(JSON.stringify(summary));
+      }
+      return true;
+    }
+    throw new Error(`No result within ${LONGEST_WAIT_MINUTES} minutes`);
   } finally {
-    sharing.kill();
+    sharing?.kill();
   }
 }
