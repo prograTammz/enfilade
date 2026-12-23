@@ -1,0 +1,48 @@
+{
+  "check": "images",
+  "passed": true,
+  "machine": "Apple M1 Pro",
+  "browser": "chrome 159.0.8154.113",
+  "date": "2026-12-23T13:57:57.704Z",
+  "gpu": {
+    "name": "apple metal-3",
+    "software": false
+  },
+  "repeats": [
+    {
+      "view": "main",
+      "differentShare": 0
+    },
+    {
+      "view": "window",
+      "differentShare": 0
+    },
+    {
+      "view": "dark",
+      "differentShare": 0
+    }
+  ],
+  "controlDifferentShare": 0.9936342592592593,
+  "speed": {
+    "hidden": {
+      "between": {
+        "frames": 300,
+        "longestMs": 16.800000000000182,
+        "medianMs": 16.699999999999818,
+        "overLimit": 0
+      },
+      "cpuMs": 1.1000003814697266,
+      "gpuMs": 4.063232
+    },
+    "visible": {
+      "between": {
+        "frames": 300,
+        "longestMs": 10.400000000000091,
+        "medianMs": 8.300000000000182,
+        "overLimit": 0
+      },
+      "cpuMs": 0.8000001907348633,
+      "gpuMs": 3.2768
+    }
+  }
+}

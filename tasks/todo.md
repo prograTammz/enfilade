@@ -8,43 +8,47 @@ Work happens on `checks/slice-0`. "Laptop" is the M1 Pro and "mini" is the Mac m
 
 ### Task 1: Project that opens a page
 An empty TypeScript project with exact versions, so every later result can be repeated.
-- [ ] `npm ci` installs exactly the versions in the spec
-- [ ] `npm run dev` opens a page that names the GPU, or says clearly that WebGPU is missing
-- [ ] `npm run typecheck` and `npm test` run
+- [x] `npm ci` installs exactly the versions in the spec
+- [x] `npm run dev` opens a page that names the GPU, or says clearly that WebGPU is missing
+- [x] `npm run typecheck` and `npm test` run
 
 **Verify:** open the page in Chrome and Safari on the laptop.
 **Needs:** nothing. **Files:** `package.json`, `tsconfig.json`, `vite.config.ts`, `checks/index.html`, `.gitignore`. **Size:** M
 
 ### Task 2: Measuring code
 Frame timing and image comparison, written test first, because every decision rests on them.
-- [ ] Given a list of frame times, reports the longest, the median and how many ran over 33.3 ms
-- [ ] Given two images, reports the share of different pixels and the average brightness difference
-- [ ] Tests cover the edges: no frames, one slow frame, images of different sizes
+- [x] Given a list of frame times, reports the longest, the median and how many ran over 33.3 ms
+- [x] Given two images, reports the share of different pixels and the average brightness difference
+- [x] Tests cover the edges: no frames, one slow frame, images of different sizes
 
 **Verify:** `npm test`, after seeing each test fail first.
 **Needs:** 1. **Files:** `checks/measure/frames.ts`, `checks/measure/images.ts` and their tests. **Size:** M
 
 ### Task 3: Test room
 The shared room at real size, with plain direct light.
-- [ ] One data file holds every size and position in metres
-- [ ] The room, its doorway, the dark second room, window, lamp, sofa and table are all visible
-- [ ] CPU and GPU time per frame show on screen
+- [x] One data file holds every size and position in metres
+- [x] The room, its doorway, the dark second room, window, lamp, sofa and table are all visible
+- [x] CPU and GPU time per frame show on screen
 
 **Verify:** open it on the laptop, look around, and compare the sizes with the spec.
 **Needs:** 2. **Files:** `checks/room/room.ts`, `checks/room/scene.ts`, `checks/room/main.ts`. **Size:** M
 
 ### Task 4: Check 1, automated screenshots
-- [ ] Two hidden-browser runs on the same machine are compared, on the laptop and on the mini
-- [ ] The result records the GPU each browser reported, and whether it was a software fallback
-- [ ] Frame times are compared between hidden and visible windows on the laptop
+- [x] Two hidden-browser runs on the same machine are compared, on the laptop and on the mini
+- [x] The result records the GPU each browser reported, and whether it was a software fallback
+- [x] Frame times are compared between hidden and visible windows on the laptop
 
 **Verify:** `npm run check -- images` on both Macs writes a result file each.
 **Needs:** 3. **Files:** `checks/run.ts`, `checks/images/check.ts`. **Size:** S
 
 ### Checkpoint 1
-- [ ] Tests and type checking pass on the mini
-- [ ] You have looked at the room
-- [ ] Check 1 is reported with its numbers
+- [x] Tests and type checking pass on the mini (22 tests)
+- [ ] You have looked at the room, in Chrome and in Safari itself (only Safari's engine was tested by script)
+- [x] Check 1 is reported with its numbers: **passed**
+  - 0 of 2,073,600 pixels differed between runs, in all three views, on both Macs
+  - Both Macs, and both Chromium 161 and Chrome 159, produced identical pictures
+  - Hidden windows are capped at 60 fps and visible ones ran at 120 fps. GPU times were 3.9 to 4.1 ms hidden and 3.3 to 3.4 ms visible, so speed is still judged in a visible window
+- [ ] Decide the settle rule for check 2 before Phase 2. Moving the sofa 1 m changes the whole picture by only 3.7%, so a 2% tolerance over the whole picture is too loose. Proposed: apply the same 2% only to the pixels that the move changes
 
 ## Phase 2: Light
 

@@ -1,3 +1,4 @@
 [
-  { "work": "Tasks 1 to 3", "date": "2026-12-23", "fiveHourPercent": { "before": 12, "after": 14 }, "weeklyPercent": { "before": 12, "after": 12 } }
+  { "work": "Tasks 1 to 3", "date": "2026-12-23", "fiveHourPercent": { "before": 12, "after": 14 }, "weeklyPercent": { "before": 12, "after": 12 } },
+  { "work": "Task 4 and checkpoint 1", "date": "2026-12-23", "fiveHourPercent": { "before": 14, "after": 15 }, "weeklyPercent": { "before": 12, "after": 12 } }
 ]
