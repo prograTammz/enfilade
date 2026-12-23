@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Enfilade risk checks</title>
+  </head>
+  <body>
+    <h1>Enfilade risk checks</h1>
+    <p id="gpu">Looking for a GPU…</p>
+    <script type="module">
+      import { findGpu } from './gpu.ts';
+      const gpu = await findGpu();
+      document.querySelector('#gpu').textContent = gpu
+        ? `GPU: ${gpu.name}${gpu.software ? ' (software, not usable for speed checks)' : ''}`
+        : 'This browser has no WebGPU, so none of the checks can run here.';
+    </script>
+  </body>
+</html>
