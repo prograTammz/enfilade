@@ -1,7 +1,7 @@
 import { findHoles } from '../home-builder/openings.ts';
 import { buildLeaf, type MovingDoor } from '../physics/doors.ts';
-import { buildSolids, distanceToSolid, type Obstacle, type Solid } from '../physics/solids.ts';
-import { BODY, createWorld, STEP_SECONDS, type World } from '../physics/world.ts';
+import { buildSolids, distanceToSolid, type Obstacle } from '../physics/solids.ts';
+import { BODY, createWorld, reachesBody, STEP_SECONDS, type World } from '../physics/world.ts';
 import { findSwing } from '../scene-contract/doors.ts';
 import type { Home, Point, Room } from '../scene-contract/home.ts';
 import { distanceToSide, isInside, minus, sidesOf } from '../scene-contract/plan.ts';
@@ -45,8 +45,6 @@ const LONGEST_WAIT_STEPS = 120;
 const add = (place: Point, way: Point, distance: number): Point => [place[0] + way[0] * distance, place[1] + way[1] * distance];
 const size = ([x, z]: Point): number => Math.sqrt(x * x + z * z);
 const unit = (way: Point): Point => [way[0] / size(way), way[1] / size(way)];
-
-const reachesBody = ({ id, centre, half }: Solid): boolean => id !== 'ground' && centre[1] - half[1] < BODY.height;
 
 function hasSpace(place: Point, { outline }: Room, furniture: readonly Obstacle[]): boolean {
   return isInside(place, outline) && sidesOf(outline).every((side) => distanceToSide(place, side) >= CLEARANCE) && furniture.every((one) => distanceToSolid(place, one) >= CLEARANCE);

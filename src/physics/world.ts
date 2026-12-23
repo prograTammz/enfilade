@@ -8,6 +8,8 @@ import { distanceToSolid, type Block, type Obstacle, type Solid } from './solids
 export const STEP_SECONDS = 1 / 60;
 export const BODY = { radius: 0.25, height: 1.75, eyes: 1.6 } as const;
 
+export const reachesBody = (solid: Obstacle): boolean => solid.id !== 'ground' && ('outline' in solid ? solid.low : solid.centre[1] - solid.half[1]) < BODY.height;
+
 const GAP = 0.01;
 const GRAVITY = 9.81;
 const STEP_BACK_SPEED = 1.8;
