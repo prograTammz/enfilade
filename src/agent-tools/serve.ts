@@ -6,6 +6,8 @@ import { createServer, type Plugin } from 'vite';
 const ENGINE = resolve(import.meta.dirname, '../..');
 const TYPES: Readonly<Record<string, string>> = { '.json': 'application/json', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream' };
 
+export const LIBRARIES = { include: ['three/webgpu', 'three/tsl', 'three-mesh-bvh', '@dimforge/rapier3d-deterministic-compat'] };
+
 export function homeFiles(home: string): Plugin {
   const folder = resolve(basename(home).endsWith('.json') ? dirname(home) : home);
   const main = basename(home).endsWith('.json') ? basename(home) : 'home.json';
@@ -32,7 +34,7 @@ export interface Served {
 }
 
 export async function serveHome(home: string): Promise<Served> {
-  const server = await createServer({ root: ENGINE, configFile: false, logLevel: 'error', plugins: [homeFiles(home)], server: { host: '127.0.0.1', port: 0, hmr: false, ws: false } });
+  const server = await createServer({ root: ENGINE, configFile: false, logLevel: 'error', plugins: [homeFiles(home)], optimizeDeps: LIBRARIES, server: { host: '127.0.0.1', port: 0, hmr: false, ws: false } });
   await server.listen();
   const { port } = server.httpServer!.address() as AddressInfo;
   return { address: `http://127.0.0.1:${port}`, close: () => server.close() };
