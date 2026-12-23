@@ -24,6 +24,7 @@ describe('real sizes', () => {
   });
 
   test.each<[string, string, Size, string]>([
+    ['decimetres', 'bookshelf', [11, 21.4, 5], '2.14'],
     ['centimetres', 'chair', [43, 96, 54], '0.96'],
     ['millimetres', 'chair', [430, 960, 540], '0.96'],
     ['inches', 'vase', [6, 12, 6], '0.305'],

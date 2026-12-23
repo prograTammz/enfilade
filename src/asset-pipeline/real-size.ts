@@ -2,6 +2,7 @@ export type Size = readonly [width: number, height: number, depth: number];
 
 const [SMALLEST, LARGEST] = [0.02, 3.5];
 const UNITS = [
+  { name: 'decimetres', scale: 0.1 },
   { name: 'centimetres', scale: 0.01 },
   { name: 'millimetres', scale: 0.001 },
   { name: 'inches', scale: 0.0254 },
