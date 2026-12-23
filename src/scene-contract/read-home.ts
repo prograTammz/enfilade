@@ -16,6 +16,8 @@ const isPoint = (value: unknown): boolean => Array.isArray(value) && value.lengt
 const metres = (least: number, most: number): Reader<number> => reader(`a number of metres between ${least} and ${most}`, (value) => isNumber(value, least, most));
 const exactly = <T extends string | number>(value: T): Reader<T> => reader(JSON.stringify(value), (given) => given === value);
 
+const oneOf = <T extends string>(meaning: string, ...values: readonly T[]): Reader<T> => reader(`${values.map((value) => `"${value}"`).join(' or ')}, ${meaning}`, (given) => values.includes(given as T));
+
 const id = reader<string>('a short name in small letters, numbers and dashes, such as "west-window"', (value) => typeof value === 'string' && /^[a-z][a-z0-9-]*$/.test(value));
 const name = reader<string>('a name in letters, numbers, dashes and underscores', (value) => typeof value === 'string' && /^\w[\w-]*$/.test(value));
 const point = reader<Point>('a place in metres, such as [3.1, 2.4]', isPoint);
@@ -33,7 +35,14 @@ const CUT = {
   at: metres(0, 500),
 };
 const WINDOW: Fields<Window> = { ...CUT, kind: exactly('window'), width: metres(0.1, 20), height: metres(0.1, 20), sill: metres(0, 20) };
-const DOOR: Fields<Door> = { ...CUT, kind: exactly('door'), width: metres(0.6, 6), height: metres(1.8, 20) };
+const DOOR: Fields<Door> = {
+  ...CUT,
+  kind: exactly('door'),
+  width: metres(0.6, 1.6),
+  height: metres(1.8, 20),
+  hinge: oneOf('the end of the opening that holds the hinges, along the side', 'start', 'end'),
+  swing: oneOf('into the room named in "wall" or out of it', 'in', 'out'),
+};
 const PASSAGE: Fields<Passage> = { ...CUT, kind: exactly('passage'), width: metres(0.6, 20), height: metres(1.8, 20) };
 const OPENINGS = { window: WINDOW, door: DOOR, passage: PASSAGE };
 

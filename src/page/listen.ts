@@ -54,3 +54,32 @@ export function listenToTouch(canvas: HTMLCanvasElement, controls: TouchControls
   };
   for (const type of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu']) document.addEventListener(type, stop, { passive: false });
 }
+
+const USE_KEYS = ['KeyE', 'Enter', 'Space'];
+const LONGEST_TAP_MS = 350;
+const TAP_REACH = 10;
+
+export function listenForDoors(canvas: HTMLCanvasElement, button: HTMLElement, useAhead: () => void, useAt: (across: number, up: number) => void): void {
+  addEventListener('keydown', (event) => {
+    const isForPage = event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.target instanceof HTMLButtonElement;
+    if (isForPage || !USE_KEYS.includes(event.code)) return;
+    event.preventDefault();
+    useAhead();
+  });
+  button.addEventListener('click', () => {
+    useAhead();
+    button.blur();
+  });
+
+  const pressed = new Map<number, { readonly x: number; readonly y: number; readonly time: number }>();
+  canvas.addEventListener('pointerdown', ({ pointerId, clientX: x, clientY: y, timeStamp: time, button: which }) => {
+    if (which === 0) pressed.set(pointerId, { x, y, time });
+  });
+  canvas.addEventListener('pointercancel', ({ pointerId }) => pressed.delete(pointerId));
+  canvas.addEventListener('pointerup', ({ pointerId, clientX, clientY, timeStamp }) => {
+    const start = pressed.get(pointerId);
+    pressed.delete(pointerId);
+    if (!start || timeStamp - start.time > LONGEST_TAP_MS || Math.hypot(clientX - start.x, clientY - start.y) > TAP_REACH) return;
+    useAt((clientX / canvas.clientWidth) * 2 - 1, 1 - (clientY / canvas.clientHeight) * 2);
+  });
+}

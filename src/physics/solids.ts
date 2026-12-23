@@ -40,7 +40,7 @@ function buildWalls(room: Room, home: Home, holes: readonly Hole[]): readonly So
 }
 
 function buildBarrier({ opening, near, far, low, high, beyond }: Hole): readonly Solid[] {
-  if (beyond && opening.kind !== 'window') return [];
+  if (opening.kind === 'door' || (beyond && opening.kind === 'passage')) return [];
   const way = minus(near[1], near[0]);
   const [x, z] = [0, 1].map((axis) => (near[0][axis]! + near[1][axis]! + far[0][axis]! + far[1][axis]!) / 4) as [number, number];
   return [{ id: opening.id, centre: [x, (low + high) / 2, z], half: [opening.width / 2, (high - low) / 2, GLASS / 2], along: [way[0] / opening.width, way[1] / opening.width] }];

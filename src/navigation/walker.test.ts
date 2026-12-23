@@ -19,9 +19,9 @@ async function standIn(name: string, place?: Point) {
   const home = readFixture(name);
   const holes = findHoles(home);
   const solids = buildSolids(home, holes);
-  const { body } = await createWorld(solids);
+  const world = await createWorld(solids);
   const start = chooseStart(home, holes);
-  return { home, solids: solids.filter(({ id }) => id !== 'ground'), walker: createWalker(body, place ? { ...start, place } : start) };
+  return { home, solids: solids.filter(({ id }) => id !== 'ground'), walker: createWalker(world, place ? { ...start, place } : start) };
 }
 
 describe.each(['plain', 'slanted'])('the %s home', (name) => {

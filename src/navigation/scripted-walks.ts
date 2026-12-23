@@ -1,6 +1,8 @@
 import { findHoles, type Hole } from '../home-builder/openings.ts';
+import { buildLeaf, type MovingDoor } from '../physics/doors.ts';
 import { buildSolids, distanceToSolid, type Solid } from '../physics/solids.ts';
-import { BODY, createWorld, STEP_SECONDS, type Body } from '../physics/world.ts';
+import { BODY, createWorld, STEP_SECONDS, type World } from '../physics/world.ts';
+import { findSwing } from '../scene-contract/doors.ts';
 import type { Home, Point, Room } from '../scene-contract/home.ts';
 import { distanceToSide, isInside, minus, sidesOf } from '../scene-contract/plan.ts';
 
@@ -14,7 +16,7 @@ export interface WalkReport {
 interface Attempt {
   readonly name: string;
   readonly start: Point;
-  readonly direction: Point;
+  readonly route: readonly Point[];
   readonly stride: number;
   readonly through: (place: Point) => number;
 }
@@ -27,6 +29,9 @@ const CLEARANCE = BODY.radius + 0.02;
 const THROUGH = 0.4;
 const SNAG_SHARE = 0.1;
 const SNAG_STEPS = 6;
+const ARRIVED = 0.08;
+const AROUND_LEAF = 0.4;
+const LONGEST_WAIT_STEPS = 120;
 
 const add = (place: Point, way: Point, distance: number): Point => [place[0] + way[0] * distance, place[1] + way[1] * distance];
 const size = ([x, z]: Point): number => Math.sqrt(x * x + z * z);
@@ -36,7 +41,17 @@ function hasSpace(place: Point, { outline }: Room): boolean {
   return isInside(place, outline) && sidesOf(outline).every((side) => distanceToSide(place, side) >= CLEARANCE);
 }
 
-function planAttempts({ opening, room, near, far, beyond }: Hole): readonly Attempt[] {
+function findRoute(start: Point, target: Point, past: Point, door: MovingDoor | undefined): readonly Point[] {
+  if (!door) return [target, past];
+  const leaf = buildLeaf(door.swing, 1);
+  const way = minus(target, start);
+  const isBehindLeaf = Array.from({ length: 200 }, (_, step) => add(start, way, step / 200)).some((point) => distanceToSolid(point, leaf) < ARRIVED / 4);
+  const { hinge, into, closed, width } = door.swing;
+  const free = add(hinge, into, width + AROUND_LEAF);
+  return isBehindLeaf ? [free, add(free, closed, AROUND_LEAF), target, past] : [target, past];
+}
+
+function planAttempts({ opening, room, near, far, beyond }: Hole, door: MovingDoor | undefined): readonly Attempt[] {
   if (!beyond) return [];
   const middleOf = (ends: readonly [Point, Point]): Point => [(ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2];
   const wide = unit(minus(near[1], near[0]));
@@ -59,7 +74,7 @@ function planAttempts({ opening, room, near, far, beyond }: Hole): readonly Atte
           return {
             name: `${opening.id} from ${from.id}, slant ${slant}, ${speed} m/s, ${aside < 0 ? 'left' : 'right'}`,
             start,
-            direction: slanted ? direction : forward,
+            route: findRoute(start, target, add(target, forward, FARTHEST_START), door),
             stride: speed * STEP_SECONDS,
             through: (place) => minus(place, middle)[0] * forward[0] + minus(place, middle)[1] * forward[1],
           };
@@ -69,17 +84,22 @@ function planAttempts({ opening, room, near, far, beyond }: Hole): readonly Atte
   );
 }
 
-function attempt(body: Body, solids: readonly Solid[], { start, direction, stride, through }: Attempt): { readonly snagged: boolean; readonly deepest: number } {
+function attempt({ body, doors }: World, door: MovingDoor | undefined, solids: readonly Solid[], { start, route, stride, through }: Attempt): { readonly snagged: boolean; readonly deepest: number } {
   body.placeAt(...start);
+  door?.use();
   let slowSteps = 0;
   let deepest = 0;
-  for (let step = 0; step < Math.ceil((4 * FARTHEST_START) / stride); step += 1) {
-    const before = body.feet;
-    body.step(direction[0] * stride, direction[1] * stride);
+  let stop = 0;
+  for (let step = 0; step < Math.ceil((6 * FARTHEST_START) / stride) + LONGEST_WAIT_STEPS; step += 1) {
+    const [beforeX, , beforeZ] = body.feet;
+    if (stop < route.length - 1 && size(minus(route[stop]!, [beforeX, beforeZ])) < ARRIVED + stride) stop += 1;
+    const way = unit(minus(route[stop]!, [beforeX, beforeZ]));
+    body.step(way[0] * stride, way[1] * stride);
     const [x, , z] = body.feet;
     for (const solid of solids) deepest = Math.max(deepest, BODY.radius - distanceToSolid([x, z], solid));
+    for (const { swing, turn } of doors) deepest = Math.max(deepest, BODY.radius - distanceToSolid([x, z], buildLeaf(swing, turn)));
     if (through([x, z]) > THROUGH) return { snagged: false, deepest };
-    slowSteps = size([x - before[0], z - before[2]]) < stride * SNAG_SHARE ? slowSteps + 1 : 0;
+    slowSteps = !door?.isMoving && size([x - beforeX, z - beforeZ]) < stride * SNAG_SHARE ? slowSteps + 1 : 0;
     if (slowSteps >= SNAG_STEPS) break;
   }
   return { snagged: true, deepest };
@@ -100,16 +120,19 @@ function createFingerprint(): { add(value: number): void; read(): string } {
 export async function walkThroughOpenings(home: Home): Promise<Readonly<Record<string, WalkReport>>> {
   const holes = findHoles(home);
   const solids = buildSolids(home, holes);
-  const { body } = await createWorld(solids);
+  const swings = home.openings.filter((opening) => opening.kind === 'door').map((door) => findSwing(door, home.rooms));
+  const world = await createWorld(solids, swings);
   const inTheWay = solids.filter(({ id, centre, half }) => id !== 'ground' && centre[1] - half[1] < BODY.height);
   const reports = holes
     .filter(({ opening, beyond }) => opening.kind !== 'window' && beyond)
     .map((hole) => {
-      const attempts = planAttempts(hole);
+      const door = world.doors.find(({ swing }) => swing.id === hole.opening.id);
+      const attempts = planAttempts(hole, door);
       const fingerprint = createFingerprint();
       const results = attempts.map((one) => {
-        const result = attempt(body, inTheWay, one);
-        body.feet.forEach(fingerprint.add);
+        const result = attempt(world, door, inTheWay, one);
+        world.body.feet.forEach(fingerprint.add);
+        world.doors.forEach(({ turn }) => fingerprint.add(turn));
         return { ...result, name: one.name };
       });
       const report = { walks: attempts.length, snags: results.filter(({ snagged }) => snagged).map(({ name }) => name), deepestContact: Math.max(...results.map(({ deepest }) => deepest)), fingerprint: fingerprint.read() };

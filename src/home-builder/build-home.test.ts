@@ -23,9 +23,9 @@ const corner = parse(
       { id: 'bath', outline: [[2.62, 4.62], [2.62, 2.62], [5, 2.62], [5, 4.62]], height: 2.3, floor: 'tiles' },
     ],
     openings: [
-      { id: 'bath-door', kind: 'door', wall: ['bath', 1], at: 0, width: 0.8, height: 2.1 },
+      { id: 'bath-door', kind: 'door', wall: ['bath', 1], at: 0, width: 0.8, height: 2.1, hinge: 'end', swing: 'in' },
       { id: 'tall-window', kind: 'window', wall: ['bend', 0], at: 1, width: 3, height: 2.6, sill: 0 },
-      { id: 'front', kind: 'door', wall: ['bend', 4], at: 1, width: 0.9, height: 2.1 },
+      { id: 'front', kind: 'door', wall: ['bend', 4], at: 1, width: 0.9, height: 2.1, hinge: 'start', swing: 'in' },
     ],
     items: [],
   }),

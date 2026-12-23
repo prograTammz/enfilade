@@ -1,8 +1,9 @@
+import type { DoorAhead } from '../runtime/engine.ts';
 import { STICK_REACH, type Stick } from '../controls/touch.ts';
 
 const GUIDES = {
-  touch: 'Left thumb: walk\nRight thumb: look around',
-  desktop: 'W A S D or the up and down arrows: walk\nDrag, or the left and right arrows: look around\nShift: go faster\nTrackpad: swipe with two fingers',
+  touch: 'Left thumb: walk\nRight thumb: look around\nTap a door to open or close it',
+  desktop: 'W A S D or the up and down arrows: walk\nDrag, or the left and right arrows: look around\nShift: go faster\nTrackpad: swipe with two fingers\nE, or a click on a door: open or close it',
 };
 
 export interface Overlay {
@@ -10,6 +11,7 @@ export interface Overlay {
   fail(reason: string): void;
   lift(): void;
   offerHelp(): void;
+  offerDoor(ahead: DoorAhead | null): void;
   hideGuide(): void;
   drawStick(stick: Stick | null): void;
 }
@@ -18,6 +20,8 @@ const find = <Found extends HTMLElement>(id: string): Found => document.getEleme
 
 export function createOverlay(): Overlay {
   const [cover, message, guide, help, stick] = ['cover', 'message', 'guide', 'help', 'stick'].map((id) => find(id)) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  const door = find('door');
+  const isTouch = matchMedia('(pointer: coarse)').matches;
   const progress = find<HTMLProgressElement>('progress');
   const thumb = stick.querySelector('i')!;
   let drawn: Stick | null = null;
@@ -42,13 +46,19 @@ export function createOverlay(): Overlay {
       cover.classList.add('lifted');
     },
     offerHelp() {
-      guide.textContent = matchMedia('(pointer: coarse)').matches ? GUIDES.touch : GUIDES.desktop;
+      guide.textContent = isTouch ? GUIDES.touch : GUIDES.desktop;
       help.hidden = false;
       showGuide(true);
       help.addEventListener('click', () => {
         showGuide(guide.hidden !== false);
         help.blur();
       });
+    },
+    offerDoor(ahead) {
+      const words = ahead ? `${ahead.isOpen ? 'Close' : 'Open'} the door${isTouch ? '' : ' (E)'}` : '';
+      if (door.textContent === words) return;
+      door.textContent = words;
+      door.hidden = !ahead;
     },
     hideGuide: () => showGuide(false),
     drawStick(next) {

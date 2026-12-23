@@ -6,7 +6,7 @@
   ],
   "openings": [
     { "id": "window", "kind": "window", "wall": ["main", 0], "at": 1.5, "width": 2, "height": 1.4, "sill": 0.9 },
-    { "id": "front-door", "kind": "door", "wall": ["main", 3], "at": 1, "width": 0.9, "height": 2.1 },
+    { "id": "front-door", "kind": "door", "wall": ["main", 3], "at": 1, "width": 0.9, "height": 2.1, "hinge": "start", "swing": "in" },
     { "id": "between", "kind": "passage", "wall": ["main", 1], "at": 1.6, "width": 0.8, "height": 2.1 }
   ],
   "items": [

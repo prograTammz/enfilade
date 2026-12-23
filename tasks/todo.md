@@ -79,9 +79,9 @@ Walk with one thumb, look with the other, and see progress while the home gets r
 
 ### Task 8: Doors that open
 Doors swing on hinges and are solid. Open with a click, a tap or a key.
-- [ ] A door never pushes a person into a wall or closes through them
-- [ ] 100 scripted walks open each door and pass through with no snags
-- [ ] `enfilade check` reports a door that would hit a wall or another door
+- [x] A door never pushes a person into a wall or closes through them
+- [x] 100 scripted walks open each door and pass through with no snags
+- [x] `enfilade check` reports a door that would hit a wall or another door
 
 **Verify:** scripted walks on the mini, including standing in the door's path.
 **Needs:** 6, 7. **Files:** `src/home-builder/doors.ts`, `src/physics/doors.ts`, `src/scene-contract/door-clashes.ts`, their tests. **Size:** M
@@ -141,6 +141,7 @@ Items stand on floors, tables and shelves, are solid, and can be reached around.
 - [ ] `check` finds overlaps over 1 cm, floating over 5 mm and rooms nobody can reach
 - [ ] Chairs pushed under a table are not reported as overlapping
 - [ ] 100 scripted walks through a 70 cm gap give no snags
+- [ ] `enfilade check` reports an item in the path of a door
 
 **Verify:** ten fixture layouts with known mistakes, and five correct ones that must pass.
 **Needs:** 6, 12. **Files:** `src/home-builder/items.ts`, `src/asset-pipeline/collision.ts`, `src/scene-contract/fit.ts`, their tests. **Size:** M

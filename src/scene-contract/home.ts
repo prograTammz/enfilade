@@ -22,6 +22,8 @@ export interface Window extends Cut {
 
 export interface Door extends Cut {
   readonly kind: 'door';
+  readonly hinge: 'start' | 'end';
+  readonly swing: 'in' | 'out';
 }
 
 export interface Passage extends Cut {

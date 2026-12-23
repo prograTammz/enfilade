@@ -14,7 +14,7 @@ function broken(change: (home: Loose) => void, name = 'plain'): string {
 
 function addNorth(home: Loose, x: number): void {
   home.rooms.push({ id: 'north', outline: [[x, -3], [8, -3], [8, -0.12], [x, -0.12]], height: 2.7, floor: 'oak' });
-  home.openings.push({ id: 'north-door', kind: 'door', wall: ['north', 0], at: 1, width: 0.9, height: 2.1 });
+  home.openings.push({ id: 'north-door', kind: 'door', wall: ['north', 0], at: 1, width: 0.9, height: 2.1, hinge: 'start', swing: 'in' });
 }
 
 test.each(['plain', 'slanted'])('the %s fixture has no problems', (name) => {
@@ -52,6 +52,8 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['centimetres instead of metres', 'main', /"height" is 270/, /between 1\.8 and 20/, (h) => (h.rooms[0].height = 270)],
   ['a sill on a door', 'front-door', /"sill" is not known/, /Remove/, (h) => (h.openings[1].sill = 0)],
   ['a kind that does not exist', 'window', /"kind" is "hatch"/, /"window", "door" or "passage"/, (h) => (h.openings[0].kind = 'hatch')],
+  ['a door without hinges', 'front-door', /"hinge" is missing/, /"start" or "end"/, (h) => delete h.openings[1].hinge],
+  ['a swing that does not exist', 'front-door', /"swing" is "left"/, /"in" or "out"/, (h) => (h.openings[1].swing = 'left')],
   ['a newer format', 'home', /"format" is 2/, /1/, (h) => (h.format = 2)],
 ])('finds %s', (_mistake, item, problem, fix, change) => {
   const { home, problems } = checkHome(broken(change));

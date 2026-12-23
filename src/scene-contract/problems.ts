@@ -1,4 +1,5 @@
 import { OUTER_WALL, THICKEST_WALL, THINNEST_WALL, type Home, type Item, type Opening, type Problem, type Room } from './home.ts';
+import { findDoorClashes } from './door-clashes.ts';
 import { findSimilar, quoteAll } from './names.ts';
 import { along, crossesItself, distanceBetween, distanceToSide, findFacing, isInside, overlaps, sidesOf, signedArea, type Facing } from './plan.ts';
 
@@ -174,6 +175,8 @@ export function findProblems(home: Home, brokenIds: ReadonlySet<string> = new Se
     if (room && found.length === 0) placed.push({ opening, room, facing: findFacing(room, side, usable) });
   }
   if (roomProblems.length === 0) openingProblems.push(...placed.flatMap(checkOtherSide), ...placed.flatMap((one) => checkOutside(one, usable)), ...checkClashes(placed));
+
+  if (roomProblems.length + openingProblems.length === 0) openingProblems.push(...findDoorClashes(placed.map(({ opening }) => opening).filter((opening) => opening.kind === 'door'), usable));
 
   const planIsSound = roomProblems.length + openingProblems.length + brokenIds.size === 0 && rooms.length > 0;
   return [

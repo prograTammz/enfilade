@@ -7,7 +7,7 @@ import { lookFrom, startEngine, type Engine } from '../runtime/engine.ts';
 import { createLoading } from '../runtime/loading.ts';
 import { checkHome } from '../scene-contract/check-home.ts';
 import type { Home } from '../scene-contract/home.ts';
-import { listenToDesktop, listenToTouch } from './listen.ts';
+import { listenForDoors, listenToDesktop, listenToTouch } from './listen.ts';
 import { createOverlay } from './overlay.ts';
 
 const EYE_HEIGHT = 1.6;
@@ -49,6 +49,7 @@ function walkAround(engine: Engine): void {
   const [desktop, touch] = [createDesktopControls(), createTouchControls()];
   listenToDesktop(canvas, desktop);
   listenToTouch(canvas, touch);
+  listenForDoors(canvas, document.querySelector<HTMLElement>('#door')!, engine.useDoorAhead, engine.useDoorAt);
   addEventListener('resize', () => engine.resize(measurePage()));
   overlay.offerHelp();
   overlay.lift();
@@ -60,6 +61,7 @@ function walkAround(engine: Engine): void {
     const intent = joinIntents(desktop.read(seconds), touch.read(seconds));
     engine.walk(intent, seconds);
     overlay.drawStick(touch.stick);
+    overlay.offerDoor(engine.doorAhead);
     if (!hasMoved && (intent.forward || intent.right)) {
       hasMoved = true;
       overlay.hideGuide();

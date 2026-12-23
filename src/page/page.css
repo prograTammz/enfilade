@@ -100,6 +100,13 @@ button:focus-visible {
   right: var(--right);
 }
 
+#door {
+  bottom: calc(var(--bottom) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
 #guide {
   position: absolute;
   top: calc(var(--top) + 60px);

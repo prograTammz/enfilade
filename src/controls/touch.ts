@@ -23,7 +23,7 @@ export interface TouchControls extends Controls {
 }
 
 export function createTouchControls(): TouchControls {
-  let walking: { readonly finger: number; readonly stick: Stick } | null = null;
+  let walking: { readonly finger: number; readonly stick: Stick; readonly hasMoved: boolean } | null = null;
   let looking: { finger: number; place: Point } | null = null;
   let waiting: Point = [0, 0];
   let speed: Point = [0, 0];
@@ -35,11 +35,11 @@ export function createTouchControls(): TouchControls {
 
   return {
     get stick() {
-      return walking?.stick ?? null;
+      return walking?.hasMoved ? walking.stick : null;
     },
     touch(finger, place, pageWidth) {
       if (!walking && place[0] < pageWidth * WALKING_SIDE) {
-        walking = { finger, stick: { centre: place, thumb: place } };
+        walking = { finger, stick: { centre: place, thumb: place }, hasMoved: false };
       } else if (!looking) {
         looking = { finger, place };
         speed = [0, 0];
@@ -50,7 +50,7 @@ export function createTouchControls(): TouchControls {
         const { centre } = walking.stick;
         const [x, y] = [place[0] - centre[0], place[1] - centre[1]];
         const extra = Math.max(1 - STICK_REACH / Math.max(Math.hypot(x, y), 1), 0);
-        walking = { finger, stick: { centre: [centre[0] + x * extra, centre[1] + y * extra], thumb: place } };
+        walking = { finger, stick: { centre: [centre[0] + x * extra, centre[1] + y * extra], thumb: place }, hasMoved: walking.hasMoved || Math.hypot(x, y) > RESTING_REACH };
       } else if (looking?.finger === finger) {
         waiting = [waiting[0] + place[0] - looking.place[0], waiting[1] + place[1] - looking.place[1]];
         looking = { finger, place };

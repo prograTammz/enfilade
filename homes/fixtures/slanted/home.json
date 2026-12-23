@@ -5,9 +5,9 @@
     { "id": "nook", "outline": [[5.1114, -0.0446], [8, -0.0446], [8, 2.9554], [6.3114, 2.9554]], "height": 2.5, "floor": "oak" }
   ],
   "openings": [
-    { "id": "slanted-door", "kind": "door", "wall": ["studio", 1], "at": 1, "width": 0.9, "height": 2.1 },
+    { "id": "slanted-door", "kind": "door", "wall": ["studio", 1], "at": 1, "width": 0.9, "height": 2.1, "hinge": "start", "swing": "in" },
     { "id": "slanted-window", "kind": "window", "wall": ["studio", 2], "at": 0.6, "width": 1.4, "height": 1.5, "sill": 0.8 },
-    { "id": "entrance", "kind": "door", "wall": ["studio", 4], "at": 1.5, "width": 1, "height": 2.2 }
+    { "id": "entrance", "kind": "door", "wall": ["studio", 4], "at": 1.5, "width": 1, "height": 2.2, "hinge": "end", "swing": "in" }
   ],
   "items": [
     { "id": "chair", "model": "test-chair", "room": "nook", "at": [7.2, 1.4], "turn": 30 }

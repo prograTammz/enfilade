@@ -1,7 +1,7 @@
 import type { Intent } from '../controls/intent.ts';
 import type { Hole } from '../home-builder/openings.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
-import { BODY, STEP_SECONDS, type Body } from '../physics/world.ts';
+import { BODY, STEP_SECONDS, type World } from '../physics/world.ts';
 import type { View } from '../rendering/draw.ts';
 import type { Home, Point } from '../scene-contract/home.ts';
 import { minus } from '../scene-contract/plan.ts';
@@ -21,6 +21,7 @@ export interface Start {
 
 export interface Walker {
   readonly view: View;
+  readonly doorTurns: readonly number[];
   update(intent: Intent, seconds: number): View;
 }
 
@@ -37,13 +38,16 @@ export function chooseStart({ rooms }: Home, holes: readonly Hole[]): Start {
   return { place: [0, 1].map((axis) => outline.reduce((sum, corner) => sum + corner[axis]!, 0) / outline.length) as unknown as Point, yaw: 0 };
 }
 
-export function createWalker(body: Body, { place, yaw: firstYaw }: Start): Walker {
+export function createWalker({ body, doors }: World, { place, yaw: firstYaw }: Start): Walker {
   body.placeAt(...place);
   let yaw = firstYaw;
   let pitch = 0;
   let velocity: Point = [0, 0];
   let previous: Vec3 = body.feet;
   let current: Vec3 = previous;
+  const readTurns = (): readonly number[] => doors.map(({ turn }) => turn);
+  let previousTurns = readTurns();
+  let currentTurns = previousTurns;
   let unspent = 0;
 
   const look = (): View => {
@@ -55,6 +59,10 @@ export function createWalker(body: Body, { place, yaw: firstYaw }: Start): Walke
   return {
     get view() {
       return look();
+    },
+    get doorTurns() {
+      const share = unspent / STEP_SECONDS;
+      return currentTurns.map((turn, index) => previousTurns[index]! + (turn - previousTurns[index]!) * share);
     },
     update(intent, seconds) {
       yaw += intent.turn;
@@ -69,6 +77,8 @@ export function createWalker(body: Body, { place, yaw: firstYaw }: Start): Walke
         body.step(velocity[0] * STEP_SECONDS, velocity[1] * STEP_SECONDS);
         previous = current;
         current = body.feet;
+        previousTurns = currentTurns;
+        currentTurns = readTurns();
       }
       return look();
     },
