@@ -169,12 +169,12 @@ Generated from sizes in the scene file, with folds and thickness.
 
 ### Task 16: Books and small things
 About 200 different books that fill any shelf, and clutter for a tabletop.
-- [ ] Books vary in height, thickness, colour and lean, and never overlap
-- [ ] A full shelf is drawn in at most five drawing commands
-- [ ] The same settings always give the same shelf
+- [x] Books vary in height, thickness, colour and lean, and never overlap
+- [x] A full shelf is drawn in at most five drawing commands
+- [x] The same settings always give the same shelf
 
 **Verify:** fill shelves of three sizes and look at each up close.
-**Needs:** 13. **Files:** `src/asset-pipeline/books.ts`, `src/home-builder/shelf.ts`, their tests. **Size:** S
+**Needs:** 13. **Files:** `src/asset-pipeline/books.ts`, `book-shape.ts`, `letters.ts`, `titles.ts`, `src/home-builder/shelf.ts`, their tests. **Size:** S
 
 ### Task 17: Bathroom fittings
 Basin, toilet, tap and glass shower screen, generated at standard sizes.
