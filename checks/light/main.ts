@@ -9,11 +9,13 @@ import { createRoomScene } from '../room/scene.ts';
 import { bakeEverything } from './bake.ts';
 import { SKY_COLOUR, type LightingMethod, type Stage } from './method.ts';
 import { bakeBuildingOnly } from './probes.ts';
+import { liveVoxels } from './voxels.ts';
 
 const METHODS: Readonly<Record<string, (stage: Stage) => LightingMethod>> = {
   a: (stage) => bakeEverything(stage),
   'a-shipped': (stage) => bakeEverything(stage, { spread: false, raysPerFrame: 8 }),
   b: bakeBuildingOnly,
+  c: liveVoxels,
   reference: (stage) => bakeEverything(stage, { rays: 4096, raysPerFrame: 32, solver: { cacheSamples: 256, cacheSize: 512 } }),
 };
 
