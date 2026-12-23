@@ -40,8 +40,8 @@ async function checkFile(path: string | undefined, purpose: string): Promise<Che
 
 async function runCheck([path]: readonly string[], { json }: Options): Promise<number> {
   const result = await checkFile(path, 'check');
-  const { ok, file, problems } = result;
-  console.log(json ? JSON.stringify({ ok, file, problems }, null, 2) : describeCheck(result));
+  const { ok, file, problems, light } = result;
+  console.log(json ? JSON.stringify({ ok, file, problems, light }, null, 2) : describeCheck(result));
   return ok ? 0 : 1;
 }
 

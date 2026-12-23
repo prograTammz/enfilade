@@ -3,6 +3,9 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
+import { writeLight } from '../src/rendering/light-file.ts';
+import { findLightKey } from '../src/rendering/light-key.ts';
+import { checkHome } from '../src/scene-contract/check-home.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PLAIN = join(ROOT, 'homes/fixtures/plain');
@@ -42,6 +45,22 @@ test('names every picture that is missing', () => {
     { item: 'stripes', problem: expect.stringMatching(/textures\/stripes\/relief\.webp is missing/) },
     { item: 'sky', problem: expect.stringMatching(/sky\/park\.webp is missing/) },
   ]);
+});
+
+test('says whether the light is baked, and whether the home has changed since', async () => {
+  const lit = join(folder, 'lit');
+  cpSync(PLAIN, lit, { recursive: true });
+  const lightOf = (): string => JSON.parse(enfilade('check', lit, '--json').stdout).light;
+  expect(lightOf()).toBe('missing');
+  expect(enfilade('check', lit).stdout).toMatch(/not baked yet.*enfilade bake/);
+  const { home } = checkHome(readFileSync(join(lit, 'home.json'), 'utf8'));
+  writeFileSync(join(lit, 'light.bin'), await writeLight({ key: findLightKey(home!, null), size: 1, layers: [] }));
+  expect(lightOf()).toBe('ready');
+  writeFileSync(join(lit, 'home.json'), readFileSync(join(lit, 'home.json'), 'utf8').replace('"width": 2,', '"width": 1.9,'));
+  expect(lightOf()).toBe('old');
+  expect(enfilade('check', lit)).toMatchObject({ status: 0, stdout: expect.stringMatching(/light is old.*enfilade bake/) });
+  writeFileSync(join(lit, 'light.bin'), 'something else');
+  expect(lightOf()).toBe('old');
 });
 
 test('explains how to use it', () => {

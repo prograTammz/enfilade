@@ -1,6 +1,8 @@
 import { access, readFile, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { Home, Problem } from '../scene-contract/home.ts';
+import { LIGHT_FILE, readLightKey } from '../rendering/light-file.ts';
+import { findLightKey } from '../rendering/light-key.ts';
 import { TEXTURE_FILES } from '../rendering/texture-files.ts';
 import { checkHome } from '../scene-contract/check-home.ts';
 
@@ -9,6 +11,7 @@ export interface CheckResult {
   readonly file: string;
   readonly home: Home | null;
   readonly problems: readonly Problem[];
+  readonly light: 'ready' | 'old' | 'missing' | null;
 }
 
 async function findMissingFiles({ materials, sky }: Home, folder: string): Promise<readonly Problem[]> {
@@ -25,18 +28,41 @@ async function findMissingFiles({ materials, sky }: Home, folder: string): Promi
   return found.filter((problem) => problem !== null);
 }
 
+async function findLightState(home: Home, folder: string): Promise<CheckResult['light']> {
+  const read = (name: string): Promise<Uint8Array | null> => readFile(join(folder, name)).catch(() => null);
+  const [light, sky] = await Promise.all([read(LIGHT_FILE), home.sky && read(home.sky.picture)]);
+  if (!light) return 'missing';
+  try {
+    return readLightKey(light) === findLightKey(home, sky) ? 'ready' : 'old';
+  } catch {
+    return 'old';
+  }
+}
+
 export async function check(path: string): Promise<CheckResult> {
   const file = (await stat(path)).isDirectory() ? join(path, 'home.json') : path;
   const { home, problems: written } = checkHome(await readFile(file, 'utf8'));
   const problems = [...written, ...(home ? await findMissingFiles(home, dirname(file)) : [])];
-  return { ok: problems.length === 0, file, home, problems };
+  const light = home && problems.length === 0 ? await findLightState(home, dirname(file)) : null;
+  return { ok: problems.length === 0, file, home, problems, light };
 }
 
 const count = (amount: number, word: string): string => `${amount} ${word}${amount === 1 ? '' : 's'}`;
 
-export function describeCheck({ file, home, problems }: CheckResult): string {
+const LIGHT_STATES = {
+  ready: 'Its light is baked.',
+  old: 'Its light is old, because the home has changed since the last bake, so it is not shown.',
+  missing: 'Its light is not baked yet, so it looks flat.',
+};
+
+function describeLight(light: CheckResult['light'], folder: string): string {
+  if (!light) return '';
+  return `\n${LIGHT_STATES[light]}${light === 'ready' ? '' : ` Run: enfilade bake ${folder}`}`;
+}
+
+export function describeCheck({ file, home, problems, light }: CheckResult): string {
   if (problems.length > 0) {
     return [`${file}: ${count(problems.length, 'problem')}`, ...problems.map(({ item, problem, fix }) => `${item}: ${problem}\n  Fix: ${fix}`)].join('\n\n');
   }
-  return `${file}: no problems. ${count(home!.rooms.length, 'room')}, ${count(home!.openings.length, 'opening')}, ${count(home!.items.length, 'item')}.`;
+  return `${file}: no problems. ${count(home!.rooms.length, 'room')}, ${count(home!.openings.length, 'opening')}, ${count(home!.items.length, 'item')}.${describeLight(light, dirname(file))}`;
 }
