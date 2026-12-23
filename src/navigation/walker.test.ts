@@ -82,3 +82,11 @@ test('looking up stops before the view turns over, and turning has no end', asyn
   expect(view.pitch).toBeLessThan(Math.PI / 2);
   expect(view.yaw).toBeCloseTo(yaw + 20);
 });
+
+test('letting go brings the view to a complete stop within half a second', async () => {
+  const { walker } = await standIn('plain', [2.5, 3.4]);
+  for (let frame = 0; frame < 60; frame += 1) walker.update({ ...FORWARD, hurry: true }, 1 / 60);
+  for (let frame = 0; frame < 30; frame += 1) walker.update(STILL, 1 / 60);
+  const stopped = walker.view;
+  for (let frame = 0; frame < 30; frame += 1) expect(walker.update(STILL, 1 / 120)).toEqual(stopped);
+});

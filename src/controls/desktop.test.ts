@@ -30,7 +30,7 @@ describe('keys', () => {
     expect(turns[0]).toBeGreaterThan(0);
     expect(turns[0]).toBeLessThan(turns.at(-1)! / 2);
     controls.release('ArrowLeft');
-    expect(readFor(controls, 1).at(-1)!.turn).toBeCloseTo(0, 5);
+    expect(readFor(controls, 0.5).at(-1)!.turn).toBe(0);
   });
 
   test('other keys are left to the browser', () => {
@@ -58,10 +58,10 @@ describe('mouse and trackpad', () => {
     expect(controls.read(FRAME)).toMatchObject({ turn: 0, tilt: 0 });
   });
 
-  test('a swipe walks and fades out within a second', () => {
+  test('a swipe walks and stops within half a second', () => {
     const controls = createDesktopControls();
     controls.swipe(0, 60);
-    const steps = readFor(controls, 1).map(({ forward }) => forward);
+    const steps = readFor(controls, 0.5).map(({ forward }) => forward);
     expect(steps[0]).toBeCloseTo(1);
     expect(steps.at(-1)).toBe(0);
   });

@@ -22,6 +22,7 @@ const SWIPE_FADE_SECONDS = 0.12;
 const SLOWEST_PUSH = 0.1;
 const TURN_SPEED = 1.8;
 const TURN_EASE_SECONDS = 0.08;
+const SLOWEST_TURN = 0.02;
 
 export interface DesktopControls extends Controls {
   press(key: string): boolean;
@@ -60,7 +61,9 @@ export function createDesktopControls(): DesktopControls {
       push = 0;
     },
     read(seconds) {
-      turnSpeed += ((isHeld('turnLeft') - isHeld('turnRight')) * TURN_SPEED - turnSpeed) * fade(seconds, TURN_EASE_SECONDS);
+      const wantedTurn = (isHeld('turnLeft') - isHeld('turnRight')) * TURN_SPEED;
+      turnSpeed += (wantedTurn - turnSpeed) * fade(seconds, TURN_EASE_SECONDS);
+      if (Math.abs(wantedTurn - turnSpeed) < SLOWEST_TURN) turnSpeed = wantedTurn;
       const wanted = [isHeld('forward') - isHeld('back') + clamp(push, 1), isHeld('right') - isHeld('left')] as const;
       const length = Math.max(Math.hypot(...wanted), 1);
       const intent = { forward: wanted[0] / length, right: wanted[1] / length, turn: turn + turnSpeed * seconds, tilt, hurry: isHeld('hurry') === 1 };

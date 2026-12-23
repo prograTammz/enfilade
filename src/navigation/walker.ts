@@ -9,6 +9,7 @@ import { minus } from '../scene-contract/plan.ts';
 export const WALK_SPEED = 1.4;
 const HURRY_SPEED = 2.8;
 const EASE = 0.25;
+const SLOWEST_WALK = 0.01;
 const STEEPEST_TILT = 1.3;
 const LONGEST_FRAME_SECONDS = 0.1;
 const STEP_INSIDE = 0.9;
@@ -64,6 +65,7 @@ export function createWalker(body: Body, { place, yaw: firstYaw }: Start): Walke
       unspent += Math.min(seconds, LONGEST_FRAME_SECONDS);
       for (; unspent >= STEP_SECONDS; unspent -= STEP_SECONDS) {
         velocity = [velocity[0] + (wanted[0] - velocity[0]) * EASE, velocity[1] + (wanted[1] - velocity[1]) * EASE];
+        if (Math.hypot(velocity[0] - wanted[0], velocity[1] - wanted[1]) < SLOWEST_WALK) velocity = wanted;
         body.step(velocity[0] * STEP_SECONDS, velocity[1] * STEP_SECONDS);
         previous = current;
         current = body.feet;
