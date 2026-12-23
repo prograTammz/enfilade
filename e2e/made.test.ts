@@ -15,6 +15,11 @@ const MADE = [
   { id: 'curtain', make: { kind: 'curtain', width: 0.8, height: 2.4, ...CLOTH, rail: 'oak' }, at: [2, 0.06], turn: 0, height: 0 },
   { id: 'books', make: { kind: 'books', width: 1, depth: 0.2, ...PRINTED }, at: [2.5, 2], turn: 30, on: 'table' },
   { id: 'pile', make: { kind: 'book-pile', count: 5, ...PRINTED }, at: [1, 3], turn: 77 },
+  { id: 'basin', make: { kind: 'basin', width: 0.7, depth: 0.46, tall: 0.55, ...CLOTH, cabinet: 'oak', metal: 'oak' }, at: [1.5, 3.77], turn: 180, height: 0.3 },
+  { id: 'tap', make: { kind: 'tap', tall: 0.17, reach: 0.13, ...CLOTH }, at: [1.5, 3.905], turn: 180, on: 'basin' },
+  { id: 'toilet', make: { kind: 'toilet', width: 0.37, depth: 0.64, tall: 0.8, ...CLOTH, metal: 'oak' }, at: [2.4, 3.68], turn: 180 },
+  { id: 'shower-screen', make: { kind: 'shower-screen', width: 0.9, tall: 2, ...CLOTH, metal: 'oak' }, at: [3, 3.55], turn: -90 },
+  { id: 'shower', make: { kind: 'shower', tall: 1.1, reach: 0.4, ...CLOTH }, at: [3.6, 3.7375], turn: 180, height: 1 },
 ].map((item) => ({ room: 'main', ...item }));
 
 const summarise = (made: ReadonlyMap<string, unknown>): readonly (readonly [string, number, number])[] =>
@@ -26,7 +31,7 @@ const summarise = (made: ReadonlyMap<string, unknown>): readonly (readonly [stri
   });
 
 for (const [name, launch] of Object.entries(BROWSERS)) {
-  test(`${name} makes a rug, throw, curtain and books exactly as Node does`, async () => {
+  test(`${name} makes cloth, books and bathroom fittings exactly as Node does`, async () => {
     const [served, browser] = await Promise.all([serveHome(HOME), launch()]);
     try {
       const page = await browser.newPage();
@@ -35,7 +40,7 @@ for (const [name, launch] of Object.entries(BROWSERS)) {
       const { home, problems } = checkHome(text);
       expect(problems).toEqual([]);
       const { made } = await loadFurniture(home!, async (path) => new Blob([await readFile(`${HOME}/${path}`)]), () => {});
-      expect([...made.keys()].toSorted()).toEqual(['books', 'curtain', 'pile', 'rug', 'throw']);
+      expect([...made.keys()].toSorted()).toEqual(['basin', 'books', 'curtain', 'pile', 'rug', 'shower', 'shower-screen', 'tap', 'throw', 'toilet']);
       const there = await page.evaluate(
         async ([scene, summary]) => {
           const load = (path: string): Promise<Record<string, (...inputs: unknown[]) => unknown>> => import(path);
