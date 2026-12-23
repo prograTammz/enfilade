@@ -10,12 +10,12 @@ export interface Eye {
   adapt(position: Vec3, seconds: number): Colour;
 }
 
-const USUAL_LIGHT = 1;
+const USUAL_LIGHT = 3;
 const BRIGHTNESS_SHARE = 0.7;
-const COLOUR_SHARE = 0.5;
-const [DIMMEST, BRIGHTEST] = [0.25, 6];
+const COLOUR_SHARE = 0.7;
+const [DIMMEST, BRIGHTEST] = [0.25, 12];
 const SECONDS_TO_HALF = 0.35;
-const UNCHANGED: Colour = [1, 1, 1];
+const WITHOUT_LIGHT: Colour = [2, 2, 2];
 
 export const brightnessOf = ([red, green, blue]: Colour): number => red * 0.2126 + green * 0.7152 + blue * 0.0722;
 
@@ -40,16 +40,16 @@ export function averageLight(room: string, surfaces: readonly Surface[], { size,
 
 export function chooseGain(light: Colour): Colour {
   const brightness = brightnessOf(light);
-  if (brightness <= 0) return UNCHANGED;
+  if (brightness <= 0) return WITHOUT_LIGHT;
   const exposure = Math.min(Math.max((USUAL_LIGHT / brightness) ** BRIGHTNESS_SHARE, DIMMEST), BRIGHTEST);
-  const towardsWhite = each(light, (part) => (brightness / Math.max(part, brightness * 0.05)) ** COLOUR_SHARE);
+  const towardsWhite = each(light, (part) => (brightness / Math.max(part, brightness * 0.2)) ** COLOUR_SHARE);
   const kept = brightness / brightnessOf(each(light, (part, channel) => part * towardsWhite[channel]));
   return each(towardsWhite, (part) => part * kept * exposure);
 }
 
 export function createEye(rooms: readonly Room[], lightIn: ReadonlyMap<string, Colour>): Eye {
   const gains = new Map([...lightIn].map(([id, light]) => [id, chooseGain(light)]));
-  let wanted = UNCHANGED;
+  let wanted = WITHOUT_LIGHT;
   let now: Colour | null = null;
   return {
     adapt([x, , z], seconds) {
