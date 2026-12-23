@@ -33,6 +33,7 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['a texture outside the home folder', 'oak', /"texture" is/, /"covers" is how many metres/, (h) => (h.materials[0].texture = { folder: '../secret', covers: 1 })],
   ['a sun below the horizon', 'sun', /"height" is -4/, /between 1 and 90/, (h) => (h.sun = { compass: 200, height: -4 })],
   ['a sun without a direction', 'sun', /"compass" is missing/, /270 towards smaller x/, (h) => (h.sun = { height: 20 })],
+  ['a sky that is not a picture', 'sky', /"picture" is "blue"/, /sky\/park\.webp/, (h) => (h.sky = { picture: 'blue', sunAt: 0 })],
   ['two openings in the same place', 'second-window', /overlaps "window"/, /"at"/, (h) => h.openings.push({ ...h.openings[0], id: 'second-window', at: 3 })],
   ['an opening in a room that does not exist', 'window', /no room called "mian"/, /"main"/, (h) => (h.openings[0].wall[0] = 'mian')],
   ['an opening on a side that does not exist', 'window', /"main" has no side 7/, /0 to 3/, (h) => (h.openings[0].wall[1] = 7)],

@@ -20,6 +20,7 @@ const twoRooms = (depth: number): Home => ({
   items: [],
   materials: [{ id: 'oak', colour: '#b08a5e', roughness: 0.6 }],
   sun: USUAL_SUN,
+  sky: null,
 });
 
 async function build(home: Home) {

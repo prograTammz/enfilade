@@ -26,6 +26,11 @@ export interface Sun {
   readonly height: number;
 }
 
+export interface Sky {
+  readonly picture: string;
+  readonly sunAt: number;
+}
+
 interface Cut {
   readonly id: string;
   readonly wall: readonly [room: string, side: number];
@@ -66,6 +71,7 @@ export interface Home {
   readonly items: readonly Item[];
   readonly materials: readonly Material[];
   readonly sun: Sun;
+  readonly sky: Sky | null;
 }
 
 export interface Problem {
