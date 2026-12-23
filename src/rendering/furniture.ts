@@ -26,6 +26,7 @@ const PASSED_ON = 0.72;
 const DENSER = 0.22;
 const EDGE_ON = 0.2;
 const INK_ROUGHNESS = 0.55;
+const GLASS = 0.14;
 
 function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Matrix4 {
   return new THREE.Matrix4().set(cos, 0, -sin, at[0], 0, 1, 0, low, sin, 0, cos, at[1], 0, 0, 0, 1);
@@ -97,6 +98,7 @@ export async function buildFurniture({ placed, files, made }: Furniture, lightIn
     material.vertexColors = isColoured;
     if (lightIn) material.lightMapNode = attribute(ROOM_LIGHT, 'vec3');
     if (look === 'sheer') letLightThrough(material, sun);
+    if (look === 'glass') Object.assign(material, { transparent: true, opacity: GLASS, depthWrite: false });
     lit.set(key, material);
     return material;
   };
