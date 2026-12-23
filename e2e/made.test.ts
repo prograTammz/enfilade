@@ -20,6 +20,9 @@ const MADE = [
   { id: 'toilet', make: { kind: 'toilet', width: 0.37, depth: 0.64, tall: 0.8, ...CLOTH, metal: 'oak' }, at: [2.4, 3.68], turn: 180 },
   { id: 'shower-screen', make: { kind: 'shower-screen', width: 0.9, tall: 2, ...CLOTH, metal: 'oak' }, at: [3, 3.55], turn: -90 },
   { id: 'shower', make: { kind: 'shower', tall: 1.1, reach: 0.4, ...CLOTH }, at: [3.6, 3.7375], turn: 180, height: 1 },
+  { id: 'glass-table', make: { kind: 'glass-table', width: 1.1, depth: 0.6, tall: 0.4, ...CLOTH, frame: 'oak' }, at: [1.6, 2.6], turn: 12 },
+  { id: 'lamp', make: { kind: 'floor-lamp', tall: 1.6, wide: 0.42, ...CLOTH, shade: 'oak' }, at: [4.5, 3.5], turn: 77 },
+  { id: 'mirror', make: { kind: 'mirror', width: 0.9, tall: 1.9, ...CLOTH, frame: 'oak' }, at: [4.2, 0.02], turn: 0, height: 0.2 },
 ].map((item) => ({ room: 'main', ...item }));
 
 const summarise = (made: ReadonlyMap<string, unknown>): readonly (readonly [string, number, number])[] =>
@@ -31,7 +34,7 @@ const summarise = (made: ReadonlyMap<string, unknown>): readonly (readonly [stri
   });
 
 for (const [name, launch] of Object.entries(BROWSERS)) {
-  test(`${name} makes cloth, books and bathroom fittings exactly as Node does`, async () => {
+  test(`${name} makes cloth, books, fittings and furniture exactly as Node does`, async () => {
     const [served, browser] = await Promise.all([serveHome(HOME), launch()]);
     try {
       const page = await browser.newPage();
@@ -40,7 +43,7 @@ for (const [name, launch] of Object.entries(BROWSERS)) {
       const { home, problems } = checkHome(text);
       expect(problems).toEqual([]);
       const { made } = await loadFurniture(home!, async (path) => new Blob([await readFile(`${HOME}/${path}`)]), () => {});
-      expect([...made.keys()].toSorted()).toEqual(['basin', 'books', 'curtain', 'pile', 'rug', 'shower', 'shower-screen', 'tap', 'throw', 'toilet']);
+      expect([...made.keys()].toSorted()).toEqual(['basin', 'books', 'curtain', 'glass-table', 'lamp', 'mirror', 'pile', 'rug', 'shower', 'shower-screen', 'tap', 'throw', 'toilet']);
       const there = await page.evaluate(
         async ([scene, summary]) => {
           const load = (path: string): Promise<Record<string, (...inputs: unknown[]) => unknown>> => import(path);
