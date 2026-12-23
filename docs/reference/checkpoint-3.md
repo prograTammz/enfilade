@@ -14,7 +14,7 @@ On the left are [photos 1 and 7](comparison-photos.md). Beside them are the livi
 
 ## Known limits
 
-- Light is baked with the doors between rooms open. A closed door does not darken the room behind it yet.
+- Light is baked with the doors between rooms open. A closed door does not darken the room behind it yet. You can see this in the bathroom: with the doors open, the low sun reaches the foot of its far wall, and with them closed a soft glow stays there. Light through an opening door is planned for slice 2.
 - The bathroom has no lamp until slice 2, so its only light is daylight through the open door.
 - Corners and door gaps have no fine shading yet. That is task 20.
 - The floor and tiles do not reflect anything yet. That is task 19.
