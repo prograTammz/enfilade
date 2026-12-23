@@ -6,7 +6,7 @@ import { createServer, type Plugin } from 'vite';
 const ENGINE = resolve(import.meta.dirname, '../..');
 const TYPES: Readonly<Record<string, string>> = { '.json': 'application/json', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream' };
 
-export const LIBRARIES = { include: ['three/webgpu', 'three/tsl', 'three-mesh-bvh', '@dimforge/rapier3d-deterministic-compat'] };
+export const LIBRARIES = { include: ['three/webgpu', 'three/tsl', 'three-mesh-bvh', 'three-mesh-bvh/webgpu', 'three/addons/lighting/LightMapper.js', 'three/addons/lighting/RayTracedRadiosity.js', '@dimforge/rapier3d-deterministic-compat'] };
 
 export function homeFiles(home: string): Plugin {
   const folder = resolve(basename(home).endsWith('.json') ? dirname(home) : home);

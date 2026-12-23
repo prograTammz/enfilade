@@ -58,13 +58,18 @@ function fitShadow(shadow: THREE.DirectionalLightShadow, light: THREE.Directiona
   shadow.mapSize.set(texels(seen.max.x - seen.min.x), texels(seen.max.y - seen.min.y));
 }
 
-export function createSun(sun: Sun, rooms: readonly Room[], shape: readonly Vec3[]): SunLight {
+export function createSunlight(sun: Sun, rooms: readonly Room[]): THREE.DirectionalLight {
   const corners = rooms.flatMap(({ outline }) => outline);
   const middle = [0, 1].map((axis) => corners.reduce((sum, corner) => sum + corner[axis]!, 0) / corners.length) as [number, number];
   const light = new THREE.DirectionalLight(new THREE.Color(...sunColour(sun.height)), STRENGTH);
   light.target.position.set(middle[0], 1, middle[1]);
   light.position.copy(light.target.position).addScaledVector(new THREE.Vector3(...towardsSun(sun)), FAR_AWAY);
   light.target.updateMatrixWorld();
+  return light;
+}
+
+export function createSun(sun: Sun, rooms: readonly Room[], shape: readonly Vec3[]): SunLight {
+  const light = createSunlight(sun, rooms);
   light.castShadow = true;
   const { shadow } = light;
   fitShadow(shadow, light, rooms);
