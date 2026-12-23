@@ -51,7 +51,7 @@ const count = (amount: number, word: string): string => `${amount} ${word}${amou
 
 const LIGHT_STATES = {
   ready: 'Its light is baked.',
-  old: 'Its light is old, because the home has changed since the last bake, so it is not shown.',
+  old: 'Its light is old, because the home or the way light is baked has changed since, so it is not shown.',
   missing: 'Its light is not baked yet, so it looks flat.',
 };
 
