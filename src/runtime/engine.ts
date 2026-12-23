@@ -43,7 +43,7 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
   const walker = createWalker(world, chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));
   return {
-    walk: (intent, seconds) => drawing.draw(walker.update(intent, seconds), walker.doorTurns),
+    walk: (intent, seconds) => drawing.draw(walker.update(intent, seconds), walker.doorTurns, seconds),
     get doorAhead() {
       const door = findDoorAhead(world, walker.view);
       return door && { id: door.swing.id, isOpen: door.isOpening };
@@ -53,7 +53,7 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
       const hit = world.findHit(walker.view.position, drawing.aimAt(across, up), FARTHEST_TAP);
       world.doors.find(({ swing }) => swing.id === hit?.id)?.use();
     },
-    draw: drawing.draw,
+    draw: (view) => drawing.draw(view),
     resize: drawing.resize,
   };
 }

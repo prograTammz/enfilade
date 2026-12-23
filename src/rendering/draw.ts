@@ -5,6 +5,7 @@ import { buildShadowShape, type Block } from '../home-builder/shadow-shape.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { balanceBrightness } from './exposure.ts';
+import { averageLight, createEye } from './eye.ts';
 import type { LightLayer } from './light-file.ts';
 import { createLightMap } from './light.ts';
 import { createMaterials } from './materials.ts';
@@ -26,7 +27,7 @@ export interface PictureSize {
 }
 
 export interface Drawing {
-  draw(view: View, doorTurns?: readonly number[]): void;
+  draw(view: View, doorTurns?: readonly number[], seconds?: number): void;
   aimAt(across: number, up: number): Vec3;
   resize(size: PictureSize): void;
   getReady(view: View): Promise<void>;
@@ -50,12 +51,13 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
 
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  balanceBrightness(renderer);
+  const setGain = balanceBrightness(renderer);
 
   const scene = new THREE.Scene();
   const [findMaterial] = await Promise.all([createMaterials(home.materials, load, light && createLightMap(light[0]!)), showSky(scene, home.sky, home.sun, load)]);
   const sun = createSun(home.sun, home.rooms, buildShadowShape(home, blocks));
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
+  const eye = createEye(home.rooms, new Map(light ? home.rooms.map(({ id }) => [id, averageLight(id, building.surfaces, layout, light[0]!.texels)]) : []));
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findMaterial));
   if (!light) scene.add(new THREE.HemisphereLight(...FILL));
   scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors);
@@ -90,13 +92,15 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       const { x, y, z } = new THREE.Vector3(across, up, 0.5).unproject(camera).sub(camera.position).normalize();
       return [x, y, z];
     },
-    draw(view, doorTurns = []) {
+    draw(view, doorTurns = [], seconds = Infinity) {
       aim(view);
+      setGain(eye.adapt(view.position, seconds));
       turnDoors(doorTurns);
       renderer.render(scene, camera);
     },
     async getReady(view) {
       aim(view);
+      setGain(eye.adapt(view.position, Infinity));
       await renderer.compileAsync(scene, camera);
       renderer.render(scene, camera);
       await device.queue.onSubmittedWorkDone();
