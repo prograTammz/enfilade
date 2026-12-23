@@ -1,6 +1,7 @@
 import { buildColumns, type Columns } from '../home-builder/columns.ts';
 import type { PlacedItem, ShapeOf } from '../home-builder/items.ts';
 import type { Item } from '../scene-contract/home.ts';
+import { makeBasin, makeShower, makeShowerScreen, makeTap, makeToilet } from './bathroom.ts';
 import { makeBookPile, makeBooks } from './books.ts';
 import { makeCurtain } from './curtain.ts';
 import { toShape, type MadePart } from './made-shape.ts';
@@ -17,6 +18,11 @@ function make(item: Item, onto: PlacedItem | null): readonly MadePart[] | null {
   if (wanted.kind === 'rug') return makeRug(wanted, item.id);
   if (wanted.kind === 'curtain') return makeCurtain(wanted, item.id);
   if (wanted.kind === 'book-pile') return makeBookPile(wanted, item.id);
+  if (wanted.kind === 'basin') return makeBasin(wanted);
+  if (wanted.kind === 'tap') return makeTap(wanted);
+  if (wanted.kind === 'toilet') return makeToilet(wanted);
+  if (wanted.kind === 'shower') return makeShower(wanted);
+  if (wanted.kind === 'shower-screen') return makeShowerScreen(wanted);
   if (!onto) return null;
   return wanted.kind === 'books' ? makeBooks(wanted, item, onto) : makeThrow(wanted, item, onto);
 }

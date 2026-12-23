@@ -96,7 +96,48 @@ export interface BookPile {
   readonly colours?: readonly string[];
 }
 
-export type Made = Rug | Throw | Curtain | Books | BookPile;
+export interface Basin {
+  readonly kind: 'basin';
+  readonly width: number;
+  readonly depth: number;
+  readonly tall: number;
+  readonly material: string;
+  readonly cabinet: string;
+  readonly metal: string;
+}
+
+export interface Tap {
+  readonly kind: 'tap';
+  readonly tall: number;
+  readonly reach: number;
+  readonly material: string;
+}
+
+export interface Toilet {
+  readonly kind: 'toilet';
+  readonly width: number;
+  readonly depth: number;
+  readonly tall: number;
+  readonly material: string;
+  readonly metal: string;
+}
+
+export interface Shower {
+  readonly kind: 'shower';
+  readonly tall: number;
+  readonly reach: number;
+  readonly material: string;
+}
+
+export interface ShowerScreen {
+  readonly kind: 'shower-screen';
+  readonly width: number;
+  readonly tall: number;
+  readonly material: string;
+  readonly metal: string;
+}
+
+export type Made = Rug | Throw | Curtain | Books | BookPile | Basin | Tap | Toilet | Shower | ShowerScreen;
 
 export interface Item {
   readonly id: string;

@@ -1,4 +1,4 @@
-import { USUAL_SUN, type BookPile, type Books, type Curtain, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Sky, type Sun, type Texture, type Throw, type Window } from './home.ts';
+import { USUAL_SUN, type Basin, type BookPile, type Books, type Curtain, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Sky, type Sun, type Tap, type Texture, type Throw, type Toilet, type Window } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -68,7 +68,12 @@ const CURTAIN: Fields<Curtain> = { kind: exactly('curtain'), width: metres(0.3, 
 const colours = optional(reader<readonly string[]>('a list of colours for the covers, such as ["#6e2a26", "#27405e"]', (value) => Array.isArray(value) && value.length > 0 && value.every(isColour)));
 const BOOKS: Fields<Books> = { kind: exactly('books'), width: metres(0.15, 10), depth: metres(0.11, 0.4), material, paper: material, colours };
 const BOOK_PILE: Fields<BookPile> = { kind: exactly('book-pile'), count: reader('a whole number of books between 1 and 12', (value) => Number.isInteger(value) && isNumber(value, 1, 12)), material, paper: material, colours };
-const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN, books: BOOKS, 'book-pile': BOOK_PILE };
+const BASIN: Fields<Basin> = { kind: exactly('basin'), width: metres(0.35, 1.6), depth: metres(0.3, 0.7), tall: metres(0.13, 1), material, cabinet: material, metal: material };
+const TAP: Fields<Tap> = { kind: exactly('tap'), tall: metres(0.12, 0.4), reach: metres(0.09, 0.25), material };
+const TOILET: Fields<Toilet> = { kind: exactly('toilet'), width: metres(0.33, 0.45), depth: metres(0.55, 0.8), tall: metres(0.7, 1.1), material, metal: material };
+const SHOWER: Fields<Shower> = { kind: exactly('shower'), tall: metres(0.6, 1.6), reach: metres(0.25, 0.6), material };
+const SHOWER_SCREEN: Fields<ShowerScreen> = { kind: exactly('shower-screen'), width: metres(0.3, 2), tall: metres(1, 3), material, metal: material };
+const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN, books: BOOKS, 'book-pile': BOOK_PILE, basin: BASIN, tap: TAP, toilet: TOILET, shower: SHOWER, 'shower-screen': SHOWER_SCREEN };
 const isMade = (value: unknown): value is Made['kind'] => typeof value === 'string' && Object.hasOwn(MAKES, value);
 const MAKE = { kind: reader<Made['kind']>(`one of ${Object.keys(MAKES).map((kind) => `"${kind}"`).join(', ')}`, isMade) };
 
