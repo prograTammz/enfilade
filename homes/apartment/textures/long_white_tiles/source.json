@@ -1,0 +1,20 @@
+{
+  "name": "long_white_tiles",
+  "source": "https://polyhaven.com/a/long_white_tiles",
+  "licence": "CC0-1.0",
+  "originals": [
+    {
+      "file": "long_white_tiles_diff_2k.jpg",
+      "sha256": "476ccb9f93aa78dbf3be31a4de66a7b2a180c199c6ee18381498e3159d40655a"
+    },
+    {
+      "file": "long_white_tiles_nor_gl_2k.jpg",
+      "sha256": "df34d8a821182acff16a8c76e6149ab2d90fa23687893c2230273de2f8413d39"
+    },
+    {
+      "file": "long_white_tiles_arm_2k.jpg",
+      "sha256": "2e0b91fe06ea2bb4ec3611d2c725d678698f3cd55a25988701b35032e339c6e8"
+    }
+  ],
+  "bytes": 237504
+}

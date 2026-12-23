@@ -1,0 +1,20 @@
+{
+  "name": "interior_tiles",
+  "source": "https://polyhaven.com/a/interior_tiles",
+  "licence": "CC0-1.0",
+  "originals": [
+    {
+      "file": "interior_tiles_diff_2k.jpg",
+      "sha256": "57d3ce95255500e7b0fa677b99b258427a1b1676bd452e90f710eb4ac41f531f"
+    },
+    {
+      "file": "interior_tiles_nor_gl_2k.jpg",
+      "sha256": "67dc47321ca45fc71123eb3c285f7859ca47147d2a93655ee53d44f6a284bffe"
+    },
+    {
+      "file": "interior_tiles_arm_2k.jpg",
+      "sha256": "a0c9e96712f5184f569537b3efaf7179d15d4a6398c1fa69ededefc8227e30e1"
+    }
+  ],
+  "bytes": 168322
+}

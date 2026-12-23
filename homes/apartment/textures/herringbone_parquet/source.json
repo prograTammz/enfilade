@@ -1,0 +1,20 @@
+{
+  "name": "herringbone_parquet",
+  "source": "https://polyhaven.com/a/herringbone_parquet",
+  "licence": "CC0-1.0",
+  "originals": [
+    {
+      "file": "herringbone_parquet_diff_2k.jpg",
+      "sha256": "8305c12adf1da61f4d267611948bfdc9293c9b9915da64e41cc1ab68c0167ff1"
+    },
+    {
+      "file": "herringbone_parquet_nor_gl_2k.jpg",
+      "sha256": "8891325197ab8a77689506118fade7bc812944a03bcce47b802e4b8742e590cd"
+    },
+    {
+      "file": "herringbone_parquet_arm_2k.jpg",
+      "sha256": "300b8df5e0aeec4133722b64d271bfac91a965c4a42cdfa46dff82562e471916"
+    }
+  ],
+  "bytes": 1075794
+}

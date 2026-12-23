@@ -1,0 +1,16 @@
+{
+  "name": "painted_plaster_wall",
+  "source": "https://polyhaven.com/a/painted_plaster_wall",
+  "licence": "CC0-1.0",
+  "originals": [
+    {
+      "file": "painted_plaster_wall_nor_gl_2k.jpg",
+      "sha256": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1"
+    },
+    {
+      "file": "painted_plaster_wall_arm_2k.jpg",
+      "sha256": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5"
+    }
+  ],
+  "bytes": 333364
+}
