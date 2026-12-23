@@ -2,13 +2,15 @@ import { expect, test } from '@playwright/test';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
 
-test('says clearly that WebGPU is missing', async () => {
+test('says clearly that WebGPU is missing, or has no graphics chip to use', async () => {
   const [served, browser] = await Promise.all([serveHome('homes/fixtures/plain'), openHidden()]);
   try {
-    const page = await browser.newPage();
-    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined }));
-    await page.goto(served.address);
-    await expect(page.locator('#message')).toContainText('has no WebGPU');
+    const [without, unusable] = await Promise.all([browser.newPage(), browser.newPage()]);
+    await without.addInitScript(() => Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined }));
+    await unusable.addInitScript(() => Object.defineProperty(GPU.prototype, 'requestAdapter', { value: async () => null }));
+    await Promise.all([without.goto(served.address), unusable.goto(served.address)]);
+    await expect(without.locator('#message')).toContainText('has no WebGPU');
+    await expect(unusable.locator('#message')).toContainText('found no graphics chip it can use');
   } finally {
     await Promise.all([browser.close(), served.close()]);
   }

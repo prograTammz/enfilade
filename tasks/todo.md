@@ -87,6 +87,8 @@ Doors swing on hinges and are solid. Open with a click, a tap or a key.
 **Needs:** 6, 7. **Files:** `src/home-builder/doors.ts`, `src/physics/doors.ts`, `src/scene-contract/door-clashes.ts`, their tests. **Size:** M
 
 ### Checkpoint 2
+Touch was checked in Safari on the iPhone simulator (iOS 27.3): walking and looking with two thumbs, opening a door with a tap, pinching, double taps and landscape. The simulator gives web pages no graphics device, so a temporary copy drew with WebGL there. WebGPU in Safari and the speed on the iPhone still need the real phone.
+
 - [ ] You have walked the bare apartment and opened doors on the laptop and the iPhone
 - [ ] Speed measured on both
 - [ ] You approve before phase 3

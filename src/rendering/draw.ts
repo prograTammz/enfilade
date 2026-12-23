@@ -68,7 +68,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const renderer = new THREE.WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: true });
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
-  if (!device) throw new Error('This browser cannot draw with WebGPU.');
+  if (!device) throw new Error('This browser has WebGPU, but it found no graphics chip it can use. Try another device, or another browser on this one.');
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
