@@ -47,12 +47,13 @@ function describeUnknownRoom(item: string, name: string, rooms: readonly Room[])
   return { item, problem: `There is no room called "${name}".`, fix: similar ? `Did you mean "${similar}"?` : `Use one of: ${quoteAll(names)}.` };
 }
 
-function checkMaterials({ rooms, materials }: Home, brokenIds: ReadonlySet<string>): readonly Problem[] {
+function checkMaterials({ rooms, materials, items }: Home, brokenIds: ReadonlySet<string>): readonly Problem[] {
   const own = materials.map(({ id }) => id);
   const known = [...new Set([...own, ...OWN_MATERIALS.map(({ id }) => id)])];
   const repeated = [...new Set(own.filter((id, index) => own.indexOf(id) !== index))].map((id): Problem => ({ item: id, problem: `The material "${id}" is described more than once.`, fix: 'Keep one of them.' }));
-  const unknown = rooms.flatMap(({ id, floor, walls, ceiling }) =>
-    Object.entries({ floor, walls, ceiling }).flatMap(([part, name]): readonly Problem[] => {
+  const used = [...rooms.map(({ id, floor, walls, ceiling }) => ({ id, parts: { floor, walls, ceiling } })), ...items.map(({ id, make }) => ({ id, parts: { material: make?.material } }))];
+  const unknown = used.flatMap(({ id, parts }) =>
+    Object.entries(parts).flatMap(([part, name]): readonly Problem[] => {
       if (name === undefined || known.includes(name) || brokenIds.has(name)) return [];
       const similar = findSimilar(name, known);
       const add = `add it to "materials": { "id": "${name}", "colour": "#b08a5e", "roughness": 0.6 }`;

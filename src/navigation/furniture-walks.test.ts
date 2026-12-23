@@ -28,7 +28,7 @@ function furnish(model: string, halfWidth: number, turn: number): readonly Block
     const away = side * (halfWidth + WIDTH / 2);
     return { id: `${model} ${side}`, model, room: 'main', at: [MIDDLE[0] + x * away, MIDDLE[1] + z * away], turn };
   });
-  return placeItems(items, SHAPES).flatMap(buildItemBlocks);
+  return placeItems(items, ({ model }) => SHAPES.get(model!) ?? null).flatMap(buildItemBlocks);
 }
 
 function gapAt(turn: number, deep: number): Gap {

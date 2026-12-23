@@ -56,9 +56,20 @@ export interface Passage extends Cut {
 
 export type Opening = Window | Door | Passage;
 
+export interface Rug {
+  readonly kind: 'rug';
+  readonly width: number;
+  readonly depth: number;
+  readonly thickness: number;
+  readonly material: string;
+}
+
+export type Made = Rug;
+
 export interface Item {
   readonly id: string;
-  readonly model: string;
+  readonly model?: string;
+  readonly make?: Made;
   readonly room: string;
   readonly at: Point;
   readonly turn: number;

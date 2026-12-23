@@ -45,18 +45,21 @@ function lower(placed: PlacedItem, onto: PlacedItem): PlacedItem {
   return { ...placed, low, supported: surfaces.length / base.length };
 }
 
-export function placeItems(items: readonly Item[], shapes: ReadonlyMap<string, Columns>): readonly PlacedItem[] {
+export type ShapeOf = (item: Item, onto: PlacedItem | null) => Columns | null;
+
+export function placeItems(items: readonly Item[], shapeOf: ShapeOf): readonly PlacedItem[] {
   const placed = new Map<string, PlacedItem>();
   const waiting = new Set(items);
   for (let before = -1; before !== placed.size; ) {
     before = placed.size;
     for (const item of waiting) {
-      const columns = shapes.get(item.model);
       const onto = item.on === undefined ? null : placed.get(item.on);
-      if (!columns || onto === undefined) continue;
+      if (onto === undefined) continue;
+      waiting.delete(item);
+      const columns = shapeOf(item, onto);
+      if (!columns) continue;
       const own: PlacedItem = { item, columns, way: wayOf(item.turn), low: item.height ?? 0, supported: 1 };
       placed.set(item.id, onto ? lower(own, onto) : own);
-      waiting.delete(item);
     }
   }
   return items.flatMap(({ id }) => placed.get(id) ?? []);

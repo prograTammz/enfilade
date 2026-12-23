@@ -21,7 +21,7 @@ const item = (id: string, model: string, at: Point, turn = 0): Item => ({ id, mo
 
 function check(...items: readonly Item[]): readonly Problem[] {
   const holes = findHoles(HOME);
-  return findBlockedRooms(HOME, buildSolids(HOME, holes), placeItems(items, SHAPES).flatMap(buildItemBlocks), chooseStart(HOME, holes).place);
+  return findBlockedRooms(HOME, buildSolids(HOME, holes), placeItems(items, ({ model }) => SHAPES.get(model!) ?? null).flatMap(buildItemBlocks), chooseStart(HOME, holes).place);
 }
 
 describe('rooms nobody can reach', () => {

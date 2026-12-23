@@ -3,14 +3,11 @@ import type { Home, Item, Point, Problem, Room } from '../scene-contract/home.ts
 import { findSimilar, quoteAll } from '../scene-contract/names.ts';
 import { distanceToSide, dot, isInside, minus, sidesOf } from '../scene-contract/plan.ts';
 import type { Columns, Span } from './columns.ts';
-import { cellCentre, placeItems, spansAt, type PlacedItem } from './items.ts';
+import { cellCentre, spansAt, type PlacedItem } from './items.ts';
 
 export const FINE_CELL = 0.005;
 
-export interface ModelShape {
-  readonly coarse: Columns;
-  readonly fine: Columns;
-}
+
 
 const SLACK = 0.01;
 const TOUCHING = 0.005;
@@ -119,6 +116,7 @@ function checkOverlaps(all: readonly PlacedItem[], rooms: ReadonlyMap<string, Ro
   const solid = all.filter((placed) => !isFloorCovering(placed));
   return solid.flatMap((one, index) =>
     solid.slice(0, index).flatMap((other): readonly Problem[] => {
+
       if (!overlap(...((areaOf(one) <= areaOf(other) ? [one, other] : [other, one]) as [PlacedItem, PlacedItem]))) return [];
       const [small, large] = areaOf(one) <= areaOf(other) ? [one, other] : [other, one];
       const at = findFreePlace(small, solid.filter((placed) => placed !== small), rooms.get(small.item.room)!);
@@ -145,22 +143,27 @@ function checkDoors(all: readonly PlacedItem[], home: Home): readonly Problem[] 
   );
 }
 
-function describeUnplaced(item: Item, items: readonly Item[]): Problem {
+function checkBase(item: Item, items: readonly Item[]): readonly Problem[] {
+  if (item.on === undefined) return [];
   const names = items.filter(({ id }) => id !== item.id).map(({ id }) => id);
-  if (names.includes(item.on!)) return { item: item.id, problem: `It stands on "${item.on}", which does not stand on anything itself.`, fix: 'Give one of them a place on the floor, by removing its "on".' };
-  const similar = findSimilar(item.on!, names);
-  return { item: item.id, problem: `It stands on "${item.on}", but there is no such item.`, fix: similar ? `Did you mean "${similar}"?` : names.length > 0 ? `Use one of: ${quoteAll(names)}.` : 'Remove "on" to stand it on the floor.' };
+  if (!names.includes(item.on)) {
+    const similar = findSimilar(item.on, names);
+    return [{ item: item.id, problem: `It stands on "${item.on}", but there is no such item.`, fix: similar ? `Did you mean "${similar}"?` : names.length > 0 ? `Use one of: ${quoteAll(names)}.` : 'Remove "on" to stand it on the floor.' }];
+  }
+  const passed = new Set([item.id]);
+  for (let below: string | undefined = item.on; below !== undefined; below = items.find(({ id }) => id === below)?.on) {
+    if (passed.has(below)) return [{ item: item.id, problem: `It stands on "${item.on}", which does not stand on anything itself.`, fix: 'Give one of them a place on the floor, by removing its "on".' }];
+    passed.add(below);
+  }
+  return [];
 }
 
-export function findFitProblems(home: Home, shapes: ReadonlyMap<string, ModelShape>): readonly Problem[] {
+export function findFitProblems(home: Home, all: readonly PlacedItem[], fineOf: (placed: PlacedItem) => Columns): readonly Problem[] {
   const rooms = new Map(home.rooms.map((room) => [room.id, room]));
-  const known = home.items.filter(({ model }) => shapes.has(model));
-  const all = placeItems(known, new Map([...shapes].map(([name, { coarse }]) => [name, coarse])));
   const byId = new Map(all.map((placed) => [placed.item.id, placed]));
-  const unplaced = known.filter(({ id }) => !byId.has(id)).filter(({ on }) => !home.items.some(({ id, model }) => id === on && !shapes.has(model)));
-  const fine = all.map((placed) => ({ ...placed, columns: shapes.get(placed.item.model)!.fine }));
+  const fine = all.map((placed) => ({ ...placed, columns: fineOf(placed) }));
   return [
-    ...unplaced.map((item) => describeUnplaced(item, home.items)),
+    ...home.items.flatMap((item) => checkBase(item, home.items)),
     ...all.flatMap((placed): readonly Problem[] => {
       const { on, height, room } = placed.item;
       if (on !== undefined) return checkSupport(placed, byId.get(on)!);

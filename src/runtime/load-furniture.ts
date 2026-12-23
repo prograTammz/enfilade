@@ -1,3 +1,4 @@
+import { openWorkshop } from '../asset-pipeline/make.ts';
 import { buildColumns } from '../home-builder/columns.ts';
 import { placeItems } from '../home-builder/items.ts';
 import { readShape } from '../home-builder/model-shape.ts';
@@ -8,7 +9,7 @@ import { modelFile } from '../scene-contract/model-file.ts';
 import type { Tell } from './loading.ts';
 
 export async function loadFurniture({ items }: Home, load: LoadFile, tell: Tell): Promise<Furniture> {
-  const names = [...new Set(items.map(({ model }) => model))];
+  const names = [...new Set(items.flatMap(({ model }) => model ?? []))];
   let done = 0;
   const models = await Promise.all(
     names.map(async (name) => {
@@ -19,5 +20,6 @@ export async function loadFurniture({ items }: Home, load: LoadFile, tell: Tell)
       return { name, file, columns };
     }),
   );
-  return { placed: placeItems(items, new Map(models.map(({ name, columns }) => [name, columns]))), files: new Map(models.map(({ name, file }) => [name, file])) };
+  const { shapeOf, made } = openWorkshop(new Map(models.map(({ name, columns }) => [name, columns])));
+  return { placed: placeItems(items, shapeOf), made, files: new Map(models.map(({ name, file }) => [name, file])) };
 }

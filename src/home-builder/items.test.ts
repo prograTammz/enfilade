@@ -15,7 +15,7 @@ const SHAPES = new Map(
   }).map(([name, boxes]) => [name, buildColumns(shapeOfBoxes(boxes))]),
 );
 const item = (id: string, model: string, at: Point, more: Partial<Item> = {}): Item => ({ id, model, room: 'room', at, turn: 0, ...more });
-const place = (...items: readonly Item[]): Readonly<Record<string, PlacedItem>> => Object.fromEntries(placeItems(items, SHAPES).map((placed) => [placed.item.id, placed]));
+const place = (...items: readonly Item[]): Readonly<Record<string, PlacedItem>> => Object.fromEntries(placeItems(items, ({ model }) => SHAPES.get(model!) ?? null).map((placed) => [placed.item.id, placed]));
 
 describe('placing items', () => {
   test('things stand on the floor, or on each other in any order', () => {

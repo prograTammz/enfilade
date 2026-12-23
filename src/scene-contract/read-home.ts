@@ -1,4 +1,4 @@
-import { USUAL_SUN, type Door, type Home, type Item, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Sky, type Sun, type Texture, type Window } from './home.ts';
+import { USUAL_SUN, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Sky, type Sun, type Texture, type Window } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -59,9 +59,17 @@ const OPENINGS = { window: WINDOW, door: DOOR, passage: PASSAGE };
 const isKind = (value: unknown): value is Opening['kind'] => typeof value === 'string' && Object.hasOwn(OPENINGS, value);
 const KIND = { kind: reader<Opening['kind']>('"window", "door" or "passage"', isKind) };
 
+const thing = <T = Loose>(meaning: string, example: string): Reader<T> => reader(`an object that describes the ${meaning}, such as ${example}`, (value) => isObject(value));
+
+const RUG: Fields<Rug> = { kind: exactly('rug'), width: metres(0.3, 20), depth: metres(0.3, 20), thickness: metres(0.004, 0.06), material };
+const MAKES = { rug: RUG };
+const isMade = (value: unknown): value is Made['kind'] => typeof value === 'string' && Object.hasOwn(MAKES, value);
+const MAKE = { kind: reader<Made['kind']>(`one of ${Object.keys(MAKES).map((kind) => `"${kind}"`).join(', ')}`, isMade) };
+
 const ITEM: Fields<Item> = {
   id,
-  model: name,
+  model: optional(name),
+  make: optional(thing<Made>('thing to make', '{ "kind": "rug", "width": 2.4, "depth": 1.7, "thickness": 0.02, "material": "wool" }')),
   room: id,
   at: point,
   turn: reader('a number of degrees between -360 and 360', (value) => isNumber(value, -360, 360)),
@@ -90,7 +98,6 @@ const SKY: Fields<Sky> = {
 };
 
 const list = reader<readonly unknown[]>('a list', Array.isArray);
-const thing = (meaning: string, example: string): Reader<Loose> => reader(`an object that describes the ${meaning}, such as ${example}`, (value) => isObject(value));
 const HOME = { format: exactly(1), rooms: reader<readonly unknown[]>('a list of at least one room', (value) => Array.isArray(value) && value.length > 0), openings: list, items: list, materials: optional(list), sun: optional(thing('sun', '{ "compass": 270, "height": 20 }')), sky: optional(reader('null for a plain sky, or an object such as { "picture": "sky/park.webp", "sunAt": 180 }', (value) => value === null || isObject(value))) };
 
 function show(value: unknown): string {
@@ -122,6 +129,17 @@ function findOpeningProblems(item: string, entry: Loose): readonly Problem[] {
   const { kind } = entry;
   if (isKind(kind)) return findFieldProblems(item, entry, OPENINGS[kind]);
   return findFieldProblems(item, kind === undefined ? {} : { kind }, KIND);
+}
+
+function findItemProblems(item: string, entry: Loose): readonly Problem[] {
+  const { model, make } = entry;
+  const problems = findFieldProblems(item, entry, ITEM);
+  if (model === undefined && make === undefined) return [...problems, { item, problem: '"model" is missing.', fix: 'Add "model": the name of a file in models/ without its ending, or "make": what Enfilade should make itself.' }];
+  if (model !== undefined && make !== undefined) return [...problems, { item, problem: 'It has both "model" and "make".', fix: 'Keep one of them.' }];
+  if (!isObject(make)) return problems;
+  const { kind } = make;
+  const found = isMade(kind) ? findFieldProblems(item, make, MAKES[kind]) : findFieldProblems(item, kind === undefined ? {} : { kind }, MAKE);
+  return [...problems, ...found.map(({ problem, fix }) => ({ item, problem: `In "make": ${problem}`, fix }))];
 }
 
 export interface ReadHome {
@@ -164,7 +182,7 @@ export function readHome(value: unknown): ReadHome {
     format: 1,
     rooms: readAll<Room>('rooms', (item, entry) => findFieldProblems(item, entry, ROOM)),
     openings: readAll<Opening>('openings', findOpeningProblems),
-    items: readAll<Item>('items', (item, entry) => findFieldProblems(item, entry, ITEM)),
+    items: readAll<Item>('items', findItemProblems),
     materials: readAll<Material>('materials', (item, entry) => findFieldProblems(item, entry, MATERIAL)),
     sun: readOne('sun', SUN) ?? USUAL_SUN,
     sky: readOne('sky', SKY),

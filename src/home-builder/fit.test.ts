@@ -3,7 +3,8 @@ import { checkHome } from '../scene-contract/check-home.ts';
 import type { Home, Item, Point, Problem } from '../scene-contract/home.ts';
 import { shapeOfBoxes, type Box } from './box-shape.ts';
 import { buildColumns } from './columns.ts';
-import { findFitProblems, FINE_CELL, type ModelShape } from './fit.ts';
+import { findFitProblems, FINE_CELL } from './fit.ts';
+import { placeItems } from './items.ts';
 
 const legs = (x: number, z: number, thick: number, high: number): readonly Box[] =>
   [-x, x - thick].flatMap((left) => [-z, z - thick].map((back): Box => [left, left + thick, 0, high, back, back + thick]));
@@ -18,7 +19,8 @@ const MODELS: Readonly<Record<string, readonly Box[]>> = {
   mirror: [[-0.3, 0.3, 0, 0.8, -0.01, 0.01]],
   wardrobe: [[-0.6, 0.6, 0, 2.4, -0.3, 0.3]],
 };
-const SHAPES = new Map<string, ModelShape>(Object.entries(MODELS).map(([name, boxes]) => [name, { coarse: buildColumns(shapeOfBoxes(boxes)), fine: buildColumns(shapeOfBoxes(boxes), FINE_CELL) }]));
+const shapesOf = (cell?: number) => new Map(Object.entries(MODELS).map(([name, boxes]) => [name, buildColumns(shapeOfBoxes(boxes), cell)]));
+const [COARSE, FINE] = [shapesOf(), shapesOf(FINE_CELL)];
 
 const item = (id: string, model: string, at: Point, more: Partial<Item> = {}): Item => ({ id, model, room: 'main', at, turn: 0, ...more });
 
@@ -39,7 +41,7 @@ function furnish(items: readonly Item[]): Home {
   return home!;
 }
 
-const check = (...items: readonly Item[]): readonly Problem[] => findFitProblems(furnish(items), SHAPES);
+const check = (...items: readonly Item[]): readonly Problem[] => findFitProblems(furnish(items), placeItems(items, ({ model }) => COARSE.get(model!)!), ({ item: { model } }) => FINE.get(model!)!);
 
 const TABLE = item('table', 'table', [2, 2]);
 const AROUND = [item('north', 'chair', [2, 1.5]), item('south', 'chair', [2, 2.5], { turn: 180 }), item('west', 'chair', [1.15, 2], { turn: -90 })];
