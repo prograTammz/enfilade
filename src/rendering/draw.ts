@@ -8,6 +8,8 @@ import type { Daytime } from '../scene-contract/lamps.ts';
 import { createContactShading } from './contact-shading.ts';
 import { balanceBrightness } from './exposure.ts';
 import { createEye } from './eye.ts';
+import { createGlares, ONLY_FOR_THE_EYE } from './glare.ts';
+import { knowColours } from './glow-meshes.ts';
 import { buildFurniture } from './furniture.ts';
 import type { Furniture } from './pieces.ts';
 import type { SavedLight } from './light.ts';
@@ -108,9 +110,13 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   camera.rotation.order = 'YXZ';
   const shading = createContactShading(renderer, scene, camera, pieces);
   const chosen = hasContactShading ? 1 : 0;
+  const glares = createGlares(hasContactShading ? lamps : [], knowColours(home), shading.distances);
+  if (glares.parts.length > 0) scene.add(...glares.parts);
+  camera.layers.enable(ONLY_FOR_THE_EYE);
 
   const aim = ({ position, yaw, pitch }: View): void => {
     camera.position.set(...position);
+    glares.seeFrom(position);
     camera.rotation.set(pitch, yaw, 0);
   };
   const drawUnshaded = (draw: () => void): void => {

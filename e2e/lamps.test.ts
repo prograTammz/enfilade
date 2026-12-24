@@ -79,3 +79,31 @@ test('the sun outside does not reach into the fitting of a ceiling spot', async 
   const [shaded, sunny] = await Promise.all([seeUnder(null), seeUnder({ compass: 200, height: 40 })]);
   sunny.forEach((part, index) => expect(Math.abs(brightness(part) - brightness(shaded[index]!)), `${sunny.map(brightness)} instead of ${shaded.map(brightness)}`).toBeLessThan(12));
 });
+
+const seeSpot = (from: Place, look: Place, places: readonly Place[], change: (home: any) => void = () => {}): ReturnType<typeof see> => see((home) => {
+  home.items = [];
+  home.lamps = [{ ...LAMP, room: 'main', at: [2.5, 2], height: 2.7, beam: 60 }];
+  change(home);
+  home.times = [{ id: 'day', sun: { compass: 200, height: 40 }, sky: null, on: home.lamps.map(({ id }: { id: string }) => id) }];
+}, from, look, places);
+
+const AROUND: readonly Place[] = [0.1, 0.55].flatMap((away) => [[2.5 - away, 2.7, 2], [2.5 + away, 2.7, 2]] as const);
+const compareAround = (seen: Awaited<ReturnType<typeof see>>): number => {
+  const [nearLeft, nearRight, farLeft, farRight] = seen.map(brightness) as [number, number, number, number];
+  return (nearLeft + nearRight) / (farLeft + farRight);
+};
+
+test('a spot has a glare around it for an eye inside its beam, and none for an eye outside', async () => {
+  const [inside, outside] = await Promise.all([seeSpot([2.5, 1.2, 2.3], [2.5, 2.7, 2], AROUND), seeSpot([2.5, 2, 3.9], [2.5, 2.7, 2], AROUND)]);
+  expect(compareAround(inside)).toBeGreaterThan(1.15);
+  expect(Math.abs(compareAround(outside) - 1)).toBeLessThan(0.03);
+});
+
+test('a wall between the eye and a spot hides all of its glare', async () => {
+  const [eye, lamp]: readonly [Place, Place] = [[4.2, 1.2, 3.1], [5.8, 2.7, 3.2]];
+  const onWall = (5 - eye[0]) / (lamp[0] - eye[0]);
+  const [y, z] = [eye[1] + (lamp[1] - eye[1]) * onWall, eye[2] + (lamp[2] - eye[2]) * onWall];
+  const places = [0, 0.04, 0.1, 0.2].map((away): Place => [5, y, z + away]);
+  const [behind, without] = await Promise.all([[{ ...LAMP, room: 'side', at: [lamp[0], lamp[2]], height: lamp[1], beam: 120 }], []].map((lamps) => seeSpot(eye, lamp, places, (home) => (home.lamps = lamps))));
+  expect(behind!.map(brightness)).toEqual(without!.map(brightness));
+});
