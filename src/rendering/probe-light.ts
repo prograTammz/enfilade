@@ -8,6 +8,7 @@ export interface ProbeLight {
   readonly reliefOneSided: THREE.Node<'vec3'>;
   readonly reliefTwoSided: THREE.Node<'vec3'>;
   lightAt(room: THREE.Node<'int'>, place: THREE.Node<'vec3'>, facing: THREE.Node<'vec3'>): THREE.Node<'vec3'>;
+  reliefIn(room: string): THREE.Node<'vec3'>;
   numberOf(room: string): number;
 }
 
@@ -15,6 +16,7 @@ export const ROOM_NUMBER = 'roomNumber';
 
 const CHANNELS = 4;
 const NUMBERS_PER_ROOM = 3;
+const BRIGHTNESS = [0.2126, 0.7152, 0.0722];
 
 export function packProbes({ size: [wide, tall, deep], places, cells }: ProbeLayout, lights: Float32Array): Uint32Array<ArrayBuffer> {
   const each = FACINGS.length * 3;
@@ -34,16 +36,33 @@ export async function bakeProbes(tracer: Tracer, layout: ProbeLayout, rays: numb
   return packProbes(layout, await tracer.lightPoints(places, facings, rays));
 }
 
-export function createProbeLight({ size: [wide, tall, deep], rooms }: ProbeLayout, texels: Uint32Array<ArrayBuffer>): ProbeLight {
-  const map = new THREE.Data3DTexture(new Uint16Array(texels.buffer, texels.byteOffset, texels.length * 2), wide, tall * SLOTS, deep);
+function createVolume(numbers: Uint16Array<ArrayBuffer>, [wide, tall, deep]: readonly [number, number, number]): THREE.Data3DTexture {
+  const map = new THREE.Data3DTexture(numbers, wide, tall, deep);
   map.type = THREE.HalfFloatType;
   [map.minFilter, map.magFilter] = [THREE.LinearFilter, THREE.LinearFilter];
   map.needsUpdate = true;
+  return map;
+}
+
+export function sumBroadLight(packed: Uint16Array, [wide, tall, deep]: readonly [number, number, number]): Uint16Array<ArrayBuffer> {
+  const plane = wide * tall * CHANNELS;
+  return Uint16Array.from({ length: plane * deep }, (_, index) => {
+    const from = Math.floor(index / plane) * plane * SLOTS + (index % plane);
+    return THREE.DataUtils.toHalfFloat(BRIGHTNESS.reduce((sum, weight, slot) => sum + weight * THREE.DataUtils.fromHalfFloat(packed[from + slot * plane]!), 0));
+  });
+}
+
+export function createProbeLight({ size: [wide, tall, deep], rooms }: ProbeLayout, texels: Uint32Array<ArrayBuffer>): ProbeLight {
+  const packed = new Uint16Array(texels.buffer, texels.byteOffset, texels.length * 2);
+  const [map, broadMap] = [createVolume(packed, [wide, tall * SLOTS, deep]), createVolume(sumBroadLight(packed, [wide, tall, deep]), [wide, tall, deep])];
   const numbers = uniformArray(rooms.flatMap(({ low, perMetre, last, first }) => [new THREE.Vector4(...low, first), new THREE.Vector4(...perMetre, 0), new THREE.Vector4(...last, 0)]), 'vec4');
-  const lookUp = (room: THREE.Node<'int'>, place: THREE.Node<'vec3'>) => {
+  const findCell = (room: THREE.Node<'int'>, place: THREE.Node<'vec3'>) => {
     const row = (index: number) => vec4(numbers.element(room.mul(NUMBERS_PER_ROOM).add(index)) as unknown as THREE.Node<'vec4'>);
     const [from, perMetre, last] = [row(0), row(1), row(2)];
-    const cell = place.sub(from.xyz).mul(perMetre.xyz).clamp(vec3(0), last.xyz).add(vec3(0.5, 0.5, from.w.add(0.5))).toVar();
+    return place.sub(from.xyz).mul(perMetre.xyz).clamp(vec3(0), last.xyz).add(vec3(0.5, 0.5, from.w.add(0.5))).toVar();
+  };
+  const lookUp = (room: THREE.Node<'int'>, place: THREE.Node<'vec3'>) => {
+    const cell = findCell(room, place);
     const slots = Array.from({ length: SLOTS }, (_, slot) => vec4(texture3D(map, cell.add(vec3(0, slot * tall, 0)).div(vec3(wide, tall * SLOTS, deep))).level(int(0))));
     return (facing: THREE.Node<'vec3'>): THREE.Node<'vec3'> => {
       const { x, y, z } = facing;
@@ -54,11 +73,17 @@ export function createProbeLight({ size: [wide, tall, deep], rooms }: ProbeLayou
   };
   const here = lookUp(int(attribute<'float'>(ROOM_NUMBER, 'float').add(0.5)), positionWorld);
   const [shown, flat] = [normalWorld, normalWorldGeometry].map((facing) => luminance(here(facing))) as [THREE.Node<'float'>, THREE.Node<'float'>];
+  const numberOf = (room: string): number => rooms.findIndex(({ id }) => id === room);
   return {
     onFurniture: here(normalWorld),
     reliefOneSided: vec3(shown, flat, 0),
     reliefTwoSided: vec3(shown, flat.add(luminance(here(normalWorldGeometry.negate()))).mul(0.5), 0),
     lightAt: (room, place, facing) => lookUp(room, place)(facing),
-    numberOf: (room) => rooms.findIndex(({ id }) => id === room),
+    reliefIn(room) {
+      const waves = vec4(texture3D(broadMap, findCell(int(numberOf(room)), positionWorld).div(vec3(wide, tall, deep))).level(int(0))).toVar();
+      const facing = (way: THREE.Node<'vec3'>): THREE.Node<'float'> => dot(waves, vec4(float(1), way)).max(0);
+      return vec3(facing(normalWorld), facing(normalWorldGeometry), 0);
+    },
+    numberOf,
   };
 }
