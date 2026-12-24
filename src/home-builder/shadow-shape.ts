@@ -12,6 +12,7 @@ export interface Block {
 
 const OVERLAP = 0.002;
 const BEHIND = 0.004;
+const ABOVE_CEILING = 0.02;
 const FACES: readonly (readonly [number, number, number, number])[] = [
   [0, 2, 3, 1],
   [4, 5, 7, 6],
@@ -76,7 +77,7 @@ function findWalls({ rooms, openings }: Home, blocks: readonly Block[]): readonl
 
 export function buildShadowShape(home: Home, blocks: readonly Block[]): readonly Vec3[] {
   const { rooms } = home;
-  const roofs = rooms.map(({ outline, height }) => fillColumn(growOutline(outline, OVERLAP), height - OVERLAP, height + ROOF));
+  const roofs = rooms.map(({ outline, height }) => fillColumn(growOutline(outline, OVERLAP), height + ABOVE_CEILING, height + ROOF));
   return [...findWalls(home, blocks).flatMap((wall) => fillBlock(wall, OVERLAP)), ...roofs.flat(), ...rooms.flatMap((room) => fillPosts(room, 0))];
 }
 
