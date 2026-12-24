@@ -1,97 +1,100 @@
-# Implementation Plan: The apartment, whole and rough (slice 1)
+# Implementation Plan: A home that looks real (slice 2)
 
-Spec: [SPEC-slice-1-apartment.md](../spec/SPEC-slice-1-apartment.md). Tasks: [todo.md](todo.md).
-
-This replaces slice 0's plan, which is finished. Its ticked task list stays on the `checks/slice-0` branch.
+Spec: [SPEC-slice-2-real-light.md](../spec/SPEC-slice-2-real-light.md). Main rule: [specs in, homes and films out](../spec/proposal-films-and-detail.md). Tasks: [todo.md](todo.md). Slice 1's plan and tasks are kept in [slice-1-plan.md](slice-1-plan.md) and [slice-1-todo.md](slice-1-todo.md).
 
 ## Overview
 
-Build the engine in 26 small tasks, in six phases. Each phase ends with something you can open and try, and stops for your approval. The order puts the biggest doubts first: whether an iPhone can show 120 fps, then whether the light looks good, then everything else.
+39 small tasks in five phases. The first phase finishes one corner of the living room, because the biggest doubt is whether Enfilade can look real at all. Everything else waits for that verdict.
 
 ## Design decisions
 
-1. **The engine never touches the web page directly.** Only `src/page/` knows about the page, the screen and touch events. It sends plain messages to the rest. The same engine can then run on a background thread or on the page's own thread, whichever task 1 shows is better.
-2. **Light before furniture.** The baked light covers only the building, so it can be finished and judged in empty rooms. If it looks poor, we find out at checkpoint 3 and not at the end.
-3. **The building gets its light map layout from its own shape.** Walls and floors are generated, so each surface already has a known place in the light map. No extra library is needed.
-4. **Textured materials carry an average colour.** The three.js baker ignores textures and uses plain colours, so an oak floor needs its average colour or it would bounce white light.
-5. **Movement runs on a fixed clock, drawing does not.** Physics steps 60 times a second, and the camera moves smoothly between steps, so walking looks smooth at 120 fps and replays stay identical.
-6. **Repeated things are drawn together.** Books, chairs and plants share geometry, to keep the number of drawing commands low on the phone.
-7. **Speed is measured at every checkpoint,** in a visible window, so a slow feature is caught when it is added.
+1. **One light calculation, used twice.** The same code gives rough light live and fine light when preparing. There is no second method that could look different.
+2. **Furniture stores its light in its corner points,** not in a picture. A picture would need a library that unfolds each model. Large flat parts are split finer on import, so shadows still show on a table top.
+3. **Saved light also stores where it comes from.** Then relief in plaster, wood and tiles shows in bounced light too.
+4. **Each light source is one layer with neutral white light at a fixed strength.** Colour, brightness and dimming are multiplied live, so they never need a new calculation.
+5. **Direct lamp light is live, bounced lamp light is prepared.** Shadow pictures of lamps are kept, and redrawn only when something near them moves.
+6. **One feature for openings.** A shut curtain and the gap under a door both glow with the light behind them.
+7. **The engine's decisions are plain data.** One function reads a home and returns what is prepared and what is live, with a reason for each. `explain` prints it and the engine follows it, so the two cannot disagree.
+8. **Lamps, trim and cabinets are generated kinds,** like slice 1's curtains and books. Their shapes come only from numbers in the home file.
 
 ## Order
 
 ```
-1 iPhone test ──┐
-2 project ──────┼─ 5 picture ─ 6 walk ─ 7 touch ─ 8 doors
-3 scene file ─ 4 rooms ─┘         │
-                                  ├─ 9 list ─ 10 sun ─ 11 bake
-                                  │              │
-                                  └─ 12 import ─ 13 placing ─ 14 furniture light
-                                                 │
-                             15 fabric, 16 books, 17 bathroom ─ 18 apartment
-                                                 │
-                    19 reflections ─ 20 soft shading ─ 21 sharp when still
-                                                 │
-                   22 laptop ─ 23 iPhone ─ 24 guide ─ 25 judging ─ 26 surprise home
+2.1 downloads ─────────────────────────────┐
+2.2 file ─ 2.3 furniture in light ─ 2.4 own light ─ 2.5 relief ─ 2.6 layers ─ 2.7 lamps
+                                           │
+          2.8 trim ─ 2.9 edges ─ 2.10 hard ─ 2.11 cloth ─ 2.12 camera ─ 2.13 corner
+                                           │
+                        A: you judge the corner
+                                           │
+          2.14 explain ─ 2.15 small steps ─ 2.16 finer ─ 2.17 changes ─ 2.18 only data
+                                           │
+          2.19 openings ─ 2.20 curtains ─ 2.21 gap ─ 2.22 lamps ─ 2.23 times ─ 2.24 panel ─ 2.25 home
+                                           │
+          2.26 heavy models ─ 2.27 distance ┐
+          2.28 cabinets ─ 2.29 fronts ─ 2.30 opening ─ 2.31 hiding ─ 2.32 measure ─ 2.33 kitchen ─ 2.34 joined
+                                           │
+          2.35 laptop ─ 2.36 iPhone ─ 2.37 guide ─ 2.38 judging ─ 2.39 surprise homes
 ```
 
 ## Phases
 
 | Phase | Tasks | What you can try at the end |
 |---|---|---|
-| 1. Settle the doubts | 1 to 3 | A 120 fps test on your iPhone, and clear errors for a broken scene file |
-| 2. Walk an empty home | 4 to 8 | The bare apartment, on laptop and iPhone, with working doors |
-| 3. Light | 9 to 11 | Afternoon sun in the empty rooms, beside the photos |
-| 4. Furniture | 12 to 18 | The whole furnished apartment |
-| 5. The look | 19 to 21 | Reflections, soft shading and sharp still pictures |
-| 6. Proof | 22 to 26 | Speed results, your three camera spots and your surprise home |
+| A. The sofa corner | 2.1 to 2.13 | One corner, in late afternoon and at night, beside the photos |
+| B. Live | 2.14 to 2.18 | Change the home file and watch the room follow |
+| C. The whole home | 2.19 to 2.25 | All rooms, seven lamp groups, four times of day, curtains and the door gap |
+| D. Your kitchen | 2.26 to 2.34 | Your kitchen from a spec, next to the original |
+| E. Proof | 2.35 to 2.39 | Speed, iPhone, public guide, your camera spots and surprise homes |
 
 ## How the spec is covered
 
 | Success criterion | Tasks |
 |---|---|
-| 1. Complete | 13, 15 to 18 |
-| 2. Solid | 6, 8, 13, 18 |
-| 3. Repeatable | 5, 25 |
-| 4. Fast on the laptop | 22, and every checkpoint |
-| 5. Works on the iPhone 17 | 1, 7, 23 |
-| 6. Looks right | 10, 11, 14, 19 to 21, 25 |
-| 7. A home we never saw | 3, 24, 26 |
-
-The four rules against cheating are enforced by task 2 (the engine cannot import a home), task 25 (you pick the camera spots and judge) and task 26 (surprise home, frozen engine).
+| 1. It looks real | 2.3 to 2.13, 2.25, 2.38 |
+| 2. Your kitchen, from a spec | 2.28 to 2.34 |
+| 3. Lamps are right | 2.6, 2.7 |
+| 4. Night is dark | 2.12, 2.22, 2.23 |
+| 5. The gap shows | 2.19, 2.21 |
+| 6. Curtains soften | 2.19, 2.20 |
+| 7. Fast | 2.13, 2.25, 2.34, 2.35 |
+| 8. Small enough | 2.25, 2.34, 2.36 |
+| 9. Hiding is invisible | 2.31 |
+| 10. No shortcuts | 2.18, 2.39 |
+| 11. Live | 2.15 to 2.17 |
+| 12. Heavy models | 2.26, 2.27 |
+| 13. Nothing breaks | every task |
 
 ## What needs you
 
 | When | What |
 |---|---|
-| Task 1 | Sharing one page over Tailscale, and about 5 minutes with the iPhone |
-| Task 9 | Approve the list of models, textures and sky before anything is downloaded |
-| Checkpoint 2 and task 23 | Walk on the iPhone |
-| Every checkpoint | Try the result and say continue or change |
-| Task 25 | Pick three camera spots and judge the pictures |
-| Task 26 | Write the surprise home |
+| Task 2.1 | Approve the list of skies, textures and small models before anything is downloaded |
+| Checkpoints A to E | Look at the result and say continue or change |
+| Task 2.32 | Nothing to do, but the kitchen's private repository only goes to your two Macs |
+| Task 2.36 | Your yes to share over Tailscale, and a few minutes with the iPhone |
+| Task 2.38 | Pick three camera spots and judge the pictures |
+| Task 2.39 | Write the surprise home and a different kitchen |
+
+If you are away, work goes on up to the next point in this table and stops there.
 
 ## Where work happens
 
-- Engine work goes on `slice/1-apartment`, branched from `main`. Each task ends with one commit, pushed to GitHub and to the mini.
-- Task 1 is a throwaway test on `checks/iphone-120` and is never merged.
-- Full tests and Playwright run on the mini. Speed is measured on the laptop and the iPhone.
+- Engine work goes on `slice/2-real-light`, branched from `slice/1-apartment`. Each smallest logical change is one commit, pushed to GitHub and the mini after all tests pass.
+- Full tests, browser tests and fine light run on the mini. Speed is measured on the laptop in a visible window, only when nothing heavy runs beside it.
 
 ## Usage limit
 
 - Read the 5-hour and weekly usage before and after each task, and log both in `tasks/usage.json`.
 - Start a task only with at least 25% of the window left. At 90% used, commit what works, note the next step and pause until the reset.
-- Slice 0's 13 smaller tasks used about 20% of one window. These 26 are larger, so expect to need more than one window. Checkpoints are the natural places to pause.
 
 ## Risks
 
 | Risk | Impact | What we do |
 |---|---|---|
-| The background thread does not give 120 fps on the iPhone | High | Task 1 finds out first. The spec already says what happens then: a steady 60 for normal visitors |
-| The method works now, but Apple closes it later | Medium | The engine also runs on the page's own thread, so it falls back to 60 instead of breaking |
-| The apartment is too heavy for 8.3 ms per frame | High | Speed check at every checkpoint, a triangle budget in task 12, automatic resolution in task 22 |
-| The light looks flat, as in many baked scenes | High | Judged at checkpoint 3 beside the photos, before any furniture work |
-| Light leaks or lines in corners, as slice 0 saw once | Medium | Task 11 tests a sealed dark room and every corner |
-| Generated fabric looks fake | Medium | Task 15 is judged at checkpoint 4. If it fails, I bring you ready-made models to choose from |
-| Large textures use up the iPhone's memory | Medium | Task 12 limits texture sizes and task 23 watches for reloads. Better compression would need a new library, so I would ask first |
-| The mini runs short of memory | Medium | Tests run one at a time there. I tell you if results look affected, and leave your other programs alone |
+| The corner still looks like a render | High | Judged first. Each step gets a before and after picture, so we see which one helps |
+| Light with furniture takes much longer | Medium | Measured in 2.3. The light uses the medium version of each model |
+| Light in corner points shows triangles on large flat parts | Medium | 2.4 splits them finer and tests a table top with a sharp shadow |
+| More layers and lamps break the speed limit | High | Speed is measured in 2.13, before the other rooms get lamps |
+| Rough light in 5 seconds is out of reach | Medium | 2.15 measures it first, and you hear the real number |
+| Three times as much saved light | Medium | Each layer only holds the rooms its light reaches. 2.25 has a size limit |
