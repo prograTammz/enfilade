@@ -5,7 +5,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import { drawLetters, LETTERS_SIZE } from '../asset-pipeline/letters.ts';
+import type { Corners } from './flat-mirror.ts';
 import type { FindMaterial } from './materials.ts';
+import { findMirrorOf, type Mirrors } from './mirrors.ts';
 import { ROOM_NUMBER } from './probe-light.ts';
 import type { Reflections } from './reflections.ts';
 import type { RoomLight } from './room-light.ts';
@@ -33,6 +35,8 @@ function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Ma
   return new THREE.Matrix4().set(cos, 0, -sin, at[0], 0, 1, 0, low, sin, 0, cos, at[1], 0, 0, 0, 1);
 }
 
+const moveCorners = (corners: Corners, place: THREE.Matrix4): Corners => corners.map((corner) => new THREE.Vector3(...corner).applyMatrix4(place).toArray()) as unknown as Corners;
+
 function shade(mesh: THREE.Mesh, group: readonly PlacedItem[], light: RoomLight): THREE.Mesh {
   mesh.geometry.setAttribute(ROOM_NUMBER, new THREE.InstancedBufferAttribute(Float32Array.from(group, ({ item }) => light.numberOf(item.room)), 1));
   mesh.castShadow = true;
@@ -41,7 +45,7 @@ function shade(mesh: THREE.Mesh, group: readonly PlacedItem[], light: RoomLight)
   return mesh;
 }
 
-function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: RoomLight, findMaterial: FindMadeMaterial): readonly THREE.Mesh[] {
+function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: RoomLight, findMaterial: FindMadeMaterial, mirrors: Pick<Mirrors, 'add'>): readonly THREE.Mesh[] {
   return parts.filter(({ look }) => look !== 'hidden').map(({ material: name, look, positions, normals, places, colours, indices }) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -54,6 +58,8 @@ function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: RoomLi
     mesh.name = placed.item.id;
     shade(mesh, [placed], light);
     if (look !== undefined) mesh.layers.disable(SHADOW_LAYER);
+    const glass = look === undefined ? findMirrorOf(geometry, mesh.material as THREE.MeshStandardNodeMaterial, mesh.matrix) : null;
+    if (glass) mirrors.add(mesh, glass, placed.item.room);
     return mesh;
   });
 }
@@ -103,7 +109,7 @@ function createPrint(): THREE.MeshStandardNodeMaterial {
   return material;
 }
 
-export async function buildFurniture({ placed, files, made }: Furniture, light: RoomLight, sun: SunLight, reflections: Reflections, findOwn: FindMaterial): Promise<readonly THREE.Mesh[]> {
+export async function buildFurniture({ placed, files, made }: Furniture, light: RoomLight, sun: SunLight, reflections: Reflections, mirrors: Pick<Mirrors, 'add'>, findOwn: FindMaterial): Promise<readonly THREE.Mesh[]> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => `${item.model} ${item.room}`)];
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
@@ -131,13 +137,18 @@ export async function buildFurniture({ placed, files, made }: Furniture, light: 
         if (!(part instanceof THREE.Mesh)) return;
         const geometry = part.geometry as THREE.BufferGeometry;
 
-        const mesh = new THREE.InstancedMesh(geometry, takeMaterial(part.material as THREE.MeshStandardMaterial, light.onFurniture(room), sun, reflections.in(room)), group.length);
-        group.forEach((one, index) => mesh.setMatrixAt(index, findPlace(one).multiply(part.matrixWorld)));
-        mesh.name = model;
-        parts.push(shade(mesh, group, light));
+        const material = takeMaterial(part.material as THREE.MeshStandardMaterial, light.onFurniture(room), sun, reflections.in(room));
+        const glass = findMirrorOf(geometry, material, part.matrixWorld);
+        for (const some of glass ? group.map((one) => [one]) : [group]) {
+          const mesh = new THREE.InstancedMesh(glass ? geometry.clone() : geometry, material, some.length);
+          some.forEach((one, index) => mesh.setMatrixAt(index, findPlace(one).multiply(part.matrixWorld)));
+          mesh.name = model;
+          if (glass) mirrors.add(mesh, moveCorners(glass, findPlace(some[0]!)), room);
+          parts.push(shade(mesh, some, light));
+        }
       });
       return parts;
     }),
   );
-  return [...built.flat(), ...placed.flatMap((one) => (made.has(one.item.id) ? buildMade(one, made.get(one.item.id)!, light, findMaterial) : []))];
+  return [...built.flat(), ...placed.flatMap((one) => (made.has(one.item.id) ? buildMade(one, made.get(one.item.id)!, light, findMaterial, mirrors) : []))];
 }

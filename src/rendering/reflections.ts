@@ -1,24 +1,17 @@
 import * as THREE from 'three/webgpu';
-import { bool, Break, cubeTexture, float, Fn, If, int, Loop, normalWorld, positionWorld, positionWorldDirection, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+import { cubeTexture, Fn, If, Loop, normalWorld, positionWorld, positionWorldDirection, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Room } from '../scene-contract/home.ts';
 import { sidesOf } from '../scene-contract/plan.ts';
 import { LEVELS, SIDE, spreadRays } from './blur.ts';
-import { drawPlainly } from './plain-pass.ts';
 
 export interface Reflections {
   in(room: string): THREE.Node;
-  capture(renderer: THREE.WebGPURenderer, scene: THREE.Scene, unseen: readonly THREE.Object3D[]): void;
+  capture(renderer: THREE.WebGPURenderer, scene: THREE.Scene): void;
 }
 
 const [NEAR, FAR] = [0.02, 100];
 const SHARP_SAMPLES = 4;
-const STEPS = 48;
-const HIDDEN_BLUR = 3;
-const HALVINGS = 4;
-const A_BIT_FARTHER = 0.02;
-const CLOSE_ENOUGH = 0.08;
-const MIRROR_LEVEL = 0.5;
 const TINY = 1e-4;
 const FARTHEST = 100;
 
@@ -53,38 +46,9 @@ function reflect(map: THREE.CubeTexture, room: Room, centre: Vec3): THREE.Node {
     const { getUV, getTextureLevel } = builder.context as { readonly getUV: () => Direction; readonly getTextureLevel: () => THREE.Node<'float'> };
     if (getUV() === (normalWorld as unknown)) return vec3(0);
     const towards = getUV().toVar();
-    const level = getTextureLevel().mul(LEVELS - 1).toVar();
-    const from = positionWorld.sub(middle).toVar();
-    const pastSurface = (reach: THREE.Node<'float'>): THREE.Node<'float'> => {
-      const place = from.add(towards.mul(reach));
-      return place.length().mul(cubeTexture(map, place).level(int(0)).a).sub(1);
-    };
-    const shell = findShell(positionWorld, towards).toVar();
-    const found = shell.toVar();
-    If(level.lessThan(MIRROR_LEVEL), () => {
-      const before = float(0).toVar();
-      const [wasInFront, isFound] = [bool(true).toVar(), bool(false).toVar()];
-      Loop(STEPS, ({ i }) => {
-        const reach = shell.mul(float(i).add(1).div(STEPS)).toVar();
-        const isInFront = pastSurface(reach).lessThan(0).toVar();
-        If(wasInFront.and(isInFront.not()), () => {
-          const [near, far] = [before.toVar(), reach.toVar()];
-          Loop(HALVINGS, () => {
-            const halfway = near.add(far).mul(0.5).toVar();
-            If(pastSurface(halfway).lessThan(0), () => void near.assign(halfway)).Else(() => void far.assign(halfway));
-          });
-          If(pastSurface(far.add(A_BIT_FARTHER)).lessThan(CLOSE_ENOUGH), () => {
-            found.assign(far);
-            isFound.assign(true);
-            Break();
-          });
-        });
-        wasInFront.assign(isInFront);
-        before.assign(reach);
-      });
-      If(isFound.not().and(pastSurface(shell).greaterThan(CLOSE_ENOUGH)), () => void level.assign(HIDDEN_BLUR));
-    });
-    return cubeTexture(map, from.add(towards.mul(found))).level(level).rgb;
+    const level = getTextureLevel().mul(LEVELS - 1);
+    const place = positionWorld.add(towards.mul(findShell(positionWorld, towards)));
+    return cubeTexture(map, place.sub(middle)).level(level).rgb;
   })();
 }
 
@@ -97,30 +61,21 @@ export function createReflections(rooms: readonly Room[], viewpointOf: (room: Ro
   }));
   return {
     in: (room) => maps.get(room)!.node,
-    capture(renderer, scene, unseen) {
-      const [colours, nearness] = [createCube({ samples: SHARP_SAMPLES, generateMipmaps: true }), createCube({ generateMipmaps: true })];
-      const middle = uniform(new THREE.Vector3());
-      const measure = new THREE.NodeMaterial();
-      measure.fragmentNode = vec4(positionWorld.sub(middle).length().reciprocal(), 0, 0, 1);
+    capture(renderer, scene) {
+      const colours = createCube({ samples: SHARP_SAMPLES, generateMipmaps: true });
       const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2));
       const look = Fn(() => positionWorldDirection.normalize())();
       const blurs = Array.from({ length: LEVELS }, (_, level) => {
         const material = new THREE.NodeMaterial();
         material.side = THREE.BackSide;
         material.depthTest = material.depthWrite = false;
-        material.fragmentNode = gather(colours.texture, nearness.texture, look, level);
+        material.fragmentNode = gather(colours.texture, look, level);
         return material;
       });
       for (const { cube, centre } of maps.values()) {
-        middle.value.set(...centre);
         const eye = new THREE.CubeCamera(NEAR, FAR, colours);
         eye.position.set(...centre);
         eye.update(renderer, scene);
-        const hidden = unseen.filter(({ visible }) => visible);
-        for (const part of hidden) part.visible = false;
-        eye.renderTarget = nearness;
-        drawPlainly(scene, measure, () => eye.update(renderer, scene));
-        for (const part of hidden) part.visible = true;
         const painter = new THREE.CubeCamera(0.1, 10, cube);
         blurs.forEach((material, level) => {
           box.material = material;
@@ -128,13 +83,13 @@ export function createReflections(rooms: readonly Room[], viewpointOf: (room: Ro
           painter.update(renderer, box as unknown as THREE.Scene);
         });
       }
-      for (const used of [colours, nearness, measure, box.geometry, ...blurs]) used.dispose();
+      for (const used of [colours, box.geometry, ...blurs]) used.dispose();
     },
   };
 }
 
-function gather(colours: THREE.CubeTexture, nearness: THREE.CubeTexture, towards: Direction, level: number): THREE.Node {
-  const see = (way: Direction, blur: THREE.Node<'float'> | number) => vec4(cubeTexture(colours, way).level(blur as THREE.Node<'float'>).rgb, cubeTexture(nearness, way).level(blur as THREE.Node<'float'>).r);
+function gather(colours: THREE.CubeTexture, towards: Direction, level: number): THREE.Node {
+  const see = (way: Direction, blur: THREE.Node<'float'> | number) => vec4(cubeTexture(colours, way).level(blur as THREE.Node<'float'>).rgb, 1);
   if (level === 0) return see(towards, 0);
   const rays = spreadRays(level);
   const table = uniformArray(rays.map((ray) => new THREE.Vector4(...ray)), 'vec4');

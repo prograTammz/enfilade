@@ -11,6 +11,7 @@ import { buildFurniture, type Furniture } from './furniture.ts';
 import type { SavedLight } from './light.ts';
 import { createMaterials } from './materials.ts';
 import { buildDoor, buildMeshes, buildStop, turnDoor } from './meshes.ts';
+import { createMirrors } from './mirrors.ts';
 import type { LoadFile } from './pictures.ts';
 import { createReflections } from './reflections.ts';
 import { createRoomLight } from './room-light.ts';
@@ -82,7 +83,8 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   };
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findRoomMaterial));
   const stops = building.swings.map((swing, index) => buildStop(swing, building.leaves[index]!, layout, findRoomMaterial));
-  const pieces = await buildFurniture(furniture, roomLight, sun, reflections, findMaterial);
+  const mirrors = createMirrors(renderer, scene, home.rooms, building);
+  const pieces = await buildFurniture(furniture, roomLight, sun, reflections, mirrors, findMaterial);
   scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findRoomMaterial), ...doors, ...stops, ...pieces);
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
@@ -103,7 +105,14 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     camera.position.set(...position);
     camera.rotation.set(pitch, yaw, 0);
   };
-  const drawScene = (): void => {
+  const drawUnshaded = (draw: () => void): void => {
+    shading.strength.value = 0;
+    draw();
+    shading.strength.value = chosen;
+  };
+  const drawScene = (doorTurns: readonly number[]): void => {
+    camera.updateMatrixWorld();
+    drawUnshaded(() => mirrors.draw(camera, doorTurns));
     shading.prepare();
     renderer.render(scene, camera);
   };
@@ -131,8 +140,8 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       aim(view);
       setGain(gain);
       turnDoors(doorTurns);
-      if (step.kind === 'move') drawScene();
-      if (step.kind === 'sharpen') sharpener.add(step.shift, step.share, gain, drawScene);
+      if (step.kind === 'move') drawScene(doorTurns);
+      if (step.kind === 'sharpen') sharpener.add(step.shift, step.share, gain, () => drawScene(doorTurns));
       if (step.kind !== 'move') sharpener.show();
       return true;
     },
@@ -140,10 +149,11 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       aim(view);
       setGain(eye.adapt(view.position, Infinity));
       await renderer.compileAsync(scene, camera);
-      shading.strength.value = 0;
-      reflections.capture(renderer, scene, pieces.filter(({ material }) => !(material as THREE.Material).depthWrite));
-      shading.strength.value = chosen;
-      drawScene();
+      drawUnshaded(() => {
+        reflections.capture(renderer, scene);
+        mirrors.getReady(camera);
+      });
+      drawScene([]);
       await device.queue.onSubmittedWorkDone();
     },
   };
