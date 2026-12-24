@@ -10,5 +10,6 @@
   { "work": "Phase 4: task 18, the whole apartment, and checkpoint 4", "date": "2026-12-24", "fiveHourPercent": { "before": 3, "after": 21 }, "weeklyPercent": { "before": 38, "after": 40 } },
   { "work": "Phase 5: tasks 19 to 21, reflections, soft shading and sharp when still. The 5-hour window reset during it", "date": "2026-12-24", "fiveHourPercent": { "before": 41, "after": 9 }, "weeklyPercent": { "before": 43, "after": 48 } },
   { "work": "Phase 5: your feedback on checkpoint 5, true mirrors and light that follows the doors", "date": "2026-12-24", "fiveHourPercent": { "before": 9, "after": 72 }, "weeklyPercent": { "before": 48, "after": 56 } },
-  { "work": "Your second look at checkpoint 5: why it looks flat, the slice 2 spec and the wider plan", "date": "2026-12-24", "fiveHourPercent": { "before": 72, "after": 83 }, "weeklyPercent": { "before": 56, "after": 58 } }
+  { "work": "Your second look at checkpoint 5: why it looks flat, the slice 2 spec and the wider plan", "date": "2026-12-24", "fiveHourPercent": { "before": 72, "after": 83 }, "weeklyPercent": { "before": 56, "after": 58 } },
+  { "work": "Your approval, and the plan and tasks of slice 2", "date": "2026-12-24", "fiveHourPercent": { "before": 83, "after": 87 }, "weeklyPercent": { "before": 58, "after": 58 } }
 ]
