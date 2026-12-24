@@ -80,22 +80,28 @@ test('a visitor cannot walk through a table', async () => {
   const browser = await openHidden();
   try {
     const [page, compare] = await Promise.all([browser.newPage({ viewport: SIZE }), browser.newPage()]);
-    const walkOn = async (items: readonly object[]): Promise<number> => {
-      let share = 0;
+    const walkOn = async (items: readonly object[]): Promise<readonly [start: Buffer, end: Buffer]> => {
+      let pictures: readonly Buffer[] = [];
       await withHome('plain', (home) => Object.assign(home, { items }), async (address) => {
         await page.goto(address);
         await expect(page.locator('html')).toHaveAttribute('data-state', 'ready');
+        const start = await page.screenshot();
         await page.keyboard.down('w');
-        await page.waitForTimeout(1200);
-        const [first, second] = [await photographStill(page), await photographStill(page)];
+        await expect.poll(async () => share(start, await page.screenshot())).toBeGreaterThan(0.1);
+        let [last, now] = [start, await page.screenshot()];
+        while ((await share(last, now)) > 0) [last, now] = [now, await photographStill(page)];
         await page.keyboard.up('w');
-        const { different, total } = await countDifferentPixels(compare, first, second);
-        share = different / total;
+        pictures = [start, now];
       });
-      return share;
+      return pictures as readonly [Buffer, Buffer];
     };
-    expect(await walkOn([])).toBeGreaterThan(0.01);
-    expect(await walkOn([table([2.4, 2.55], 90)])).toBeLessThanOrEqual(0.001);
+    const share = async (first: Buffer, second: Buffer): Promise<number> => {
+      const { different, total } = await countDifferentPixels(compare, first, second);
+      return different / total;
+    };
+    const [free, blocked, beside] = [await walkOn([]), await walkOn([table([2.4, 2.55], 90)]), await walkOn([table([4.2, 0.8])])];
+    expect(await share(free[1], blocked[1])).toBeGreaterThan(0.5);
+    expect(await share(free[1], beside[1])).toBeLessThan(0.1);
   } finally {
     await browser.close();
   }
