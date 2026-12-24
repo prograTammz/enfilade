@@ -23,6 +23,7 @@ export async function loadFurniture(home: Home, load: LoadFile, tell: Tell): Pro
     }),
   );
   const { shapeOf, made } = openWorkshop(new Map(models.map(({ name, columns }) => [name, columns])));
-  const [placed, fitted] = [placeItems(items, shapeOf), fitOutRooms(home)];
+  const placed = placeItems(items, shapeOf);
+  const fitted = fitOutRooms(home, placed);
   return { placed: [...placed, ...fitted.placed], made: new Map([...made, ...fitted.made]), files: new Map(models.map(({ name, file }) => [name, file])) };
 }
