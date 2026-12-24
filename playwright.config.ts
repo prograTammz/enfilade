@@ -1,3 +1,15 @@
 import { defineConfig } from '@playwright/test';
 
-export default defineConfig({ testDir: 'e2e', testMatch: '*.test.ts', fullyParallel: true, workers: 3, timeout: 60_000, reporter: 'list' });
+const BAKES = ['bake.test.ts', 'probes.test.ts'];
+
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  workers: 3,
+  timeout: 60_000,
+  reporter: 'list',
+  projects: [
+    { name: 'bakes', testMatch: BAKES, workers: 1 },
+    { name: 'pages', testMatch: '*.test.ts', testIgnore: BAKES },
+  ],
+});
