@@ -24,6 +24,7 @@ const SEEN_THROUGH = 0.3;
 const PASSED_ON = 0.72;
 const DENSER = 0.22;
 const EDGE_ON = 0.2;
+const SCATTERED = 0.4;
 const INK_ROUGHNESS = 0.55;
 const GLASS_SHINE = 0.04;
 const ABOVE = 0.002;
@@ -76,7 +77,7 @@ function keepSunnySidesLit(material: THREE.MeshStandardNodeMaterial, { towards, 
 function letLightThrough(material: THREE.MeshStandardNodeMaterial, sun: SunLight): void {
   const towards = cameraViewMatrix.mul(vec4(...sun.towards, 0)).xyz;
   const layers = normalViewGeometry.dot(positionViewDirection).abs().max(EDGE_ON).reciprocal();
-  material.normalNode = normalViewGeometry.mul(normalViewGeometry.dot(towards).sign());
+  material.normalNode = normalViewGeometry.mul(normalViewGeometry.dot(towards).sign()).add(towards.mul(SCATTERED)).normalize();
   material.colorNode = vec3((material.colorNode ?? materialColor) as THREE.Node<'vec3'>).mul(PASSED_ON).mul(layers.mul(DENSER).negate().exp());
   material.opacityNode = float(SEEN_THROUGH).pow(layers).oneMinus();
   material.side = THREE.DoubleSide;
