@@ -1,11 +1,11 @@
-import { cp, writeFile } from 'node:fs/promises';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { bake } from '../src/agent-tools/bake.ts';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import type { Compared, Spot } from './in-page/light.ts';
-import { copyHome, lookAt, withHome } from './homes.ts';
+import { changeMaterials, copyHome, lookAt, withHome } from './homes.ts';
 import { readPixels } from './pictures.ts';
 import { brightness, findPixel, SIZE, type Place } from './places.ts';
 
@@ -85,6 +85,8 @@ test('a chair gets the light that really arrives there, and none through a wall'
   expect(light['brightSide']!).toBeGreaterThan(light['darkSide']! * 20);
 });
 
+const makeMatt = (material: Record<string, unknown>): void => void Object.assign(material['pbrMetallicRoughness'] as object, { roughnessFactor: 1 });
+
 test('the same table is brighter by the window than across the room, and darkest in the hallway', () =>
   copyHome('sunny', (home) => {
     addRooms(home);
@@ -92,6 +94,8 @@ test('the same table is brighter by the window than across the room, and darkest
     Object.assign(home, { items, sun: { compass: 90, height: 40 } });
   }, async (folder) => {
     await cp('homes/fixtures/plain/models', join(folder, 'models'), { recursive: true });
+    const table = join(folder, 'models/test-table.glb');
+    await writeFile(table, changeMaterials(await readFile(table), makeMatt));
     await writeFile(join(folder, 'light.bin'), await bake(folder, 128));
     const [served, browser] = await Promise.all([serveHome(folder), openHidden()]);
     try {
