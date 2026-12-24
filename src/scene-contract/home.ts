@@ -35,6 +35,12 @@ export interface Texture {
   readonly covers: number;
 }
 
+export interface Tiles {
+  readonly across: number;
+  readonly up: number;
+  readonly joint: number;
+}
+
 export interface Material {
   readonly id: string;
   readonly colour: string;
@@ -42,6 +48,7 @@ export interface Material {
   readonly metal?: boolean;
   readonly texture?: Texture;
   readonly wear?: number;
+  readonly tiles?: Tiles;
 }
 
 export interface Sun {
@@ -209,7 +216,48 @@ export interface Mirror {
   readonly frame: string;
 }
 
-export type Made = Rug | Throw | Curtain | Books | BookPile | Basin | Tap | Toilet | Shower | ShowerScreen | GlassTable | FloorLamp | Mirror;
+export interface CabinetUnit {
+  readonly width: number;
+  readonly doors?: number;
+  readonly hinge?: 'left' | 'right';
+  readonly drawers?: readonly number[];
+  readonly opens?: 'out' | 'down';
+  readonly gap?: boolean;
+  readonly style?: FrontStyle;
+  readonly shelves?: number;
+}
+
+export type FrontStyle = 'flat' | 'framed' | 'slatted';
+
+export interface Cabinets {
+  readonly kind: 'cabinets';
+  readonly depth: number;
+  readonly tall: number;
+  readonly foot?: number;
+  readonly style: FrontStyle;
+  readonly material: string;
+  readonly inside: string;
+  readonly handle: string;
+  readonly plinth?: string;
+  readonly units: readonly CabinetUnit[];
+}
+
+export interface BoardHole {
+  readonly at: Point;
+  readonly width: number;
+  readonly depth: number;
+}
+
+export interface Board {
+  readonly kind: 'board';
+  readonly width: number;
+  readonly depth: number;
+  readonly tall: number;
+  readonly material: string;
+  readonly holes?: readonly BoardHole[];
+}
+
+export type Made = Rug | Throw | Curtain | Books | BookPile | Basin | Tap | Toilet | Shower | ShowerScreen | GlassTable | FloorLamp | Mirror | Cabinets | Board;
 
 export interface Item {
   readonly id: string;

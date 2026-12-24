@@ -1,4 +1,5 @@
-import { USUAL_SUN, USUAL_TIME, type Basin, type BookPile, type Books, type Casing, type Curtain, type Fittings, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Lamp, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Time, type Toilet, type Window, type WindowFrame } from './home.ts';
+import { USUAL_SUN, USUAL_TIME, type Basin, type Board, type BoardHole, type BookPile, type Books, type Cabinets, type CabinetUnit, type Casing, type Curtain, type Fittings, type FloorLamp, type FrontStyle, type GlassTable, type Mirror, type Door, type Home, type Item, type Lamp, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Tiles, type Time, type Toilet, type Window, type WindowFrame } from './home.ts';
+import { findCabinetProblems } from './cabinets.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -91,7 +92,22 @@ const SHOWER_SCREEN: Fields<ShowerScreen> = { kind: exactly('shower-screen'), wi
 const GLASS_TABLE: Fields<GlassTable> = { kind: exactly('glass-table'), width: metres(0.3, 3), depth: metres(0.3, 1.5), tall: metres(0.25, 0.8), material, frame: material };
 const FLOOR_LAMP: Fields<FloorLamp> = { kind: exactly('floor-lamp'), tall: metres(0.8, 2.2), wide: metres(0.2, 0.7), material, shade: material };
 const MIRROR: Fields<Mirror> = { kind: exactly('mirror'), width: metres(0.2, 3), tall: metres(0.2, 3), material, frame: material };
-const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN, books: BOOKS, 'book-pile': BOOK_PILE, basin: BASIN, tap: TAP, toilet: TOILET, shower: SHOWER, 'shower-screen': SHOWER_SCREEN, 'glass-table': GLASS_TABLE, 'floor-lamp': FLOOR_LAMP, mirror: MIRROR };
+const listOf = <T>(meaning: string, example: string): Reader<readonly T[]> => reader(`a list of at least one ${meaning}, such as ${example}`, (value) => Array.isArray(value) && value.length > 0 && value.every(isObject));
+const STYLE = oneOf<FrontStyle>('the look of the fronts', 'flat', 'framed', 'slatted');
+const UNIT: Fields<CabinetUnit> = {
+  width: metres(0.1, 1.5),
+  doors: optional(reader('1 or 2', isWhole(1, 2))),
+  hinge: optional(oneOf('the side of the hinges of a single door, seen from the front', 'left', 'right')),
+  drawers: optional(reader<readonly number[]>('a list of heights in metres from the top drawer down, such as [0.2, 0.28, 0.28]', (value) => Array.isArray(value) && value.length > 0 && value.every((part) => isNumber(part, 0.08, 1)))),
+  opens: optional(oneOf('the way the whole front opens', 'out', 'down')),
+  gap: optional(reader('true to leave room for an appliance, or false', (value) => typeof value === 'boolean')),
+  style: optional(STYLE),
+  shelves: optional(reader('a whole number of shelves between 0 and 8', isWhole(0, 8))),
+};
+const CABINETS: Fields<Cabinets> = { kind: exactly('cabinets'), depth: metres(0.15, 1), tall: metres(0.1, 4), foot: optional(metres(0.03, 0.3)), style: STYLE, material, inside: material, handle: material, plinth: optional(material), units: listOf<CabinetUnit>('cabinet from left to right', '[{ "width": 0.6, "doors": 1, "hinge": "left" }, { "width": 0.8, "drawers": [0.2, 0.28, 0.28] }]') };
+const HOLE: Fields<BoardHole> = { at: point, width: metres(0.02, 5), depth: metres(0.02, 5) };
+const BOARD: Fields<Board> = { kind: exactly('board'), width: metres(0.005, 10), depth: metres(0.005, 5), tall: metres(0.005, 5), material, holes: optional(listOf<BoardHole>('hole', '[{ "at": [0, 0], "width": 0.6, "depth": 0.4 }], measured from the middle of the board')) };
+const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN, books: BOOKS, 'book-pile': BOOK_PILE, basin: BASIN, tap: TAP, toilet: TOILET, shower: SHOWER, 'shower-screen': SHOWER_SCREEN, 'glass-table': GLASS_TABLE, 'floor-lamp': FLOOR_LAMP, mirror: MIRROR, cabinets: CABINETS, board: BOARD };
 const isMade = (value: unknown): value is Made['kind'] => typeof value === 'string' && Object.hasOwn(MAKES, value);
 const MAKE = { kind: reader<Made['kind']>(`one of ${Object.keys(MAKES).map((kind) => `"${kind}"`).join(', ')}`, isMade) };
 
@@ -109,6 +125,7 @@ const ITEM: Fields<Item> = {
 const TEXTURE_EXAMPLE = '{ "folder": "textures/oak", "covers": 2 }, where "covers" is how many metres one picture covers';
 const isPath = (value: unknown, ending: string): boolean => typeof value === 'string' && value.endsWith(ending) && /^[\w-]+(\/[\w-]+)*$/.test(value.slice(0, value.length - ending.length));
 
+const TILES: Fields<Tiles> = { across: metres(0.02, 5), up: metres(0.02, 5), joint: metres(0.0005, 0.02) };
 const MATERIAL: Fields<Material> = {
   id,
   colour: reader('the average colour, such as "#b08a5e"', isColour),
@@ -116,6 +133,7 @@ const MATERIAL: Fields<Material> = {
   metal: optional(reader('true for bare metal and mirrors, or false', (value) => typeof value === 'boolean')),
   texture: optional(reader<Texture>(TEXTURE_EXAMPLE, (value) => isObject(value) && Object.keys(value).length === 2 && isPath(value['folder'], '') && isNumber(value['covers'], 0.01, 100))),
   wear: optional(reader('a number between 0 for brand-new and 1 for worn', (value) => isNumber(value, 0, 1))),
+  tiles: { ...optional(thing<Tiles>('size of the tiles', '{ "across": 1.2, "up": 0.6, "joint": 0.002 }')), inside: TILES as unknown as Readonly<Record<string, Reader<unknown>>> },
 };
 
 const degrees = (meaning: string, least: number, most: number): Reader<number> => reader(`a number of degrees between ${least} and ${most}, ${meaning}`, (value) => isNumber(value, least, most));
@@ -185,6 +203,15 @@ function findOpeningProblems(item: string, entry: Loose): readonly Problem[] {
   return findFieldProblems(item, kind === undefined ? {} : { kind }, KIND);
 }
 
+function findPartProblems(item: string, make: Made): readonly Problem[] {
+  const readEach = (name: string, entries: readonly object[], fields: Readonly<Record<string, Reader<unknown>>>): readonly Problem[] =>
+    entries.flatMap((entry, index) => findFieldProblems(item, entry as Loose, fields).map(({ problem, fix }) => ({ item, problem: `In "${name}", number ${index + 1}: ${problem}`, fix })));
+  if (make.kind === 'board') return readEach('holes', make.holes ?? [], HOLE);
+  if (make.kind !== 'cabinets') return [];
+  const broken = readEach('units', make.units, UNIT);
+  return broken.length > 0 ? broken : findCabinetProblems(item, make);
+}
+
 function findItemProblems(item: string, entry: Loose): readonly Problem[] {
   const { model, make } = entry;
   const problems = findFieldProblems(item, entry, ITEM);
@@ -193,9 +220,10 @@ function findItemProblems(item: string, entry: Loose): readonly Problem[] {
   if (!isObject(make)) return problems;
   const { kind } = make;
   const found = isMade(kind) ? findFieldProblems(item, make, MAKES[kind]) : findFieldProblems(item, kind === undefined ? {} : { kind }, MAKE);
+  const parts = isMade(kind) && found.length === 0 ? findPartProblems(item, make as unknown as Made) : [];
   const isAdrift = (kind === 'throw' || kind === 'books') && entry['on'] === undefined;
   const adrift = isAdrift ? [{ item, problem: `It is not on anything, but its shape depends on what is below it.`, fix: kind === 'books' ? 'Add "on": the "id" of the shelf to fill, with the same "at" and "turn".' : 'Add "on": the "id" of the item it lies on.' }] : [];
-  return [...problems, ...found.map(({ problem, fix }) => ({ item, problem: `In "make": ${problem}`, fix })), ...adrift];
+  return [...problems, ...[...found, ...parts].map(({ problem, fix }) => ({ item, problem: `In "make": ${problem}`, fix })), ...adrift];
 }
 
 export interface ReadHome {
