@@ -8,7 +8,8 @@ import { readPixels, type Pixel } from './pictures.ts';
 import { brightness, findPixel, SIZE, spread, type Place } from './places.ts';
 
 const BESIDE_LEGS: readonly Place[] = [[1.89, 0, 2.25], [3.11, 0, 2.25]];
-const table = { id: 'table', model: 'test-table', room: 'main', at: [2.5, 1.9], turn: 0 };
+const MIDDLE = [2.5, 1.9];
+const AGAINST_THE_WALL = [2.5, 3.6];
 
 async function look(page: Page, address: string, from: Place, at: Place, contact: 'on' | 'off'): Promise<Buffer> {
   const write = ([x, y, z]: Place): string => [x, z, y].join();
@@ -23,11 +24,11 @@ async function readShades(page: Page, address: string, from: Place, at: Place, p
   return shaded.map((pixel, index) => brightness(pixel) / Math.max(brightness(plain[index]!), 1));
 }
 
-async function withPage(use: (page: Page, address: string) => Promise<void>, changeTable = (file: Buffer): Buffer => file): Promise<void> {
+async function withPage(use: (page: Page, address: string) => Promise<void>, at = MIDDLE, changeTable = (file: Buffer): Buffer => file): Promise<void> {
   const browser = await openHidden();
   try {
     const page = await browser.newPage({ viewport: SIZE });
-    await copyHome('plain', (home) => Object.assign(home, { items: [table], sun: { compass: 180, height: 80 } }), async (folder) => {
+    await copyHome('plain', (home) => Object.assign(home, { items: [{ id: 'table', model: 'test-table', room: 'main', at, turn: 0 }], sun: { compass: 180, height: 80 } }), async (folder) => {
       const file = join(folder, 'models/test-table.glb');
       await writeFile(file, changeTable(await readFile(file)));
       const served = await serveHome(folder);
@@ -53,8 +54,18 @@ test('the floor darkens beside the table legs, and nowhere else', () =>
 test('parts that are cut away by a picture shade nothing', () =>
   withPage(
     async (page, address) => expect(Math.min(...(await shadeAt(page, address, BESIDE_LEGS)))).toBeGreaterThan(0.98),
+    MIDDLE,
     (file) => changeMaterials(file, cutAllAway),
   ));
+
+test('a wall seen from the side has no dark edge where a table hides it', () =>
+  withPage(async (page, address) => {
+    const [from, at]: readonly Place[] = [[0.7, 1.55, 3.75], [2.2, 0.7, 3.95]];
+    const wall = spread(0.2, 0.6, 9).flatMap((up) => spread(1.6, 2.1, 26).map((east): Place => [east, up, 4]));
+    const shades = await readShades(page, address, from!, at!, wall.map((place) => findPixel(place, from!, at!)!));
+    expect(Math.min(...shades)).toBeGreaterThan(0.65);
+    expect(Math.min(...shades)).toBeLessThan(0.92);
+  }, AGAINST_THE_WALL));
 
 test('the shading stays put on the floor while the visitor walks', () =>
   withPage(async (page, address) => {
