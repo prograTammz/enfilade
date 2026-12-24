@@ -2,7 +2,7 @@ import type { Intent } from '../controls/intent.ts';
 import { buildHome } from '../home-builder/build-home.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import { findDoorAhead } from '../navigation/door-ahead.ts';
-import { chooseStart, createWalker } from '../navigation/walker.ts';
+import { chooseStart, createWalker, type Start } from '../navigation/walker.ts';
 import { buildItemBlocks, buildSolids } from '../physics/solids.ts';
 import { createWorld } from '../physics/world.ts';
 import { createDrawing, type PictureSize, type View } from '../rendering/draw.ts';
@@ -24,12 +24,15 @@ export interface Engine {
   readonly doorAhead: DoorAhead | null;
   useDoorAhead(): void;
   useDoorAt(across: number, up: number): void;
+  readonly time: string;
+  readonly stand: Start;
   resize(size: PictureSize): void;
 }
 
 export interface Choices {
   readonly hasContactShading?: boolean;
   readonly time?: string;
+  readonly stand?: Start;
 }
 
 const FARTHEST_TAP = 4;
@@ -39,7 +42,7 @@ export function lookFrom(position: Vec3, target: Vec3): View {
   return { position, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)) };
 }
 
-export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, size: PictureSize, load: LoadFile, tell: Tell = () => {}, { time: wanted, ...choices }: Choices = {}): Promise<Engine> {
+export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, size: PictureSize, load: LoadFile, tell: Tell = () => {}, { time: wanted, stand, ...choices }: Choices = {}): Promise<Engine> {
   const time = chooseTime(home, wanted);
   const loading = createLoading({ building: 1, furniture: 3, physics: 2, drawing: 3, picture: 4 }, tell);
   const building = await loading.run('building', () => buildHome(home));
@@ -49,9 +52,14 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
     loading.run('physics', () => createWorld([...blocks, ...furniture.placed.flatMap(buildItemBlocks)], building.swings)),
     loading.run('drawing', () => loadLight(home, time, load, furniture.files).then((light) => createDrawing(canvas, { home, time, building, blocks, furniture, light, ...choices }, size, load))),
   ]);
-  const walker = createWalker(world, chooseStart(home, building.holes));
+  const walker = createWalker(world, stand ?? chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));
   return {
+    time: time.id,
+    get stand(): Start {
+      const { position, yaw, pitch } = walker.view;
+      return { place: [position[0], position[2]], yaw, pitch };
+    },
     walk: (intent, seconds) => void drawing.draw(walker.update(intent, seconds), walker.doorTurns, seconds),
     get doorAhead() {
       const door = findDoorAhead(world, walker.view);

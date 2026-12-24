@@ -17,6 +17,7 @@ const STEP_INSIDE = 0.9;
 export interface Start {
   readonly place: Point;
   readonly yaw: number;
+  readonly pitch?: number;
 }
 
 export interface Walker {
@@ -38,10 +39,10 @@ export function chooseStart({ rooms }: Home, holes: readonly Hole[]): Start {
   return { place: [0, 1].map((axis) => outline.reduce((sum, corner) => sum + corner[axis]!, 0) / outline.length) as unknown as Point, yaw: 0 };
 }
 
-export function createWalker({ body, doors }: World, { place, yaw: firstYaw }: Start): Walker {
+export function createWalker({ body, doors }: World, { place, yaw: firstYaw, pitch: firstPitch = 0 }: Start): Walker {
   body.placeAt(...place);
   let yaw = firstYaw;
-  let pitch = 0;
+  let pitch = firstPitch;
   let velocity: Point = [0, 0];
   let previous: Vec3 = body.feet;
   let current: Vec3 = previous;
