@@ -8,10 +8,15 @@ import { LEVELS, SIDE, spreadRays } from './blur.ts';
 export interface Reflections {
   in(room: string): THREE.Node;
   capture(renderer: THREE.WebGPURenderer, scene: THREE.Scene): void;
+  refresh(first: string | undefined): void;
+  work(renderer: THREE.WebGPURenderer, scene: THREE.Scene): boolean;
 }
+
+type Step = (renderer: THREE.WebGPURenderer, scene: THREE.Scene) => void;
 
 const [NEAR, FAR] = [0.02, 100];
 const SHARP_SAMPLES = 4;
+const SIDES = 6;
 const TINY = 1e-4;
 const FARTHEST = 100;
 
@@ -59,33 +64,60 @@ export function createReflections(rooms: readonly Room[], viewpointOf: (room: Ro
     cube.texture.mipmaps = Array.from({ length: LEVELS }, (_, level) => ({ width: SIDE >> level, height: SIDE >> level })) as unknown as typeof cube.texture.mipmaps;
     return [room.id, { cube, centre, node: reflect(cube.texture, room, centre) }];
   }));
+  const colours = createCube({ samples: SHARP_SAMPLES, generateMipmaps: true });
+  const [eye, painter, box] = [new THREE.CubeCamera(NEAR, FAR, colours), new THREE.CubeCamera(0.1, 10, colours), new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2))];
+  const look = Fn(() => positionWorldDirection.normalize())();
+  const blurs = Array.from({ length: LEVELS }, (_, level) => {
+    const material = new THREE.NodeMaterial();
+    material.side = THREE.BackSide;
+    material.depthTest = material.depthWrite = false;
+    material.fragmentNode = gather(colours.texture, look, level);
+    return material;
+  });
+  const listSteps = (room: string): readonly Step[] => {
+    const { cube, centre } = maps.get(room)!;
+    return [
+      ...Array.from({ length: SIDES }, (_, side): Step => (renderer, scene) => {
+        eye.position.set(...centre);
+        drawSide(renderer, scene, eye, side);
+      }),
+      ...blurs.map((material, level): Step => (renderer) => {
+        box.material = material;
+        Object.assign(painter, { renderTarget: cube, activeMipmapLevel: level });
+        painter.update(renderer, box as unknown as THREE.Scene);
+      }),
+    ];
+  };
+  let waiting: readonly Step[] = [];
   return {
     in: (room) => maps.get(room)!.node,
     capture(renderer, scene) {
-      const colours = createCube({ samples: SHARP_SAMPLES, generateMipmaps: true });
-      const box = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2));
-      const look = Fn(() => positionWorldDirection.normalize())();
-      const blurs = Array.from({ length: LEVELS }, (_, level) => {
-        const material = new THREE.NodeMaterial();
-        material.side = THREE.BackSide;
-        material.depthTest = material.depthWrite = false;
-        material.fragmentNode = gather(colours.texture, look, level);
-        return material;
-      });
-      for (const { cube, centre } of maps.values()) {
-        const eye = new THREE.CubeCamera(NEAR, FAR, colours);
-        eye.position.set(...centre);
-        eye.update(renderer, scene);
-        const painter = new THREE.CubeCamera(0.1, 10, cube);
-        blurs.forEach((material, level) => {
-          box.material = material;
-          painter.activeMipmapLevel = level;
-          painter.update(renderer, box as unknown as THREE.Scene);
-        });
-      }
-      for (const used of [colours, box.geometry, ...blurs]) used.dispose();
+      waiting = [];
+      for (const room of maps.keys()) for (const step of listSteps(room)) step(renderer, scene);
+    },
+    refresh(first) {
+      waiting = [...maps.keys()].toSorted((a, b) => Number(b === first) - Number(a === first)).flatMap(listSteps);
+    },
+    work(renderer, scene) {
+      const [step, ...rest] = waiting;
+      step?.(renderer, scene);
+      waiting = rest;
+      return step !== undefined;
     },
   };
+}
+
+function drawSide(renderer: THREE.WebGPURenderer, scene: THREE.Scene, eye: THREE.CubeCamera, side: number): void {
+  if (eye.coordinateSystem !== renderer.coordinateSystem) {
+    eye.coordinateSystem = renderer.coordinateSystem;
+    eye.updateCoordinateSystem();
+  }
+  eye.updateMatrixWorld();
+  const before = renderer.getRenderTarget();
+  eye.renderTarget.texture.mipmapsAutoUpdate = side === SIDES - 1;
+  renderer.setRenderTarget(eye.renderTarget as unknown as THREE.RenderTarget, side);
+  renderer.render(scene, eye.children[side] as THREE.PerspectiveCamera);
+  renderer.setRenderTarget(before);
 }
 
 function gather(colours: THREE.CubeTexture, towards: Direction, level: number): THREE.Node {
