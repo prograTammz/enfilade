@@ -12,13 +12,15 @@ const CENTRE = { room: 'room', at: [2.5, 2], height: 2 };
 const LAMP = { id: 'lamp', lumens: 1000, kelvin: 4000 };
 const HOLDER = { id: 'floor-lamp', make: { kind: 'floor-lamp', tall: 1.6, wide: 0.42, material: 'black', shade: 'linen' }, room: 'room', at: [2.5, 2], turn: 0 };
 
-const lightOn = (places: readonly Place[], facing: Place, change: (home: any) => void): Promise<readonly number[]> =>
+const lightFacing = (spots: readonly { readonly place: Place; readonly facing: Place }[], change: (home: any) => void): Promise<readonly number[]> =>
   copyHome('sunny', withoutTrim((home: any) => {
     home.rooms[0] = { ...home.rooms[0], floor: 'black', walls: 'black', ceiling: 'black' };
     Object.assign(home, { items: [], openings: [], materials: [{ id: 'black', colour: '#000000', roughness: 1 }, { id: 'linen', colour: '#e8dcc4', roughness: 1 }], lamps: [{ ...LAMP, ...CENTRE }] });
     home.openings = [{ id: 'front-door', kind: 'door', wall: ['room', 1], at: 0.5, width: 0.9, height: 2.1, hinge: 'start', swing: 'in' }];
     change(home);
-  }), (folder) => runInPage(folder, 'lightFromLamps', [places.map((place) => ({ place, facing })), RAYS]));
+  }), (folder) => runInPage(folder, 'lightFromLamps', [spots, RAYS]));
+
+const lightOn = (places: readonly Place[], facing: Place, change: (home: any) => void): Promise<readonly number[]> => lightFacing(places.map((place) => ({ place, facing })), change);
 
 test('a bare bulb lights a black room as much as physics says', async () => {
   const places = spread(0.3, 4.7, 12).map((x): Place => [x, 0, 2.2]);
@@ -43,11 +45,14 @@ test('a spot lights the floor under it as its beam says, and nothing beyond', as
 });
 
 test('light leaves a lampshade above and below, and only softly through the cloth', async () => {
-  const onWall = (height: number): Place => [0, height, 2];
-  const [low, behindCloth, high] = await lightOn([onWall(0.2), onWall(1.45), onWall(2.6)], [1, 0, 0], (home) => {
+  const found = await lightFacing([-60, 0, 60].map((degrees) => {
+    const [out, up] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+    return { place: [2.5 + out, 1.47 + up, 2], facing: [-out, -up, 0] };
+  }), (home) => {
     home.items = [HOLDER];
     home.lamps = [{ ...LAMP, item: 'floor-lamp' }];
   });
-  expect(behindCloth!).toBeGreaterThan(0.0005);
-  expect(Math.min(low!, high!)).toBeGreaterThan(behindCloth! * 1.2);
+  const [below, behindCloth, above] = found;
+  expect(behindCloth!).toBeGreaterThan(0.005);
+  expect(Math.min(below!, above!), String(found)).toBeGreaterThan(behindCloth! * 1.2);
 });
