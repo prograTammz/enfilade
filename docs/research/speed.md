@@ -62,3 +62,38 @@ The page's own report:
 - The earlier checkpoints used the kinder report, so their late pictures may be undercounted too. `enfilade tour` in task 22 has to count finished pictures.
 - Run 5 drew 2.8 times as many pixels at the same rate, so there is room for the reflections and shading of phase 5.
 - The walk passes the hallway, the sofa, the dining table and the bookshelves. It does not enter the bathroom.
+
+## Checkpoint 5, 24 December 2026: reflections, soft shading and sharp when still
+
+The same laptop and browser, and the same 20 second walk after 2 seconds of warming up. These numbers count when the graphics chip finished each picture.
+
+| Drawn at | Soft shading | Finished a second | Over 12.5 ms after the one before | Longest wait | Our own work, most |
+|---|---|---|---|---|---|
+| 1920 x 1080 | on, first version | 117.3 | 20 of 2580 | 572 ms | 14.2 ms |
+| 1920 x 1080 | off | 120 | 338 of 2564 | 22.4 ms | 7 ms |
+| 3840 x 2160 | on, first version | 51.9 | 1093 of 1111 | 27.5 ms | 8.9 ms |
+| 3840 x 2160 | off | 120 | 78 of 2568 | 16.1 ms | 4.6 ms |
+| 3840 x 2160 | on, at a capped size | 120.1 | 20 of 2570 | 17.6 ms | 8.2 ms |
+| 6400 x 3600 | on, at a capped size | 71.6 | 1330 of 1535 | 27.9 ms | 8.1 ms |
+| 3840 x 2160 | on, as it is now | 114.8 | 109 of 2355 | 18.6 ms | 2.1 ms |
+| 3840 x 2160 | on, as it is now | 120.2 | 81 of 2564 | 17.5 ms | 7.3 ms |
+| 3840 x 2160 | on, as it is now | 120.2 | 62 of 2563 | 17.7 ms | 7.7 ms |
+
+- The first version of the soft shading read distances from a full-size picture, so its cost grew with the window. Now both the distances and the shade are drawn at no more than 960 x 540.
+- In the first row the browser itself stopped asking for pictures once, for 526 ms. It did not happen again in the other runs. The rest of that run was at full speed.
+- "As it is now" adds smoothing along slanted surfaces. Its first walk fell to 114.8 and the next two did not. Four short runs, taking turns with the version before, showed no difference, so the laptop was probably busy.
+- 6400 x 3600 fell from 120 to 72 since checkpoint 4. That is 3 times as many pixels as this laptop's own screen, which has 3456 x 2234.
+- The walk still does not enter the bathroom or stand in front of the large mirror.
+
+Standing still, at 3840 x 2160. The page draws 16 pictures and then stops:
+
+| View | Middle time between finished pictures | Sharp after |
+|---|---|---|
+| The large mirror fills the view | 13.5 ms | 249 ms |
+| Along the hallway to the mirror | 8.9 ms | 170 ms |
+| Sofa, glass table and curtains | 9.8 ms | 197 ms |
+| A wall | 7.6 ms | 133 ms |
+
+These times include the averaging. The first line suggests that walking right up to the large mirror runs below 120 a second at this size. Task 22 measures that.
+
+The page is ready 2.2 to 3 seconds after opening it from the same laptop, reflections included.
