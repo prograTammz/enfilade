@@ -14,7 +14,7 @@ import { layOutProbes } from '../rendering/probes.ts';
 import { loadFurniture } from '../runtime/load-furniture.ts';
 import { loadFile, loadHome } from './load.ts';
 
-const CORNERS_TOGETHER = 6;
+const CORNERS_TOGETHER = 4;
 
 async function toText(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const reader = new FileReader();

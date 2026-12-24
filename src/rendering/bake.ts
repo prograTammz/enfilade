@@ -27,7 +27,7 @@ export type Lighting = { readonly kind: 'daylight'; readonly through?: readonly 
 export interface Tracer {
   readonly layout: LightLayout;
   lightSurfaces(rays: number, tell?: (done: number) => void): Promise<Float32Array>;
-  lightPoints(places: Float32Array, facings: Float32Array, rays: number): Promise<Float32Array>;
+  lightPoints(places: Float32Array, facings: Float32Array, rays: number, across?: number): Promise<Float32Array>;
   dispose(): void;
 }
 
@@ -116,22 +116,22 @@ export async function startTracer(home: Home, building: Building, blocks: readon
       mapper.addObjects([...buildMeshes(facesOf(building), layout, findMaterial)]);
       return smoothLight(await trace(renderer, mapper, rays, tell), layout);
     },
-    async lightPoints(places, facings, rays) {
+    async lightPoints(places, facings, rays, across = TEXELS_ACROSS) {
       const side = Math.ceil(Math.sqrt(places.length / 3));
       const [placeTable, facingTable] = [createTable(places, side), createTable(facings, side)];
-      const cell = ivec2(screenCoordinate.xy).div(TEXELS_ACROSS);
-      const mapper = new LightMapper(renderer, side * TEXELS_ACROSS, () => lightAt(textureLoad(placeTable, cell).xyz, textureLoad(facingTable, cell).xyz));
+      const cell = ivec2(screenCoordinate.xy).div(across);
+      const mapper = new LightMapper(renderer, side * across, () => lightAt(textureLoad(placeTable, cell).xyz, textureLoad(facingTable, cell).xyz));
       const sheet = new THREE.PlaneGeometry();
       sheet.setAttribute('uv1', sheet.getAttribute('uv'));
       mapper.addObjects([new THREE.Mesh(sheet, new THREE.NodeMaterial())]);
-      const texels = await trace(renderer, mapper, rays / TEXELS_ACROSS ** 2, () => {});
+      const texels = await trace(renderer, mapper, rays / across ** 2, () => {});
       [placeTable, facingTable].forEach((table) => table.dispose());
       return Float32Array.from(places, (_, index) => {
         const [point, channel] = [Math.floor(index / 3), index % 3];
-        const [column, row] = [(point % side) * TEXELS_ACROSS, Math.floor(point / side) * TEXELS_ACROSS];
+        const [column, row] = [(point % side) * across, Math.floor(point / side) * across];
         let sum = 0;
-        for (let down = 0; down < TEXELS_ACROSS; down += 1) for (let across = 0; across < TEXELS_ACROSS; across += 1) sum += texels[((row + down) * side * TEXELS_ACROSS + column + across) * 3 + channel]!;
-        return sum / TEXELS_ACROSS ** 2;
+        for (let down = 0; down < across; down += 1) for (let right = 0; right < across; right += 1) sum += texels[((row + down) * side * across + column + right) * 3 + channel]!;
+        return sum / across ** 2;
       });
     },
     dispose() {

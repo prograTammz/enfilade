@@ -91,7 +91,7 @@ export async function lightItems(tracer: Pick<Tracer, 'lightPoints'>, placed: re
     });
   }
   if (count === 0) return new Uint32Array(0);
-  const lights = await tracer.lightPoints(Float32Array.from(places), Float32Array.from(facings), rays);
+  const lights = await tracer.lightPoints(Float32Array.from(places), Float32Array.from(facings), rays, 1);
   const brightest = lights.reduce((sum, light) => sum + light, 0) / lights.length;
   const [sums, totals] = [new Float64Array(count * 3), new Float64Array(count)];
   owners.forEach((joint, sample) => {
