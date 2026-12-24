@@ -1,0 +1,132 @@
+# Spec: A home that looks real (slice 2)
+
+Status: **proposed 24 December 2026, not approved.** It builds on the [slice 1 spec](SPEC-slice-1-apartment.md). Commands, code style and rules stay the same unless this page says otherwise.
+
+## Objective
+
+Someone who walks through the apartment should think of a real home, by day and by lamplight. At checkpoint 5 the user said:
+
+> "it doesn't look like a real home, it still looks like bland 3D render from early 2010s even a minecraft shader can do better"
+
+The causes are in [why it looks flat](../docs/research/why-it-looks-flat.md). The main one is that the light is calculated for empty rooms.
+
+## What you asked for
+
+| Your words | What you can do at the end |
+|---|---|
+| "Add more lights" | Switch seven groups of lamps, each with its own colour and strength |
+| "dark and night options" | Choose morning, late afternoon, dusk or night |
+| "see how different light sources act together" | Mix any lamps with any time of day. Their light adds up as it does in reality |
+| "add another room which is the same exact kitchen" | Walk from the hallway into your kitchen, with its 51 doors and drawers that open |
+| "bathroom door add a gap at bottom" | Shut the door and see light come in under it |
+| "close the curtains to block the direct light but dont make it blackout" | Close them. The sun patches go, the cloth glows, and the room stays softly lit |
+| "it doesn't look like a real home" | Judge one finished corner first, before the rest is built |
+
+## Decisions to approve
+
+1. **One corner first.** The sofa corner gets everything in the next section, in late afternoon and at night. You judge it beside photos 1 and 4 and your kitchen. If you say no, we change the method before spending time on the other rooms.
+2. **Light is calculated with the furniture in place.** This gives the biggest gain. The price comes in slice 3: when someone moves a sofa, the light around it must be worked out again. Slice 3 has to solve that.
+3. **Light is saved in layers, one for each source,** and added up while you walk: sky, sun, each lamp group, closed curtains and the gap under a door. Switching a lamp then costs nothing to calculate.
+4. **Four times of day, not a slider.** Sunlight bounces differently for each position of the sun, and each position needs its own layer.
+5. **Closed curtains and door gaps work the same way.** Both are openings that glow with the light behind them. The engine gets one general feature, not two special cases.
+6. **Your kitchen keeps its shapes, colours and textures, but gets new light.** Its saved light only fits its own lamps, with nothing beside it. We do not copy its program code.
+7. **Your kitchen stays out of the public repository.** Enfilade is public on GitHub. The kitchen gets its own private repository that only your two Macs hold. The public apartment stays without it, and engine tests use a small made-up kitchen.
+8. **Phase 6 of slice 1 moves to the end of this slice.** The tour, iPhone test, public guide, your camera spots and the surprise home then test the version that matters, once.
+
+## How it gets its real look
+
+In this order. Each step is judged in the sofa corner before the next one.
+
+1. **Light:** furniture takes part in the calculation. Sofas, shelves, tables and cabinets get their own finely saved light. Relief also shows in bounced light.
+2. **Lamps:** real lumens and colour temperature. Lampshades let light through, and shadows are soft near a lampshade and sharper near a small bulb.
+3. **The building:** skirting boards, door and window frames, handles, sockets, switches, ceiling lamps, and slightly rounded edges. The engine builds them from the home file, so every home gets them.
+4. **Surfaces:** wear and smudges in the shine, uneven paint, tiles that differ a little, a second fine layer for looking closely, soft fuzz on cloth, and light through curtains and leaves.
+5. **Camera:** it adapts to what you look at, as an eye does. Windows may burn out by day, lamps get a little glare, and night stays dark.
+
+## The lamps
+
+| Lamp | Room | Light |
+|---|---|---|
+| Floor lamp, already there | Living room | Very warm, through a shade |
+| Lamp over the dining table | Living room | Warm, downwards |
+| Screen on the bookshelf | Living room | Cold and weak |
+| Ceiling lamp | Hallway | Warm white |
+| Lamp at the mirror | Bathroom | Neutral |
+| Ceiling spots | Kitchen | As in your kitchen |
+| Strips under the cabinets | Kitchen | As in your kitchen |
+
+Outside at night there is a dark sky and faint street light.
+
+## The home file
+
+```json
+{
+  "times": [{ "id": "late-afternoon", "sun": { "compass": 255, "height": 10.5 }, "sky": "sky/afternoon" }],
+  "openings": [{ "id": "bathroom-door", "gap": 0.012 }],
+  "lamps": [{ "id": "floor-lamp-bulb", "item": "floor-lamp", "lumens": 800, "kelvin": 2700, "switch": "reading" }],
+  "curtains": [{ "window": "south-window", "items": ["curtain-a", "curtain-b"], "lets-through": 0.35 }]
+}
+```
+
+Homes without these entries keep working and look as they did.
+
+## Controls
+
+- **E, or a tap,** works on whatever you look at: door, curtain, lamp switch, cabinet or drawer.
+- **A small panel** has the four times of day and all lamp groups. It works with keyboard, mouse and touch.
+
+## What each module does in this slice
+
+| Module | In this slice |
+|---|---|
+| `scene-contract` | Times, lamps, curtains, door gaps and trim, with errors that say how to fix them |
+| `asset-pipeline` | Bring in the kitchen as one room with moving parts. Give large pieces their own place in the saved light |
+| `home-builder` | Skirting boards, frames, sockets, rounded edges, gaps under doors |
+| `rendering` | Light layers, lamps, curtains that let light through, surfaces, camera |
+| `physics` | Curtains, cabinet doors and drawers that move and do not pass through you |
+| `controls` | Use what you look at, and the panel |
+| `runtime` | Load the light for the current time first and the rest afterwards |
+| `agent-tools` | Pictures and checks for any time, lamps, curtains and doors |
+
+## Testing
+
+As in slice 1: unit tests for calculations, browser tests for what you see, and each fault gets a test that fails first. New here:
+
+- **Known answers:** a bare bulb in a plain test room must give the light level that physics predicts.
+- **Adding up:** two lamps together must equal the sum of each one alone.
+- **Darkness:** with everything off, a closed room must be dark.
+
+## Success criteria
+
+1. **It looks real.** You approve the sofa corner, and later all rooms, beside the photos. Your words are written down.
+2. **It is your kitchen.** Every visible measurement is within 1 mm of the original, and all 51 moving parts open as they did there. You compare the two side by side.
+3. **Lamps are right.** Light from a bare bulb is within 5% of the physical value. Two lamps together are within 2% of their sum.
+4. **Night is dark.** At night, with all lamps off and the door shut and without a gap, the bathroom gets less than 1% of its light with the lamp on.
+5. **The gap shows.** With a 12 mm gap, light lies on the bathroom floor behind the shut door and fades with distance. Without a gap there is none.
+6. **Curtains soften.** Closed, they leave no sharp sun patch, and the room keeps between 10% and 40% of its light.
+7. **Fast.** The laptop limit stays: at least 118 pictures a second at 1080p and no wait over 25 ms. It now also holds with all lamps on, in the kitchen, and while you switch lamps or the time of day.
+8. **Small enough.** The first visit downloads at most 25 MB before you can walk. Models, textures, sky and light take 13 MB today, without the kitchen.
+9. **Nothing breaks.** All tests of slice 1 still pass, and the engine still contains nothing about the apartment or the kitchen.
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| It still does not look real enough | The one-corner test finds out early, before most of the work |
+| Too much saved light to download. A full layer takes almost 2 MB today, and there will be more than ten | Each layer only holds the rooms its source reaches. The current time loads first |
+| The kitchen has about 289,000 triangles | Simplify what nobody can see, and leave out drawer contents while a drawer is shut. Measure before going on |
+| Many lamps with shadows cost too much | Their shadows are saved, and only redrawn when a door or curtain moves |
+| The calculation gets slow with furniture | It runs on the mini. A quick, rough version serves for trying things out |
+
+## Boundaries
+
+- **Ask first:** the list of downloads. We need a dusk sky and a night sky, and probably better textures and a few lamps and small items. You get the full list with sizes and licences, all free to use.
+- **Changed:** slice 1 forbade copying anything from your kitchen. You asked for the kitchen itself, so its shapes, colours and textures may now be used in your apartment. Its code may not.
+- **Never:** put your kitchen, or pictures of it, on GitHub without your clear yes.
+
+## Out of scope
+
+- Moving furniture: slice 3.
+- A free time-of-day slider, weather and moving clouds.
+- Calculating bounced light live, as GTA VI does. Browsers give no access to the hardware for it.
+- Full quality on the iPhone: slice 5. This slice only has to run there steadily.
