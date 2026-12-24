@@ -20,7 +20,7 @@ export interface ProbeLayout {
 export const SLOTS = 7;
 export const NOWHERE = -1;
 
-const GAP = 0.25;
+const GAP = 0.2;
 const FROM_WALL = 0.08;
 const LARGEST_SIDE = 2048;
 const ROUNDING = 1e-6;

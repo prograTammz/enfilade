@@ -19,13 +19,13 @@ function lightFrom(numbers: readonly number[], facing: Vec3): Vec3 {
 }
 
 describe('light points in a room', () => {
-  test('are at most 25 cm apart, and reach every wall, the floor and the ceiling', () => {
+  test('are at most 20 cm apart, and reach every wall, the floor and the ceiling', () => {
     const layout = layOutProbes(roomsOf('plain'));
     layout.rooms.forEach(({ low, last, perMetre }, index) => {
       const { outline, height } = roomsOf('plain')[index]!;
       const ends = [Math.max(...outline.map(([x]) => x)), height, Math.max(...outline.map(([, z]) => z))];
       for (const axis of [0, 1, 2] as const) {
-        expect(1 / perMetre[axis]).toBeLessThanOrEqual(0.25 + 1e-9);
+        expect(1 / perMetre[axis]).toBeLessThanOrEqual(0.2 + 1e-9);
         expect(low[axis] + last[axis] / perMetre[axis]).toBeCloseTo(ends[axis]! - 0.08, 9);
       }
     });
