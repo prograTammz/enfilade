@@ -12,7 +12,8 @@ import { balanceBrightness } from './exposure.ts';
 import { createEye } from './eye.ts';
 import { createGlares, ONLY_FOR_THE_EYE } from './glare.ts';
 import { knowColours } from './glow-meshes.ts';
-import { buildFurniture } from './furniture.ts';
+import { buildFurniture, moveMesh } from './furniture.ts';
+import { placeJoints } from '../home-builder/joints.ts';
 import type { Furniture } from './pieces.ts';
 import type { SavedLight } from './light.ts';
 import { createMaterials } from './materials.ts';
@@ -43,7 +44,7 @@ export interface PictureSize {
 }
 
 export interface Drawing {
-  draw(view: View, doorTurns?: readonly number[], seconds?: number): boolean;
+  draw(view: View, doorTurns?: readonly number[], seconds?: number, shares?: readonly number[]): boolean;
   aimAt(across: number, up: number): Vec3;
   resize(size: PictureSize): void;
   turnSwitches(on: ReadonlySet<string>): void;
@@ -98,7 +99,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findRoomMaterial));
   const stops = building.swings.map((swing, index) => buildStop(swing, building.leaves[index]!, layout, findRoomMaterial));
   const mirrors = createMirrors(renderer, scene, home.rooms, building);
-  const pieces = await buildFurniture(furniture, roomLight, sun, reflections, mirrors, findMaterial, lamps);
+  const { meshes: pieces, moving } = await buildFurniture(furniture, roomLight, sun, reflections, mirrors, findMaterial, lamps);
   scene.add(...buildFreeLamps(lamps, roomLight, reflections), ...sun.parts, ...buildMeshes(building.surfaces, layout, findRoomMaterial), ...doors, ...stops, ...pieces);
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
@@ -107,6 +108,15 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     shownTurns = asked;
     doors.forEach((door, index) => turnDoor(door, building.swings[index]!, turns[index] ?? 0));
     roomLight.turnDoors(turns);
+    sun.refreshShadows();
+  };
+
+  const joints = placeJoints(furniture.placed, furniture.made).map(({ joint }) => joint.id);
+  let shownShares: readonly number[] = [];
+  const moveParts = (shares: readonly number[]): void => {
+    if (shares.length === shownShares.length && shares.every((share, index) => share === shownShares[index])) return;
+    for (const one of moving) moveMesh(one, shares[joints.indexOf(one.joint.id)] ?? 0);
+    shownShares = shares;
     sun.refreshShadows();
   };
 
@@ -169,14 +179,15 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       const { x, y, z } = new THREE.Vector3(across, up, 0.5).unproject(camera).sub(camera.position).normalize();
       return [x, y, z];
     },
-    draw(view, doorTurns = [], seconds = Infinity) {
+    draw(view, doorTurns = [], seconds = Infinity, shares = []) {
       renewReflections();
       const gain = eye.adapt(view, seconds);
-      const step = still.next({ view, doorTurns, gain });
+      const step = still.next({ view, doorTurns, gain, shares });
       if (step.kind === 'rest') return false;
       aim(view);
       setGain(gain);
       turnDoors(doorTurns);
+      moveParts(shares);
       if (step.kind === 'move') drawScene(doorTurns);
       if (step.kind === 'sharpen') sharpener.add(step.shift, step.share, gain, () => drawScene(doorTurns));
       if (step.kind !== 'move') sharpener.show();

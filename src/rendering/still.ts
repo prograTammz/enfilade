@@ -7,6 +7,7 @@ export interface Scene {
   readonly view: { readonly position: Vec3; readonly yaw: number; readonly pitch: number };
   readonly doorTurns: readonly number[];
   readonly gain: Colour;
+  readonly shares?: readonly number[];
 }
 
 export type Step = { readonly kind: 'move' } | { readonly kind: 'sharpen'; readonly shift: Shift; readonly share: number } | { readonly kind: 'brighten' } | { readonly kind: 'rest' };
@@ -32,7 +33,7 @@ export const SHIFTS: readonly Shift[] = [
 ];
 
 const isSame = (a: readonly number[], b: readonly number[], room: number): boolean => a.length === b.length && a.every((part, index) => Math.abs(part - b[index]!) <= room);
-const placeOf = ({ view: { position, yaw, pitch }, doorTurns }: Scene): readonly number[] => [...position, yaw, pitch, ...doorTurns];
+const placeOf = ({ view: { position, yaw, pitch }, doorTurns, shares = [] }: Scene): readonly number[] => [...position, yaw, pitch, ...doorTurns, ...shares];
 
 export function createStill(): Still {
   let place: readonly number[] = [];

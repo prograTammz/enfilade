@@ -23,6 +23,7 @@ export interface Start {
 export interface Walker {
   readonly view: View;
   readonly doorTurns: readonly number[];
+  readonly partShares: readonly number[];
   update(intent: Intent, seconds: number): View;
 }
 
@@ -39,7 +40,7 @@ export function chooseStart({ rooms }: Home, holes: readonly Hole[]): Start {
   return { place: [0, 1].map((axis) => outline.reduce((sum, corner) => sum + corner[axis]!, 0) / outline.length) as unknown as Point, yaw: 0 };
 }
 
-export function createWalker({ body, doors }: World, { place, yaw: firstYaw, pitch: firstPitch = 0 }: Start): Walker {
+export function createWalker({ body, doors, parts }: Pick<World, 'body' | 'doors' | 'parts'>, { place, yaw: firstYaw, pitch: firstPitch = 0 }: Start): Walker {
   body.placeAt(...place);
   let yaw = firstYaw;
   let pitch = firstPitch;
@@ -49,6 +50,9 @@ export function createWalker({ body, doors }: World, { place, yaw: firstYaw, pit
   const readTurns = (): readonly number[] => doors.map(({ turn }) => turn);
   let previousTurns = readTurns();
   let currentTurns = previousTurns;
+  const readShares = (): readonly number[] => parts.map(({ share }) => share);
+  let previousShares = readShares();
+  let currentShares = previousShares;
   let unspent = 0;
 
   const look = (): View => {
@@ -65,6 +69,10 @@ export function createWalker({ body, doors }: World, { place, yaw: firstYaw, pit
       const share = unspent / STEP_SECONDS;
       return currentTurns.map((turn, index) => previousTurns[index]! + (turn - previousTurns[index]!) * share);
     },
+    get partShares() {
+      const share = unspent / STEP_SECONDS;
+      return currentShares.map((now, index) => previousShares[index]! + (now - previousShares[index]!) * share);
+    },
     update(intent, seconds) {
       yaw += intent.turn;
       pitch = Math.min(Math.max(pitch + intent.tilt, -STEEPEST_TILT), STEEPEST_TILT);
@@ -80,6 +88,8 @@ export function createWalker({ body, doors }: World, { place, yaw: firstYaw, pit
         current = body.feet;
         previousTurns = currentTurns;
         currentTurns = readTurns();
+        previousShares = currentShares;
+        currentShares = readShares();
       }
       return look();
     },

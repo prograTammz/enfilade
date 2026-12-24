@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { normalView, normalWorldGeometry, output, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
+import { moveJoint, type Joint } from '../home-builder/joints.ts';
 import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import type { Item } from '../scene-contract/home.ts';
@@ -37,14 +38,28 @@ function shade(mesh: THREE.Mesh, group: readonly PlacedItem[], light: RoomLight,
   return mesh;
 }
 
-function buildMade(placed: PlacedItem, pieces: readonly Piece[], light: RoomLight, starts: readonly number[] | undefined, findMaterial: FindMadeMaterial, mirrors: Pick<Mirrors, 'add'>): readonly THREE.Mesh[] {
+export interface MovingMesh {
+  readonly joint: Joint;
+  readonly mesh: THREE.Mesh;
+  readonly place: THREE.Matrix4;
+}
+
+export function moveMesh({ joint, mesh, place }: MovingMesh, share: number): void {
+  const { rows, shift } = moveJoint(joint, share);
+  const own = new THREE.Matrix4().set(...rows[0], shift[0], ...rows[1], shift[1], ...rows[2], shift[2], 0, 0, 0, 1);
+  own.premultiply(place).decompose(mesh.position, mesh.quaternion, mesh.scale);
+  mesh.updateMatrixWorld();
+}
+
+function buildMade(placed: PlacedItem, pieces: readonly Piece[], light: RoomLight, starts: readonly (number | undefined)[] | undefined, findMaterial: FindMadeMaterial, mirrors: Pick<Mirrors, 'add'>, moving: MovingMesh[]): readonly THREE.Mesh[] {
   return pieces.map(({ geometry, part }, index) => {
-    const mesh = new THREE.Mesh(geometry, findMaterial(part!, placed.item, starts !== undefined));
+    const mesh = new THREE.Mesh(geometry, findMaterial(part!, placed.item, starts?.[index] !== undefined));
     mesh.applyMatrix4(findPlace(placed));
     mesh.name = placed.item.id;
     shade(mesh, [placed], light, [starts?.[index]]);
+    if (part!.joint) moving.push({ joint: part!.joint, mesh, place: findPlace(placed) });
     if (part!.look !== undefined) mesh.layers.disable(SHADOW_LAYER);
-    const glass = part!.look === undefined ? findFacesOf(geometry, mesh.material as THREE.MeshStandardNodeMaterial, mesh.matrix) : [];
+    const glass = part!.look === undefined && !part!.joint ? findFacesOf(geometry, mesh.material as THREE.MeshStandardNodeMaterial, mesh.matrix) : [];
     if (glass.length > 0) mirrors.add(mesh, glass, placed.item.room);
     return mesh;
   });
@@ -86,7 +101,8 @@ function createPrint(): THREE.MeshStandardNodeMaterial {
   return material;
 }
 
-export async function buildFurniture(furniture: Furniture, light: RoomLight, sun: SunLight, reflections: Reflections, mirrors: Pick<Mirrors, 'add'>, findOwn: FindMaterial, lamps: readonly Shining[] = []): Promise<readonly THREE.Mesh[]> {
+export async function buildFurniture(furniture: Furniture, light: RoomLight, sun: SunLight, reflections: Reflections, mirrors: Pick<Mirrors, 'add'>, findOwn: FindMaterial, lamps: readonly Shining[] = []): Promise<{ readonly meshes: readonly THREE.Mesh[]; readonly moving: readonly MovingMesh[] }> {
+  const moving: MovingMesh[] = [];
   const { placed } = furniture;
   const piecesOf = await openPieces(furniture);
   const { starts } = layOutItemLight(placed, piecesOf);
@@ -111,7 +127,7 @@ export async function buildFurniture(furniture: Furniture, light: RoomLight, sun
   };
   const buildModel = (group: readonly PlacedItem[]): readonly THREE.Mesh[] => {
     const { model, room } = group[0]!.item as { readonly model: string; readonly room: string };
-    const startsOf = (one: PlacedItem): readonly number[] | undefined => starts.get(one.item.id);
+    const startsOf = (one: PlacedItem): readonly (number | undefined)[] | undefined => starts.get(one.item.id);
     return piecesOf(group[0]!).flatMap(({ geometry, place, material: source, isTwoSided }, piece) => {
       const material = takeMaterial(source!, lightFor(room, startsOf(group[0]!) !== undefined, isTwoSided ? 'two-sided' : 'one-sided'), sun, reflections.in(room));
       const glass = findFacesOf(geometry, material, place);
@@ -126,5 +142,6 @@ export async function buildFurniture(furniture: Furniture, light: RoomLight, sun
     });
   };
   const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => `${item.model} ${item.room}`).values()];
-  return [...groups.flatMap(buildModel), ...placed.filter(({ item }) => item.model === undefined).flatMap((one) => buildMade(one, piecesOf(one), light, starts.get(one.item.id), findMaterial, mirrors))];
+  const meshes = [...groups.flatMap(buildModel), ...placed.filter(({ item }) => item.model === undefined).flatMap((one) => buildMade(one, piecesOf(one), light, starts.get(one.item.id), findMaterial, mirrors, moving))];
+  return { meshes, moving };
 }

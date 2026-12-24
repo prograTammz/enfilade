@@ -19,7 +19,7 @@ export interface Overlay {
   drawStick(stick: Stick | null): void;
 }
 
-const describe = (ahead: Ahead): string => (ahead.kind === 'door' ? `${ahead.isOpen ? 'Close' : 'Open'} the door` : `Turn the light ${ahead.isOn ? 'off' : 'on'}`);
+const describe = (ahead: Ahead): string => (ahead.kind === 'switch' ? `Turn the light ${ahead.isOn ? 'off' : 'on'}` : `${ahead.isOpen ? 'Close' : 'Open'}${ahead.kind === 'door' ? ' the door' : ''}`);
 
 const find = <Found extends HTMLElement>(id: string): Found => document.getElementById(id) as Found;
 

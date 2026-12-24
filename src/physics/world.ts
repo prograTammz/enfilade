@@ -1,8 +1,10 @@
 import RAPIER from '@dimforge/rapier3d-deterministic-compat';
+import { cornersOf, type PlacedJoint } from '../home-builder/joints.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Swing } from '../scene-contract/doors.ts';
 import type { Point } from '../scene-contract/home.ts';
 import { buildLeaf, createDoor, type MovingDoor } from './doors.ts';
+import { createPart, type MovingPart } from './moving-parts.ts';
 import { distanceToSolid, type Block, type Obstacle, type Solid } from './solids.ts';
 
 export const STEP_SECONDS = 1 / 60;
@@ -30,6 +32,7 @@ export interface Hit {
 export interface World {
   readonly body: Body;
   readonly doors: readonly MovingDoor[];
+  readonly parts: readonly MovingPart[];
   findHit(from: Vec3, direction: Vec3, reach: number): Hit | null;
 }
 
@@ -38,7 +41,7 @@ function turnTo([x, z]: Point): { x: number; y: number; z: number; w: number } {
   return { x: 0, y: w > 1e-6 ? -z / (2 * w) : 1, z: 0, w };
 }
 
-export async function createWorld(solids: readonly Obstacle[], swings: readonly Swing[] = []): Promise<World> {
+export async function createWorld(solids: readonly Obstacle[], swings: readonly Swing[] = [], joints: readonly PlacedJoint[] = []): Promise<World> {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
   world.timestep = STEP_SECONDS;
@@ -58,6 +61,18 @@ export async function createWorld(solids: readonly Obstacle[], swings: readonly 
   }
   const doors = swings.map((swing) => createDoor(swing, STEP_SECONDS));
   const leaves = swings.map((swing) => addBox(buildLeaf(swing, 0)));
+  const parts = joints.map((joint) => createPart(joint, STEP_SECONDS));
+  const hullOf = ({ place, share }: MovingPart): Float32Array => new Float32Array(cornersOf(place, share).flat());
+  const hulls = parts.map((part) => {
+    const collider = world.createCollider(RAPIER.ColliderDesc.convexHull(hullOf(part))!);
+    collider.setEnabled(false);
+    names.set(collider.handle, part.place.joint.id);
+    return collider;
+  });
+  const movePart = (part: MovingPart, index: number): void => {
+    hulls[index]!.setShape(new RAPIER.ConvexPolyhedron(hullOf(part), null));
+    hulls[index]!.setEnabled(part.share > 0);
+  };
 
   const rigid = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
   const capsule = world.createCollider(RAPIER.ColliderDesc.capsule(BODY.height / 2 - BODY.radius, BODY.radius), rigid);
@@ -89,6 +104,7 @@ export async function createWorld(solids: readonly Obstacle[], swings: readonly 
 
   return {
     doors,
+    parts,
     findHit(from, direction, reach) {
       const ray = new RAPIER.Ray({ x: from[0], y: from[1], z: from[2] }, { x: direction[0], y: direction[1], z: direction[2] });
       const hit = world.castRay(ray, reach, true, undefined, undefined, capsule);
@@ -106,6 +122,10 @@ export async function createWorld(solids: readonly Obstacle[], swings: readonly 
           door.shut();
           moveLeaf(index);
         });
+        parts.forEach((part, index) => {
+          part.shut();
+          movePart(part, index);
+        });
         world.step();
       },
       step(x, z) {
@@ -120,6 +140,9 @@ export async function createWorld(solids: readonly Obstacle[], swings: readonly 
           if (!door.isMoving || distanceToSolid([to.x, to.z], door.nextLeaf) < CLEAR_OF_LEAF) return;
           door.advance();
           moveLeaf(index);
+        });
+        parts.forEach((part, index) => {
+          if (part.isMoving && part.advance([to.x, to.z], CLEAR_OF_LEAF, BODY.height, parts)) movePart(part, index);
         });
         world.step();
       },
