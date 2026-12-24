@@ -17,27 +17,27 @@ A dusk sky, a night sky, finer textures, and small models that make a corner loo
 
 ### Task 2.2: Times and lamps in the home file
 An agent can write `times` and `lamps`, and gets clear errors.
-- [ ] Lumens, colour temperature, the item a lamp belongs to and its switch are read and checked
-- [ ] Each mistake names the entry, the problem and the fix
-- [ ] Homes with only `sun` and `sky` still work, as one time of day
+- [x] Lumens, colour temperature, the item a lamp belongs to and its switch are read and checked
+- [x] Each mistake names the entry, the problem and the fix
+- [x] Homes with only `sun` and `sky` still work, as one time of day
 
 **Verify:** `npm test -- scene-contract`, and `enfilade check` on a home with each mistake.
 **Needs:** nothing. **Files:** `src/scene-contract/home.ts`, `src/scene-contract/read-home.ts`, `src/scene-contract/lamps.ts`, tests. **Size:** M
 
 ### Task 2.3: Furniture takes part in the light
 Sofa, table and rug shade the room and pass on their colour.
-- [ ] The floor under a table is darker than beside it, in bounced light alone
-- [ ] A red box beside a white wall tints the wall
-- [ ] Glass and sheer cloth do not block the light, and the time the calculation takes is written down
+- [x] The floor under a table is darker than beside it, in bounced light alone
+- [x] A red box beside a white wall tints the wall
+- [x] Glass and sheer cloth do not block the light, and the time the calculation takes is written down
 
 **Verify:** browser tests on fixtures, and before and after pictures of the corner.
 **Needs:** nothing. **Files:** `src/rendering/bake.ts`, `src/rendering/light-blockers.ts`, `src/rendering/light-key.ts`, `src/page/bake.ts`, `e2e/furniture-light.test.ts`. **Size:** M
 
 ### Task 2.4: Large furniture gets its own saved light
 Light changes across a sofa, inside a shelf and on a table top.
-- [ ] A shelf is darker at the back than at the front edge
-- [ ] A shadow across a large flat top shows no triangles
-- [ ] Small things still use the light points in the room, and do not stand out beside large ones
+- [x] A shelf is darker at the back than at the front edge
+- [x] A shadow across a large flat top shows no triangles
+- [x] Small things still use the light points in the room, and do not stand out beside large ones
 
 **Verify:** browser tests on fixtures, and before and after pictures.
 **Needs:** 2.3. **Files:** `src/rendering/item-light.ts`, `src/asset-pipeline/split.ts`, `src/rendering/furniture.ts`, `src/rendering/light-file.ts`, tests. **Size:** M
@@ -53,8 +53,8 @@ Plaster, tiles and wood grain are no longer flat in the shade.
 
 ### Task 2.6: One layer for each light source
 Sky, sun and each lamp group are calculated apart and added up live.
-- [ ] Two sources together are within 2% of their sum
-- [ ] Changing the colour or strength of a source needs no new calculation
+- [x] Two sources together are within 2% of their sum
+- [x] Changing the colour or strength of a source needs no new calculation
 - [ ] A layer only holds rooms that its light reaches
 
 **Verify:** unit tests for the sums, a browser test with two lamps in a plain room.
@@ -62,7 +62,7 @@ Sky, sun and each lamp group are calculated apart and added up live.
 
 ### Task 2.7: Lamps that shine
 Bulbs, spots and strips with real strength and colour, through a shade or bare.
-- [ ] A bare bulb in a plain room gives the physical light level within 5%
+- [x] A bare bulb in a plain room gives the physical light level within 5%
 - [ ] Shadows are soft near a wide lampshade and sharper near a small bulb
 - [ ] A lit shade glows, and its shadow picture is only redrawn when something moves
 
@@ -101,6 +101,7 @@ Fuzz on fabric, and light through curtains, lampshades and leaves.
 - [ ] Fabric is lighter at its outline, as real cloth is
 - [ ] A leaf or curtain with light behind it glows in its own colour
 - [ ] Wood, metal and plaster do not change
+- [ ] A throw bends over an edge in one soft curve, without small steep creases (seen in the night pictures of 24 December)
 
 **Verify:** browser tests on fixtures, and before and after pictures.
 **Needs:** 2.10. **Files:** `src/rendering/cloth-look.ts`, `src/rendering/thin.ts`, `src/rendering/furniture.ts`, tests. **Size:** M
