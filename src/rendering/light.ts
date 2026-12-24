@@ -8,6 +8,7 @@ import type { LoadFile } from './pictures.ts';
 export interface LightPair {
   readonly surfaces: Uint32Array<ArrayBuffer>;
   readonly probes: Uint32Array<ArrayBuffer>;
+  readonly items: Uint32Array<ArrayBuffer>;
 }
 
 export interface SavedLight {
@@ -16,14 +17,15 @@ export interface SavedLight {
 }
 
 const EVEN = 'even';
+const PARTS = 3;
 
 export function listLayers({ daylight, even }: SavedLight): readonly LightLayer[] {
   const named: readonly (readonly [string, LightPair])[] = [...daylight.map((pair, index) => [`daylight-${index}`, pair] as const), ...(even ? [[EVEN, even] as const] : [])];
-  return named.flatMap(([name, { surfaces, probes }]) => [{ name, texels: surfaces }, { name: `${name}-probes`, texels: probes }]);
+  return named.flatMap(([name, { surfaces, probes, items }]) => [{ name, texels: surfaces }, { name: `${name}-probes`, texels: probes }, { name: `${name}-items`, texels: items }]);
 }
 
 function pairLayers(layers: readonly LightLayer[]): SavedLight {
-  const pairs = Array.from({ length: layers.length / 2 }, (_, index): LightPair => ({ surfaces: layers[index * 2]!.texels, probes: layers[index * 2 + 1]!.texels }));
+  const pairs = Array.from({ length: layers.length / PARTS }, (_, index): LightPair => ({ surfaces: layers[index * PARTS]!.texels, probes: layers[index * PARTS + 1]!.texels, items: layers[index * PARTS + 2]!.texels }));
   return layers.some(({ name }) => name === EVEN) ? { daylight: pairs.slice(0, -1), even: pairs.at(-1)! } : { daylight: pairs, even: null };
 }
 

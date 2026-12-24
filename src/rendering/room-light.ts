@@ -1,11 +1,12 @@
 import * as THREE from 'three/webgpu';
-import { Fn, If, int, texture, uniform, uv, vec3 } from 'three/tsl';
+import { Fn, If, int, texture, uniform, uv, vec3, vertexStage } from 'three/tsl';
 import type { Building } from '../home-builder/build-home.ts';
 import { findDaylight } from '../home-builder/daylight.ts';
 import type { LightLayout } from '../home-builder/light-layout.ts';
 import type { Room } from '../scene-contract/home.ts';
 import { averageLight, brightnessOf, type Colour } from './eye.ts';
 import { createLightMap, type LightPair, type SavedLight } from './light.ts';
+import { createItemLight } from './item-light.ts';
 import { createPlainLight } from './plain-light.ts';
 import { createProbeLight } from './probe-light.ts';
 import { layOutProbes } from './probes.ts';
@@ -17,6 +18,7 @@ export interface RoomLight {
   readonly outside: Light;
   onSurfaces(room: string): Light;
   onFurniture(room: string): Light;
+  onLargeItems(room: string, isTwoSided: boolean): Light;
   numberOf(room: string): number;
   turnDoors(turns: readonly number[]): void;
 }
@@ -26,7 +28,11 @@ export interface Share {
   readonly share: number;
 }
 
+type Kind = 'onSurfaces' | 'onFurniture' | 'inCorners' | 'reliefOneSided' | 'reliefTwoSided';
+
 const HARDLY = 0.002;
+const FAINT = 1e-5;
+const LEAST_AND_MOST = [0.3, 2.5] as const;
 const DARK: Colour = [0, 0, 0];
 
 const sumOf = (colours: readonly Colour[]): Colour => colours.reduce(([r, g, b], [red, green, blue]) => [r + red, g + green, b + blue], DARK);
@@ -38,17 +44,17 @@ export function findMissing(parts: readonly Share[], even: Colour): Colour {
 
 function createPlainRoomLight(): RoomLight {
   const plain = createPlainLight();
-  return { average: new Map(), outside: plain, onSurfaces: () => plain, onFurniture: () => plain, numberOf: () => 0, turnDoors: () => {} };
+  return { average: new Map(), outside: plain, onSurfaces: () => plain, onFurniture: () => plain, onLargeItems: () => plain, numberOf: () => 0, turnDoors: () => {} };
 }
 
 export function createRoomLight(rooms: readonly Room[], building: Building, layout: LightLayout, saved: SavedLight | null): RoomLight {
   if (!saved) return createPlainRoomLight();
   const { sources, reachFrom } = findDaylight(rooms, building);
   const probeLayout = layOutProbes(rooms);
-  const open = ({ surfaces, probes }: LightPair) => {
-    const { onFurniture, numberOf } = createProbeLight(probeLayout, probes);
+  const open = ({ surfaces, probes, items }: LightPair) => {
+    const { onFurniture, reliefOneSided, reliefTwoSided, numberOf } = createProbeLight(probeLayout, probes);
     const map = createLightMap(surfaces);
-    return { onSurfaces: texture(map, uv(1)).level(int(0)).rgb as Light, onFurniture, numberOf, averageIn: (room: string): Colour => averageLight(room, building.surfaces, layout, surfaces) };
+    return { onSurfaces: texture(map, uv(1)).level(int(0)).rgb as Light, onFurniture, inCorners: createItemLight(items), reliefOneSided, reliefTwoSided, numberOf, averageIn: (room: string): Colour => averageLight(room, building.surfaces, layout, surfaces) };
   };
   const [daylight, even] = [saved.daylight.map(open), saved.even && open(saved.even)];
 
@@ -68,7 +74,7 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
   };
   turnDoors([]);
 
-  const addIn = (room: string, kind: 'onSurfaces' | 'onFurniture'): Light => {
+  const addIn = (room: string, kind: Kind): Light => {
     const { parts, missing } = lit.get(room)!;
     if (!even || parts.every(({ source }) => source.includes(room))) return parts.length > 0 ? parts.map(({ layer }) => layer[kind]).reduce((sum, light) => sum.add(light)) : vec3(0);
     return Fn(() => {
@@ -78,13 +84,18 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
       return sum;
     })();
   };
-  const add = (kind: 'onSurfaces' | 'onFurniture'): ReadonlyMap<string, Light> => new Map(rooms.map(({ id }) => [id, addIn(id, kind)]));
-  const [surfaces, furniture] = [add('onSurfaces'), add('onFurniture')];
+  const addInRooms = (kind: Kind): ReadonlyMap<string, Light> => new Map(rooms.map(({ id }) => [id, addIn(id, kind)]));
+  const [surfaces, furniture] = [addInRooms('onSurfaces'), addInRooms('onFurniture')];
+  const lightLargeItems = (room: string, isTwoSided: boolean): Light => {
+    const relief = addIn(room, isTwoSided ? 'reliefTwoSided' : 'reliefOneSided').toVar();
+    return vertexStage(addIn(room, 'inCorners')).mul(relief.x.div(relief.y.max(FAINT)).clamp(...LEAST_AND_MOST));
+  };
   return {
     average: new Map([...lit].map(([id, { average }]) => [id, average])),
     outside: daylight[0]!.onSurfaces,
     onSurfaces: (room) => surfaces.get(room)!,
     onFurniture: (room) => furniture.get(room)!,
+    onLargeItems: lightLargeItems,
     numberOf: daylight[0]!.numberOf,
     turnDoors,
   };

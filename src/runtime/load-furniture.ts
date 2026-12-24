@@ -2,7 +2,7 @@ import { openWorkshop } from '../asset-pipeline/make.ts';
 import { buildColumns } from '../home-builder/columns.ts';
 import { placeItems } from '../home-builder/items.ts';
 import { readShape } from '../home-builder/model-shape.ts';
-import type { Furniture } from '../rendering/furniture.ts';
+import type { Furniture } from '../rendering/pieces.ts';
 import type { LoadFile } from '../rendering/pictures.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { modelFile } from '../scene-contract/model-file.ts';
