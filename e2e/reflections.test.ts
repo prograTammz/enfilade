@@ -1,30 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { openHidden } from '../src/agent-tools/shot.ts';
-import { lookAt, withHome, withoutTrim } from './homes.ts';
-import { readPixels, type Pixel } from './pictures.ts';
-import { brightness, findPixel, SIZE, type Place } from './places.ts';
-
-type Colours = readonly (readonly [number, number, number])[];
+import { withoutTrim } from './homes.ts';
+import { brightness, findPixel, type Place } from './places.ts';
+import { see, seePixels } from './see.ts';
 
 const SILVER = { id: 'silver', colour: '#f0f0f0', roughness: 0.02, metal: true };
 const RED = { id: 'red', colour: '#d01818', roughness: 0.9 };
-
-async function seePixels(change: (home: any) => void, from: Place, at: Place, pixels: readonly Pixel[], openDoors: readonly string[] = []): Promise<Colours> {
-  const browser = await openHidden();
-  let colours: Colours = [];
-  try {
-    const page = await browser.newPage({ viewport: SIZE });
-    await withHome('plain', change, async (address) => {
-      const picture = await lookAt(page, address, from, at, openDoors);
-      colours = await readPixels(page, picture, pixels);
-    });
-  } finally {
-    await browser.close();
-  }
-  return colours;
-}
-
-const see = (change: (home: any) => void, from: Place, at: Place, places: readonly Place[]): Promise<Colours> => seePixels(change, from, at, places.map((place) => findPixel(place, from, at)!));
 
 const isRed = ([red, green, blue]: readonly [number, number, number]): boolean => red > green * 1.6 && red > blue * 1.6;
 
