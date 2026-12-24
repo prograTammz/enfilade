@@ -6,7 +6,9 @@ import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import { drawLetters, LETTERS_SIZE } from '../asset-pipeline/letters.ts';
 import type { FindMaterial } from './materials.ts';
+import { createPlainLight } from './plain-light.ts';
 import { ROOM_NUMBER, type ProbeLight } from './probe-light.ts';
+import type { Reflections } from './reflections.ts';
 import { JOINT, SHADOW_LAYER, type SunLight } from './sun.ts';
 
 export interface Furniture {
@@ -15,7 +17,7 @@ export interface Furniture {
   readonly made: ReadonlyMap<string, readonly MadePart[]>;
 }
 
-type FindMadeMaterial = (name: string, look: MadePart['look'], isColoured: boolean) => THREE.Material;
+type FindMadeMaterial = (name: string, look: MadePart['look'], isColoured: boolean, room: string) => THREE.Material;
 
 const SHARPNESS = 8;
 const SEEN_THROUGH = 0.3;
@@ -30,7 +32,7 @@ function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Ma
   return new THREE.Matrix4().set(cos, 0, -sin, at[0], 0, 1, 0, low, sin, 0, cos, at[1], 0, 0, 0, 1);
 }
 
-function shade(mesh: THREE.InstancedMesh, group: readonly PlacedItem[], light: ProbeLight | null): THREE.InstancedMesh {
+function shade(mesh: THREE.Mesh, group: readonly PlacedItem[], light: ProbeLight | null): THREE.Mesh {
   if (light) mesh.geometry.setAttribute(ROOM_NUMBER, new THREE.InstancedBufferAttribute(Float32Array.from(group, ({ item }) => light.numberOf(item.room)), 1));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -38,7 +40,7 @@ function shade(mesh: THREE.InstancedMesh, group: readonly PlacedItem[], light: P
   return mesh;
 }
 
-function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: ProbeLight | null, findMaterial: FindMadeMaterial): readonly THREE.InstancedMesh[] {
+function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: ProbeLight | null, findMaterial: FindMadeMaterial): readonly THREE.Mesh[] {
   return parts.filter(({ look }) => look !== 'hidden').map(({ material: name, look, positions, normals, places, colours, indices }) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -46,7 +48,7 @@ function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: ProbeL
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(places, 2));
     if (colours) geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
     geometry.setIndex([...indices]);
-    const mesh = new THREE.InstancedMesh(geometry, findMaterial(name, look, colours !== undefined), 1);
+    const mesh = new THREE.InstancedMesh(geometry, findMaterial(name, look, colours !== undefined, placed.item.room), 1);
     mesh.setMatrixAt(0, findPlace(placed));
     mesh.name = placed.item.id;
     shade(mesh, [placed], light);
@@ -55,10 +57,11 @@ function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: ProbeL
   });
 }
 
-function takeMaterial(source: THREE.MeshStandardMaterial, light: ProbeLight | null, sun: SunLight): THREE.MeshStandardNodeMaterial {
+function takeMaterial(source: THREE.MeshStandardMaterial, shine: THREE.Node<'vec3'>, sun: SunLight, reflection: THREE.Node): THREE.MeshStandardNodeMaterial {
   const material = Object.assign(new THREE.MeshStandardNodeMaterial(), Object.fromEntries(Object.entries(source).filter(([key]) => !['uuid', 'type', 'defines'].includes(key))));
   for (const picture of [source.map, source.normalMap, source.roughnessMap, source.metalnessMap]) if (picture) picture.anisotropy = SHARPNESS;
-  if (light) material.lightMapNode = light.onFurniture;
+  material.lightMapNode = shine;
+  material.envNode = reflection;
   keepSunnySidesLit(material, sun);
   return material;
 }
@@ -92,17 +95,19 @@ function createPrint(): THREE.MeshStandardNodeMaterial {
   return material;
 }
 
-export async function buildFurniture({ placed, files, made }: Furniture, light: ProbeLight | null, sun: SunLight, findOwn: FindMaterial): Promise<readonly THREE.InstancedMesh[]> {
+export async function buildFurniture({ placed, files, made }: Furniture, light: ProbeLight | null, sun: SunLight, reflections: Reflections, findOwn: FindMaterial): Promise<readonly THREE.Mesh[]> {
+  const shine = light?.onFurniture ?? createPlainLight();
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => item.model!)];
+  const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => `${item.model} ${item.room}`)];
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
-  const findMaterial: FindMadeMaterial = (name, look, isColoured) => {
-    const key = look === 'print' ? look : `${name} ${look} ${isColoured}`;
+  const findMaterial: FindMadeMaterial = (name, look, isColoured, room) => {
+    const key = `${look === 'print' ? '' : name} ${look} ${isColoured} ${room}`;
     const known = lit.get(key);
     if (known) return known;
     const material = look === 'print' ? createPrint() : findOwn(name).clone();
     material.vertexColors = isColoured;
-    if (light) material.lightMapNode = light.onFurniture;
+    material.envNode = reflections.in(room);
+    material.lightMapNode = shine;
     keepSunnySidesLit(material, sun);
     if (look === 'sheer') letLightThrough(material, sun);
     if (look === 'glass') Object.assign(material, { transparent: true, opacity: GLASS, depthWrite: false });
@@ -110,15 +115,16 @@ export async function buildFurniture({ placed, files, made }: Furniture, light: 
     return material;
   };
   const built = await Promise.all(
-    groups.map(async ([model, group]) => {
+    groups.map(async ([, group]) => {
+      const { model, room } = group[0]!.item as { readonly model: string; readonly room: string };
       const { scene } = await loader.parseAsync(files.get(model)!.buffer, '');
       scene.updateMatrixWorld(true);
-      const parts: THREE.InstancedMesh[] = [];
+      const parts: THREE.Mesh[] = [];
       scene.traverse((part) => {
         if (!(part instanceof THREE.Mesh)) return;
         const geometry = part.geometry as THREE.BufferGeometry;
 
-        const mesh = new THREE.InstancedMesh(geometry, takeMaterial(part.material as THREE.MeshStandardMaterial, light, sun), group.length);
+        const mesh = new THREE.InstancedMesh(geometry, takeMaterial(part.material as THREE.MeshStandardMaterial, shine, sun, reflections.in(room)), group.length);
         group.forEach((one, index) => mesh.setMatrixAt(index, findPlace(one).multiply(part.matrixWorld)));
         mesh.name = model;
         parts.push(shade(mesh, group, light));
