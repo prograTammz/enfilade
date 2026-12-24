@@ -1,3 +1,4 @@
+import { fitOutRooms } from '../asset-pipeline/fitted.ts';
 import { openWorkshop } from '../asset-pipeline/make.ts';
 import { buildColumns } from '../home-builder/columns.ts';
 import { placeItems } from '../home-builder/items.ts';
@@ -8,7 +9,8 @@ import type { Home } from '../scene-contract/home.ts';
 import { modelFile } from '../scene-contract/model-file.ts';
 import type { Tell } from './loading.ts';
 
-export async function loadFurniture({ items }: Home, load: LoadFile, tell: Tell): Promise<Furniture> {
+export async function loadFurniture(home: Home, load: LoadFile, tell: Tell): Promise<Furniture> {
+  const { items } = home;
   const names = [...new Set(items.flatMap(({ model }) => model ?? []))];
   let done = 0;
   const models = await Promise.all(
@@ -21,5 +23,6 @@ export async function loadFurniture({ items }: Home, load: LoadFile, tell: Tell)
     }),
   );
   const { shapeOf, made } = openWorkshop(new Map(models.map(({ name, columns }) => [name, columns])));
-  return { placed: placeItems(items, shapeOf), made, files: new Map(models.map(({ name, file }) => [name, file])) };
+  const [placed, fitted] = [placeItems(items, shapeOf), fitOutRooms(home)];
+  return { placed: [...placed, ...fitted.placed], made: new Map([...made, ...fitted.made]), files: new Map(models.map(({ name, file }) => [name, file])) };
 }

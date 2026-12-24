@@ -78,3 +78,16 @@ export function toShape(parts: readonly MadePart[]): Shape {
   });
   return { positions: new Float32Array(parts.flatMap(({ positions }) => positions)), indices: new Uint32Array(indices) };
 }
+
+export function joinParts(parts: readonly MadePart[]): readonly MadePart[] {
+  const groups = Map.groupBy(parts, ({ material, look }) => `${material} ${look}`);
+  return [...groups.values()].map((group) => {
+    let corners = 0;
+    const indices = group.flatMap((part) => {
+      const first = corners;
+      corners += part.positions.length / 3;
+      return part.indices.map((corner) => corner + first);
+    });
+    return { ...group[0]!, positions: group.flatMap(({ positions }) => positions), normals: group.flatMap(({ normals }) => normals), places: group.flatMap(({ places }) => places), indices };
+  });
+}
