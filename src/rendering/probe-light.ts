@@ -13,6 +13,7 @@ export const ROOM_NUMBER = 'roomNumber';
 
 const CHANNELS = 4;
 const NUMBERS_PER_ROOM = 3;
+const SHARE_OF_RAYS = 1 / 2;
 
 export function packProbes({ size: [wide, tall, deep], places, cells }: ProbeLayout, lights: Float32Array): Uint32Array<ArrayBuffer> {
   const each = FACINGS.length * 3;
@@ -29,7 +30,7 @@ export function packProbes({ size: [wide, tall, deep], places, cells }: ProbeLay
 export async function bakeProbes(tracer: Tracer, layout: ProbeLayout, rays: number): Promise<Uint32Array<ArrayBuffer>> {
   const places = new Float32Array(layout.places.flatMap((place) => FACINGS.flatMap(() => place)));
   const facings = new Float32Array(layout.places.flatMap(() => FACINGS.flat()));
-  return packProbes(layout, await tracer.lightPoints(places, facings, rays));
+  return packProbes(layout, await tracer.lightPoints(places, facings, Math.ceil(rays * SHARE_OF_RAYS)));
 }
 
 export function createProbeLight({ size: [wide, tall, deep], rooms }: ProbeLayout, texels: Uint32Array<ArrayBuffer>): ProbeLight {
