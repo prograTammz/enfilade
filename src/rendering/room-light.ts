@@ -15,12 +15,14 @@ import type { Switches } from './switches.ts';
 
 type Light = THREE.Node<'vec3'>;
 
+export type Seen = 'one-sided' | 'two-sided' | 'through';
+
 export interface RoomLight {
   lookIn(room: string): Look | null;
   readonly outside: Light;
   onSurfaces(room: string, hasRelief: boolean): Light;
   onFurniture(room: string): Light;
-  onLargeItems(room: string, isTwoSided: boolean): Light;
+  onLargeItems(room: string, seen: Seen): Light;
   numberOf(room: string): number;
   turnDoors(turns: readonly number[]): void;
 }
@@ -113,9 +115,11 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
   const addInRooms = (pick: (layer: Layer) => Light): ReadonlyMap<string, Light> => new Map(rooms.map(({ id }) => [id, addIn(id, pick)]));
   const [surfaces, furniture] = [addInRooms(({ onSurfaces }) => onSurfaces), addInRooms(({ onFurniture }) => onFurniture)];
   const compareFacings = (relief: Light): THREE.Node<'float'> => relief.x.div(relief.y.max(FAINT)).clamp(...LEAST_AND_MOST);
-  const lightLargeItems = (room: string, isTwoSided: boolean): Light => {
-    const relief = addIn(room, ({ reliefTwoSided, reliefOneSided }) => (isTwoSided ? reliefTwoSided : reliefOneSided), true).toVar();
-    return vertexStage(addIn(room, ({ inCorners }) => inCorners)).mul(compareFacings(relief));
+  const lightLargeItems = (room: string, seen: Seen): Light => {
+    const inCorners = vertexStage(addIn(room, (layer) => layer.inCorners));
+    if (seen === 'through') return inCorners;
+    const relief = addIn(room, ({ reliefTwoSided, reliefOneSided }) => (seen === 'two-sided' ? reliefTwoSided : reliefOneSided), true).toVar();
+    return inCorners.mul(compareFacings(relief));
   };
   return {
     lookIn: (room) => {

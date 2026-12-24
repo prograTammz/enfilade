@@ -12,7 +12,7 @@ import { shineAsBulb, shineAsCloth, type Shining } from './lamp-shine.ts';
 import { findPlace, openPieces, type Furniture, type Piece } from './pieces.ts';
 import { ROOM_NUMBER } from './probe-light.ts';
 import type { Reflections } from './reflections.ts';
-import type { RoomLight } from './room-light.ts';
+import type { RoomLight, Seen } from './room-light.ts';
 import { JOINT, SHADOW_LAYER, type SunLight } from './sun.ts';
 
 type FindMadeMaterial = (part: MadePart, item: Item, hasOwnLight: boolean) => THREE.Material;
@@ -102,7 +102,7 @@ export async function buildFurniture(furniture: Furniture, light: RoomLight, sun
   const piecesOf = await openPieces(furniture);
   const { starts } = layOutItemLight(placed, piecesOf);
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
-  const lightFor = (room: string, hasOwnLight: boolean, isTwoSided: boolean): THREE.Node<'vec3'> => (hasOwnLight ? light.onLargeItems(room, isTwoSided) : light.onFurniture(room));
+  const lightFor = (room: string, hasOwnLight: boolean, seen: Seen): THREE.Node<'vec3'> => (hasOwnLight ? light.onLargeItems(room, seen) : light.onFurniture(room));
   const findMaterial: FindMadeMaterial = ({ material: name, look, glow, colours }, { id, room }, hasOwnLight) => {
     const shining = glow && lamps.find(({ lamp }) => lamp.lamp.item === id);
     const key = `${look === 'print' ? '' : name} ${look} ${colours !== undefined} ${room} ${hasOwnLight} ${shining ? `${glow} ${id}` : ''}`;
@@ -111,7 +111,7 @@ export async function buildFurniture(furniture: Furniture, light: RoomLight, sun
     const material = look === 'print' ? createPrint() : findOwn(name).clone();
     material.vertexColors = colours !== undefined;
     material.envNode = reflections.in(room);
-    material.lightMapNode = lightFor(room, hasOwnLight, look === 'sheer');
+    material.lightMapNode = lightFor(room, hasOwnLight, look === 'sheer' ? 'through' : 'one-sided');
     keepSunnySidesLit(material, sun);
     if (look === 'sheer') letLightThrough(material, sun);
     if (look === 'glass') makeClear(material);
@@ -123,7 +123,7 @@ export async function buildFurniture(furniture: Furniture, light: RoomLight, sun
     const { model, room } = group[0]!.item as { readonly model: string; readonly room: string };
     const startsOf = (one: PlacedItem): readonly number[] | undefined => starts.get(one.item.id);
     return piecesOf(group[0]!).flatMap(({ geometry, place, material: source, isTwoSided }, piece) => {
-      const material = takeMaterial(source!, lightFor(room, startsOf(group[0]!) !== undefined, isTwoSided), sun, reflections.in(room));
+      const material = takeMaterial(source!, lightFor(room, startsOf(group[0]!) !== undefined, isTwoSided ? 'two-sided' : 'one-sided'), sun, reflections.in(room));
       const glass = findFacesOf(geometry, material, place);
       const isMirror = glass.length > 0;
       return (isMirror ? group.map((one) => [one]) : [group]).map((some) => {
