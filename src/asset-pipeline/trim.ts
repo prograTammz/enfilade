@@ -1,7 +1,8 @@
 import { findHoles, holesInSide, type Hole } from '../home-builder/openings.ts';
 import type { Flat, Frame, Vec3 } from '../home-builder/surface.ts';
-import { TRIM, type Casing, type Home, type Opening, type Point, type Room } from '../scene-contract/home.ts';
+import type { Home, Point, Room } from '../scene-contract/home.ts';
 import { sidesOf, type Side } from '../scene-contract/plan.ts';
+import { casingOf, skirtingOf } from '../scene-contract/trim.ts';
 import type { MadePart } from './made-shape.ts';
 import { softenLine, standIn, sweep, type ProfilePoint, type Stop } from './sweep.ts';
 
@@ -10,19 +11,14 @@ export interface RoomTrim {
   readonly parts: readonly MadePart[];
 }
 
-export const SKIRTING = { height: 0.08, thickness: 0.014 };
-export const CASING = { width: 0.07, thickness: 0.016 };
+export const SKIRTING_THICKNESS = 0.014;
+const CASING_THICKNESS = 0.016;
 
 const EDGE = 0.004;
 const SHORTEST = 0.005;
 
 const boardProfile = (wide: number, thick: number): readonly ProfilePoint[] => softenLine([[wide, 0], [wide, thick], [0, thick]], EDGE);
 const casingProfile = (wide: number, thick: number): readonly ProfilePoint[] => softenLine([[wide, 0], [wide, thick], [0, thick], [0, 0]], EDGE);
-
-export const casingOf = (opening: Opening): Required<Casing> | null => {
-  if (opening.kind === 'window' || opening.casing === null || (opening.kind === 'passage' && opening.casing === undefined)) return null;
-  return { width: CASING.width, material: TRIM, ...opening.casing };
-};
 
 const wallFrame = ({ from, along, outward }: Side): Frame => ({ origin: [from[0], 0, from[1]], across: [along[0], 0, along[1]], up: [0, 1, 0], normal: [-outward[0], 0, -outward[1]] });
 
@@ -54,8 +50,9 @@ function meetInCorner(before: Side, after: Side): Point {
 }
 
 function buildSkirting(room: Room, holes: readonly Hole[]): readonly MadePart[] {
-  if (room.skirting === null) return [];
-  const { height, material } = { height: SKIRTING.height, material: TRIM, ...room.skirting };
+  const skirting = skirtingOf(room);
+  if (!skirting) return [];
+  const { height, material } = skirting;
   const sides = sidesOf(room.outline);
   const up: Vec3 = [0, 1, 0];
   return sides.flatMap((side, index) => {
@@ -69,7 +66,7 @@ function buildSkirting(room: Room, holes: readonly Hole[]): readonly MadePart[] 
         const [outX, outZ] = distance === 0 ? meetInCorner(before, side) : distance === side.length ? meetInCorner(side, after) : [-side.outward[0], -side.outward[1]];
         return { at: [side.from[0] + side.along[0] * distance, 0, side.from[1] + side.along[1] * distance], side: up, out: [outX, 0, outZ] };
       };
-      return sweep(material, [stopAt(from), stopAt(to)], boardProfile(height, SKIRTING.thickness));
+      return sweep(material, [stopAt(from), stopAt(to)], boardProfile(height, SKIRTING_THICKNESS));
     });
   });
 }
@@ -82,7 +79,7 @@ function buildCasings(room: Room, holes: readonly Hole[]): readonly MadePart[] {
       const width = Math.min(casing.width, left, side.length - right, room.height - high);
       if (width < SHORTEST) return [];
       const stops = ([[left, 0, -1, 0], [left, high, -1, 1], [right, high, 1, 1], [right, 0, 1, 0]] as const).map(([x, y, sideX, sideY]): Stop => ({ at: [x, y, 0], side: [sideX, sideY, 0], out: [0, 0, 1] }));
-      return [standIn(sweep(casing.material, stops, casingProfile(width, CASING.thickness)), wallFrame(side))];
+      return [standIn(sweep(casing.material, stops, casingProfile(width, CASING_THICKNESS)), wallFrame(side))];
     }),
   );
 }

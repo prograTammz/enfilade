@@ -3,8 +3,9 @@ import { describe, expect, test } from 'vitest';
 import { checkHome } from '../scene-contract/check-home.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { distanceToSide, isInside, sidesOf } from '../scene-contract/plan.ts';
+import { USUAL_CASING, USUAL_SKIRTING } from '../scene-contract/trim.ts';
 import type { MadePart } from './made-shape.ts';
-import { buildTrim, CASING, SKIRTING } from './trim.ts';
+import { buildTrim, SKIRTING_THICKNESS } from './trim.ts';
 
 type Loose = Record<string, any>;
 
@@ -18,7 +19,7 @@ function homeWith(change: (home: Loose) => void, name = 'plain'): Home {
 
 const cornersOf = ({ positions }: MadePart): readonly (readonly [number, number, number])[] => Array.from({ length: positions.length / 3 }, (_, index) => [positions[index * 3]!, positions[index * 3 + 1]!, positions[index * 3 + 2]!]);
 const partsOf = (home: Home, room: string): readonly MadePart[] => buildTrim(home).find((one) => one.room === room)!.parts;
-const reachesFloorOnly = (part: MadePart): boolean => Math.max(...cornersOf(part).map(([, y]) => y)) <= SKIRTING.height + 1e-9;
+const reachesFloorOnly = (part: MadePart): boolean => Math.max(...cornersOf(part).map(([, y]) => y)) <= USUAL_SKIRTING.height + 1e-9;
 
 describe.each(['plain', 'slanted'])('skirting boards in the %s home', (name) => {
   const home = homeWith(() => {}, name);
@@ -30,7 +31,7 @@ describe.each(['plain', 'slanted'])('skirting boards in the %s home', (name) => 
       for (const [x, y, z] of boards.flatMap(cornersOf)) {
         const fromWall = Math.min(...sidesOf(outline).map((side) => distanceToSide([x, z], side)));
         expect(fromWall < 1e-6 || isInside([x, z], outline)).toBe(true);
-        expect(fromWall).toBeLessThan(SKIRTING.thickness + 1e-6);
+        expect(fromWall).toBeLessThan(SKIRTING_THICKNESS + 1e-6);
         expect(y).toBeGreaterThanOrEqual(0);
       }
     }
@@ -59,9 +60,9 @@ test('a skirting board stops at the casing of a door, and the casing goes around
   const isOnWall = ([x, , z]: readonly [number, number, number]): boolean => distanceToSide([x, z], side) < 0.02;
   const parts = partsOf(home, room.id);
   const boards = parts.filter(reachesFloorOnly).filter((part) => cornersOf(part).every(isOnWall)).map((part) => cornersOf(part).map(alongWall));
-  for (const board of boards) expect(Math.max(...board) <= door.at - CASING.width + 1e-6 || Math.min(...board) >= door.at + door.width + CASING.width - 1e-6).toBe(true);
+  for (const board of boards) expect(Math.max(...board) <= door.at - USUAL_CASING.width + 1e-6 || Math.min(...board) >= door.at + door.width + USUAL_CASING.width - 1e-6).toBe(true);
   const casing = parts.find((part) => !reachesFloorOnly(part) && cornersOf(part).every(isOnWall))!;
-  expect(Math.max(...cornersOf(casing).map(([, y]) => y))).toBeCloseTo(door.height + CASING.width, 6);
+  expect(Math.max(...cornersOf(casing).map(([, y]) => y))).toBeCloseTo(door.height + USUAL_CASING.width, 6);
   const middle = cornersOf(casing).filter(([, y]) => y < door.height - 1e-6).map(alongWall);
   expect(middle.every((place) => place <= door.at + 1e-6 || place >= door.at + door.width - 1e-6)).toBe(true);
 });
