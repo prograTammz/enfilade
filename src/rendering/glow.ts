@@ -21,10 +21,11 @@ const LUX = 1000;
 const FLUX = LUMENS / LUX;
 const THROUGH_CLOTH = 0.5;
 const CLEAR = 0.0015;
-const [AROUND, UPWARDS] = [12, 6];
+const [AROUND, UPWARDS, ROUND] = [12, 6, 32];
 const [STEPS, HALVINGS] = [400, 40];
 const STRIP_WIDTH = 0.01;
 const HIDDEN = 0.002;
+const DISC = 0.9;
 
 const add = (a: Vec3, b: Vec3, share = 1): Vec3 => [a[0] + b[0] * share, a[1] + b[1] * share, a[2] + b[2] * share];
 const lengthOf = (a: Vec3): number => Math.hypot(...a);
@@ -49,7 +50,13 @@ function buildBall(at: Vec3, radius: number): readonly Triangle[] {
   }).flat();
 }
 
-const overlap = (apart: number): number => (apart >= 2 ? 0 : (2 * Math.acos(apart / 2) - (apart / 2) * Math.sqrt(4 - apart ** 2)) / Math.PI);
+function overlap(apart: number): number {
+  if (apart <= 1 - DISC) return 1;
+  if (apart >= 1 + DISC) return 0;
+  const [near, far] = [(apart ** 2 + DISC ** 2 - 1) / (2 * apart), (apart ** 2 + 1 - DISC ** 2) / (2 * apart)];
+  return (DISC ** 2 * Math.acos(near / DISC) - near * Math.sqrt(DISC ** 2 - near ** 2) + Math.acos(far) - far * Math.sqrt(1 - far ** 2)) / (Math.PI * DISC ** 2);
+}
+
 export const shineAt = (depth: number, angle: number): number => Math.cos(angle) * overlap(depth * Math.tan(angle));
 
 export function aimBeam(degrees: number): Beam {
@@ -68,14 +75,14 @@ export function aimBeam(degrees: number): Beam {
 function buildSpot([x, y, z]: Vec3, radius: number, degrees: number): Glow {
   const { depth, share } = aimBeam(degrees);
   const [top, middle] = [y - HIDDEN, [x, y - HIDDEN, z] as const];
-  const ring = (height: number, index: number): Vec3 => {
-    const turn = (index / AROUND) * 2 * Math.PI;
-    return [x + Math.cos(turn) * radius, height, z + Math.sin(turn) * radius];
+  const ring = (height: number, index: number, wide = radius): Vec3 => {
+    const turn = (index / ROUND) * 2 * Math.PI;
+    return [x + Math.cos(turn) * wide, height, z + Math.sin(turn) * wide];
   };
   const [disc, tube]: [Triangle[], Triangle[]] = [[], []];
-  for (let index = 0; index < AROUND; index += 1) {
+  for (let index = 0; index < ROUND; index += 1) {
     const [a, b, c, d] = [ring(top, index), ring(top, index + 1), ring(top - depth * radius, index + 1), ring(top - depth * radius, index)];
-    disc.push([middle, a, b]);
+    disc.push([middle, ring(top, index, radius * DISC), ring(top, index + 1, radius * DISC)]);
     if (depth > 0) tube.push([a, b, c], [a, c, d]);
   }
   return glowEvenly(disc, share, tube);
