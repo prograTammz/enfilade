@@ -1,296 +1,380 @@
-# Tasks: The apartment, whole and rough (slice 1)
+# Tasks: A home that looks real (slice 2)
 
-Plan: [plan.md](plan.md). Spec: [SPEC-slice-1-apartment.md](../spec/SPEC-slice-1-apartment.md).
+Plan: [plan.md](plan.md). Spec: [SPEC-slice-2-real-light.md](../spec/SPEC-slice-2-real-light.md).
 
-"Laptop" is the M1 Pro and "mini" is the Mac mini. New behaviour starts with a failing test. Every task ends with type checking, all tests passing, one commit and a usage log entry. Every `enfilade` command prints short text by default and `--json` on request, and exits with an error when something is wrong.
+"Laptop" is the M1 Pro and "mini" is the Mac mini. New behaviour starts with a failing test. Every task ends with type checking, all tests passing, a push and a usage log entry. The engine never mentions the apartment or your kitchen. Pictures "before and after" use the same fixed views.
 
-## Phase 1: Settle the doubts
+## Phase A: The sofa corner
 
-### Task 1: Can the iPhone show 120 fps?
-A throwaway page draws the same scene three ways: from the page, from a background thread, and from a background thread with the conditions the write-up describes.
-- [ ] Each way runs for 60 seconds on the iPhone 17 with Safari's normal settings, while a finger moves the view
-- [x] The average and longest frame of each way are saved with the Safari version
-- [x] The result says which way the engine will draw, and why
+### Task 2.1: The list of things to download
+A dusk sky, a night sky, finer textures, and small models that make a corner look lived in.
+- [ ] Every entry has its source, size and licence, and all are free to use
+- [ ] The list says what each one is for and what we do without it
+- [ ] Nothing is downloaded before your yes
 
-**Verify:** you open one link on the iPhone, and the numbers arrive on the laptop.
-**Result:** [not shown](../docs/research/iphone-120.md). No finger movement was recorded in two of the four runs. The user chose to follow each browser's own clock: 120 on the laptop, a steady 60 in Safari on the iPhone.
-**Needs:** your yes to share the page over Tailscale. **Files:** `checks/iphone-120/`, `docs/research/iphone-120.md`. **Size:** M
+**Verify:** open every link.
+**Needs:** nothing. **Files:** `docs/reference/slice-2-downloads.md`. **Size:** S
 
-### Task 2: Project with its rules built in
-An empty engine project where breaking a rule fails a test.
-- [x] `npm ci`, `npm test` and `npm run typecheck` work on laptop and mini, with the exact versions in the spec
-- [x] A test fails if a comment appears in `src/`, `bin/`, `e2e/` or `homes/`, and does not mistake a web address for one
-- [x] A test fails if anything in `src/` imports from `homes/`
+### Task 2.2: Times and lamps in the home file
+An agent can write `times` and `lamps`, and gets clear errors.
+- [ ] Lumens, colour temperature, the item a lamp belongs to and its switch are read and checked
+- [ ] Each mistake names the entry, the problem and the fix
+- [ ] Homes with only `sun` and `sky` still work, as one time of day
 
-**Verify:** add a comment and a forbidden import, see both tests fail, remove them.
-**Needs:** nothing. **Files:** `package.json`, `tsconfig.json`, `vite.config.ts`, `src/rules.test.ts`. **Size:** S
+**Verify:** `npm test -- scene-contract`, and `enfilade check` on a home with each mistake.
+**Needs:** nothing. **Files:** `src/scene-contract/home.ts`, `src/scene-contract/read-home.ts`, `src/scene-contract/lamps.ts`, tests. **Size:** M
 
-### Task 3: Scene file and `enfilade check`
-The format for rooms, openings and items, with errors an agent can act on.
-- [x] Two fixture homes are valid, one of them with slanted walls
-- [x] Every error names the item, the problem and a fix, for example a window wider than its wall
-- [x] `enfilade check` prints text or `--json`, and exits with an error when it finds a problem
+### Task 2.3: Furniture takes part in the light
+Sofa, table and rug shade the room and pass on their colour.
+- [ ] The floor under a table is darker than beside it, in bounced light alone
+- [ ] A red box beside a white wall tints the wall
+- [ ] Glass and sheer cloth do not block the light, and the time the calculation takes is written down
 
-**Verify:** run it on ten broken scene files, each with one known mistake.
-**Needs:** 2. **Files:** `src/scene-contract/home.ts`, `src/scene-contract/problems.ts`, their tests, `bin/enfilade.ts`, `homes/fixtures/`. **Size:** M
+**Verify:** browser tests on fixtures, and before and after pictures of the corner.
+**Needs:** nothing. **Files:** `src/rendering/bake.ts`, `src/rendering/light-blockers.ts`, `src/rendering/light-key.ts`, `src/page/bake.ts`, `e2e/furniture-light.test.ts`. **Size:** M
 
-### Checkpoint 1
-- [x] We know how the engine will draw on the iPhone
-- [x] You have seen the scene file and the errors it gives
-- [x] You approve before phase 2 (approved on 23 December 2026)
+### Task 2.4: Large furniture gets its own saved light
+Light changes across a sofa, inside a shelf and on a table top.
+- [ ] A shelf is darker at the back than at the front edge
+- [ ] A shadow across a large flat top shows no triangles
+- [ ] Small things still use the light points in the room, and do not stand out beside large ones
 
-## Phase 2: Walk an empty home
+**Verify:** browser tests on fixtures, and before and after pictures.
+**Needs:** 2.3. **Files:** `src/rendering/item-light.ts`, `src/asset-pipeline/split.ts`, `src/rendering/furniture.ts`, `src/rendering/light-file.ts`, tests. **Size:** M
 
-### Task 4: Rooms from the scene file
-Walls with real thickness, floors, ceilings, and holes for windows and doors.
-- [x] Both fixtures build with no gaps, no overlapping faces and no faces pointing the wrong way
-- [x] Every surface has its own place in the light map, with none overlapping
-- [x] Slanted walls meet cleanly at the corners
+### Task 2.5: Relief shows in bounced light
+Plaster, tiles and wood grain are no longer flat in the shade.
+- [ ] A relief lit only by bounced light from the left looks different when it is turned around
+- [ ] A smooth wall looks as before
+- [ ] The saved light grows by at most half
 
-**Verify:** unit tests on area, volume and edges for both fixtures.
-**Needs:** 3. **Files:** `src/home-builder/walls.ts`, `src/home-builder/openings.ts`, `src/home-builder/light-layout.ts`, their tests. **Size:** M
+**Verify:** a browser test with a ridged wall in the shade, and before and after pictures.
+**Needs:** 2.4. **Files:** `src/rendering/bake.ts`, `src/rendering/room-light.ts`, `src/rendering/light-file.ts`, `src/rendering/item-light.ts`, tests. **Size:** M
 
-### Task 5: First picture and `enfilade shot`
-Draws a home in the browser the way task 1 chose, and saves a picture without opening a window.
-- [x] `npm run dev` shows a fixture home, or says clearly that WebGPU is missing
-- [x] `enfilade shot` saves a picture from any position
-- [x] Two runs differ in at most 0.1% of pixels
+### Task 2.6: One layer for each light source
+Sky, sun and each lamp group are calculated apart and added up live.
+- [ ] Two sources together are within 2% of their sum
+- [ ] Changing the colour or strength of a source needs no new calculation
+- [ ] A layer only holds rooms that its light reaches
 
-**Verify:** take the same picture twice on the mini and compare.
-**Needs:** 1, 4. **Files:** `src/runtime/engine.ts`, `src/rendering/draw.ts`, `src/page/start.ts`, `src/agent-tools/shot.ts`, `e2e/shot.test.ts`. **Size:** M
+**Verify:** unit tests for the sums, a browser test with two lamps in a plain room.
+**Needs:** 2.2, 2.5. **Files:** `src/rendering/light.ts`, `src/rendering/room-light.ts`, `src/page/bake.ts`, `src/rendering/bake.ts`, tests. **Size:** M
 
-### Task 6: Walking with keyboard, mouse and trackpad
-A person-sized body walks on a fixed clock, and the view moves smoothly at 120 fps.
-- [x] 100 scripted walks through each doorway give no snags and end in the same place in Chromium and WebKit
-- [x] The view never enters a wall, including in slanted corners
-- [x] Movement between physics steps is smooth, tested at 60 and 120 fps
+### Task 2.7: Lamps that shine
+Bulbs, spots and strips with real strength and colour, through a shade or bare.
+- [ ] A bare bulb in a plain room gives the physical light level within 5%
+- [ ] Shadows are soft near a wide lampshade and sharper near a small bulb
+- [ ] A lit shade glows, and its shadow picture is only redrawn when something moves
 
-**Verify:** scripted walks on the mini, then a walk in Chrome and Safari on the laptop.
-**Needs:** 5. **Files:** `src/physics/world.ts`, `src/navigation/walker.ts`, `src/controls/desktop.ts`, their tests, `e2e/walk.test.ts`. **Size:** M
+**Verify:** browser tests on fixtures, and the corner at night with the floor lamp.
+**Needs:** 2.6. **Files:** `src/rendering/lamps.ts`, `src/rendering/lamp-colour.ts`, `src/rendering/draw.ts`, `src/rendering/furniture.ts`, tests. **Size:** M
 
-### Task 7: Touch and loading
-Walk with one thumb, look with the other, and see progress while the home gets ready.
-- [x] Walking and looking work at the same time, and the page never scrolls or zooms
-- [x] Buttons are at least 44 px and stay clear of the iPhone's screen edges
-- [x] The walk starts only when everything is ready, with progress shown until then
+### Task 2.8: Skirting boards, frames and window handles
+The building gets the parts every real room has.
+- [ ] Skirting boards follow every wall and stop at doors, without gaps in corners
+- [ ] Doors and windows have frames, windows have sills and handles
+- [ ] Sizes and materials come from the home file, with sensible values when it says nothing
 
-**Verify:** touch tests in Playwright, then the iPhone at checkpoint 2.
-**Needs:** 6. **Files:** `src/controls/touch.ts`, `src/runtime/loading.ts`, `src/page/overlay.ts`, their tests. **Size:** M
+**Verify:** unit tests for corners and openings, `enfilade check`, and pictures.
+**Needs:** nothing. **Files:** `src/home-builder/trim.ts`, `src/home-builder/frames.ts`, `src/home-builder/build-home.ts`, `src/scene-contract/home.ts`, tests. **Size:** M
 
-### Task 8: Doors that open
-Doors swing on hinges and are solid. Open with a click, a tap or a key.
-- [x] A door never pushes a person into a wall or closes through them
-- [x] 100 scripted walks open each door and pass through with no snags
-- [x] `enfilade check` reports a door that would hit a wall or another door
+### Task 2.9: Sockets, switches and rounded edges
+Small things at the right height, and no edge that is perfectly sharp.
+- [ ] A switch sits beside every door and sockets sit along the walls, never behind a door or inside furniture
+- [ ] Built edges catch a thin line of light
+- [ ] The same home always gets them in the same places
 
-**Verify:** scripted walks on the mini, including standing in the door's path.
-**Needs:** 6, 7. **Files:** `src/home-builder/doors.ts`, `src/physics/doors.ts`, `src/scene-contract/door-clashes.ts`, their tests. **Size:** M
+**Verify:** unit tests, and close-up pictures.
+**Needs:** 2.8. **Files:** `src/home-builder/fittings.ts`, `src/home-builder/edges.ts`, `src/home-builder/build-home.ts`, tests. **Size:** M
 
-### Checkpoint 2
-Touch was checked in Safari on the iPhone simulator (iOS 27.3): walking and looking with two thumbs, opening a door with a tap, pinching, double taps and landscape. The simulator gives web pages no graphics device, so a temporary copy drew with WebGL there. On the real iPhone 17 the apartment then drew with WebGPU, and the user walked it, opened doors and said it felt good.
+### Task 2.10: Hard surfaces up close
+Paint, wood, tiles, metal and leather look used, near and far.
+- [ ] A floor or wall shows no repeating pattern across a room
+- [ ] At 30 cm a surface is still sharp
+- [ ] Shine varies with wear and smudges, and the amount is one number in the home file
 
-- [x] You have walked the bare apartment and opened doors on the iPhone. The user approved without saying whether they tried a door on the laptop; browser tests cover it there
-- [x] Speed measured on both: 118 to 121 on the laptop, 60 on the iPhone ([speed.md](../docs/research/speed.md))
-- [x] You approve before phase 3 (approved on 23 December 2026)
+**Verify:** a repeat test on a large floor, close-up pictures, and speed before and after.
+**Needs:** 2.5. **Files:** `src/rendering/materials.ts`, `src/rendering/wear.ts`, `src/scene-contract/home.ts`, tests. **Size:** M
 
-## Phase 3: Light
+### Task 2.11: Cloth and thin things
+Fuzz on fabric, and light through curtains, lampshades and leaves.
+- [ ] Fabric is lighter at its outline, as real cloth is
+- [ ] A leaf or curtain with light behind it glows in its own colour
+- [ ] Wood, metal and plaster do not change
 
-### Task 9: The list of things to download
-Every model, texture and outdoor sky the apartment needs, for you to approve.
-- [x] Each entry has a preview, its source, licence, download size and triangle count
-- [x] Missing pieces are named, with what Enfilade generates instead
-- [x] Nothing is downloaded before your yes
+**Verify:** browser tests on fixtures, and before and after pictures.
+**Needs:** 2.10. **Files:** `src/rendering/cloth-look.ts`, `src/rendering/thin.ts`, `src/rendering/furniture.ts`, tests. **Size:** M
 
-**Verify:** you read the list and approve or change it.
-**Needs:** nothing. **Files:** `homes/apartment/sources.json`, `docs/reference/apartment-models.md`. **Size:** S
+### Task 2.12: A camera like an eye
+It adapts to what you look at. Bright things may burn out and dark ones stay dark.
+- [ ] Looking from the window to the room changes the brightness smoothly, without pumping
+- [ ] By day the garden may burn out. At night with the lamps off, the room stays dark
+- [ ] Bright lamps get a small glare, and a white wall never does
 
-### Task 10: Sun, sky and materials
-Low western sun with live shadows, a real view outside, and textured floors, walls and tiles.
-- [x] Sun direction comes from the scene file, and shadow edges line up with the windows
-- [x] Textures show at their true size, for example oak boards at a real board width
-- [x] Bright windows and dark corners are both readable from the same spot
+**Verify:** unit tests for the adapting, browser tests by day and night, and before and after pictures.
+**Needs:** 2.7. **Files:** `src/rendering/eye.ts`, `src/rendering/exposure.ts`, `src/rendering/glare.ts`, `src/rendering/draw.ts`, tests. **Size:** M
 
-**Verify:** pictures of both fixtures at three sun angles, checked for shadow position.
-**Needs:** 5, 9. **Files:** `src/rendering/sun.ts`, `src/rendering/materials.ts`, `src/rendering/exposure.ts`, their tests. **Size:** M
+### Task 2.13: The corner, finished
+Everything together, in late afternoon and at night.
+- [ ] One sheet shows both times beside photos 1 and 4 and the version of checkpoint 5
+- [ ] The laptop still reaches 118 pictures a second at 1080p, with no wait over 25 ms
+- [ ] What each step added is shown in a row of pictures
 
-### Task 11: `enfilade bake`
-Calculates the building's bounced light once and saves it with the home.
-- [x] A sealed dark room stays black, and no corner shows a line of light
-- [x] Saved light, read back, differs from the original by less than 1%, and the file is at most 4 MB
-- [x] The file holds named layers, so slice 2 can add lamps. Changing the building makes `check` say a new bake is needed
+**Verify:** three speed runs on a quiet laptop, all tests on both Macs.
+**Needs:** 2.3 to 2.12. **Files:** `homes/apartment/home.json`, `docs/reference/checkpoint-a.md`, `docs/research/speed.md`. **Size:** M
 
-**Verify:** compare with a long, high-quality bake of the same rooms.
-**Needs:** 4, 10. **Files:** `src/rendering/bake.ts`, `src/rendering/light-file.ts`, `src/agent-tools/bake.ts`, their tests. **Size:** M
+### Checkpoint A: does the corner look real?
+- [ ] You have seen it by day and at night, on the page and beside the photos
+- [ ] You approve before phase B, or we change the method
 
-### Checkpoint 3
-- [x] You have compared the empty, sunlit rooms with the photos. The user approved without saying how they compared them
-- [x] Speed measured on the laptop: 120 pictures a second ([speed.md](../docs/research/speed.md))
-- [x] You say the light is good enough to furnish, or we fix it first (approved on 24 December 2026)
+## Phase B: Live
 
-## Phase 4: Furniture
+### Task 2.14: What is prepared, and what is live
+One function reads a home and decides. `enfilade explain` prints it.
+- [ ] Every room, item, lamp, door and curtain gets a decision and a reason in plain words
+- [ ] The engine follows the same list, so nothing is decided twice
+- [ ] Adding `"opens"` or `"switch"` to an entry changes its decision, and nothing else is needed
 
-### Task 12: `enfilade import`
-Brings in a 3D file at its real size and makes it light enough for a phone.
-- [x] Warns when a size looks wrong, for example a chair 4 m tall
-- [x] Meets a set triangle and texture budget, and keeps the original untouched
-- [x] Records source and licence, and refuses a file without them
-- [x] Takes the pictures of a floor, wall or fabric too, and gives the material to use
+**Verify:** `npm test -- decide`, and `enfilade explain homes/apartment`.
+**Needs:** 2.6. **Files:** `src/runtime/decide.ts`, `src/agent-tools/explain.ts`, `bin/enfilade.ts`, tests. **Size:** M
 
-**Verify:** import three approved models and compare pictures before and after.
-**Needs:** 9. **Files:** `src/asset-pipeline/import.ts`, `src/asset-pipeline/shrink.ts`, `src/agent-tools/import.ts`, their tests. **Size:** M
+### Task 2.15: Bounced light in small steps
+The step that takes 6 to 10 seconds in one go today is cut up, so you can look around meanwhile.
+- [ ] A home without prepared light opens, and rough light shows within 5 seconds on the laptop, or you get the real number
+- [ ] While light is being worked out, no wait is longer than 25 ms
+- [ ] The end result is the same as that of `enfilade bake`, within 1%
 
-### Task 13: Placing furniture and checking it fits
-Items stand on floors, tables and shelves, are solid, and can be reached around.
-- [x] `check` finds overlaps over 1 cm, floating over 5 mm and rooms nobody can reach
-- [x] Chairs pushed under a table are not reported as overlapping
-- [x] 100 scripted walks through a 70 cm gap give no snags
-- [x] `enfilade check` reports an item in the path of a door
+**Verify:** a browser test without `light.bin`, and a speed run while the light settles.
+**Needs:** 2.6, 2.14. **Files:** `src/rendering/bounce.ts`, `src/rendering/bake.ts`, `src/runtime/light-work.ts`, tests. **Size:** M
 
-**Verify:** ten fixture layouts with known mistakes, and five correct ones that must pass.
-**Needs:** 6, 12. **Files:** `src/home-builder/items.ts`, `src/home-builder/fit.ts`, `src/home-builder/walk-shape.ts`, `src/navigation/reach.ts`, their tests. **Size:** M
+### Task 2.16: Rough light that gets finer
+Never blotchy, only soft at first.
+- [ ] The first light has no visible spots or patches
+- [ ] It gets finer without a visible jump
+- [ ] When it is done, it can be saved and is then used by the next visit
 
-### Task 14: Light on furniture
-Furniture takes its light from sample points spread through each room.
-- [x] The same chair is brighter by the window than in the hallway
-- [x] No light passes through a wall from the next room
-- [x] The light is part of `enfilade bake` and its file
+**Verify:** pictures at 1, 5, 20 and 60 seconds, and a browser test for jumps.
+**Needs:** 2.15. **Files:** `src/rendering/smooth.ts`, `src/runtime/light-work.ts`, `src/rendering/room-light.ts`, tests. **Size:** M
 
-**Verify:** compare a chair in six positions with a high-quality bake.
-**Result:** a chair in seven positions gets within 6% of the light that really arrives, at its worst spot. Behind a 5 cm wall it gets 0.002 where the bright side gets 0.65. Furniture does not darken the light around it yet, so the floor under a table is too bright until task 20.
-**Needs:** 11, 13. **Files:** `src/rendering/probes.ts`, `probe-light.ts`, `bake.ts`, `light-file.ts`, their tests, `e2e/probes.test.ts`. **Size:** M
+### Task 2.17: Follow changes in the spec
+Save the home file, and the open page changes.
+- [ ] A moved item or a new colour shows within 1 second, and you stay where you are standing
+- [ ] Only the light that depends on the change is worked out again
+- [ ] A mistake in the file shows as a message, and the last good home stays
 
-### Task 15: Curtains, rug and throw
-Generated from sizes in the scene file, with folds and thickness.
-- [x] Curtains hang from a rail in uneven folds, the rug has depth, and the throw follows the sofa under it
-- [x] The same settings always give the same shape
-- [x] Nothing pokes through the furniture below
+**Verify:** a browser test that edits a copy of a home while it is open.
+**Needs:** 2.16. **Files:** `src/runtime/changes.ts`, `src/runtime/engine.ts`, `src/page/start.ts`, `src/agent-tools/serve.ts`, tests. **Size:** M
 
-**Verify:** close-up pictures of each, beside photos 1 and 2.
-**Needs:** 13. **Files:** `src/asset-pipeline/cloth.ts`, `throw.ts`, `rug.ts`, `curtain.ts`, their tests. **Size:** M
+### Task 2.18: Only data, and everything can be made again
+- [ ] `enfilade check` refuses program code in a home folder, and models without a source
+- [ ] With all prepared files deleted, the engine makes them again and the picture differs in at most 0.1% of pixels
+- [ ] A test fails when the engine names a particular home, room or item
 
-### Task 16: Books and small things
-About 200 different books that fill any shelf, and clutter for a tabletop.
-- [x] Books vary in height, thickness, colour and lean, and never overlap
-- [x] A full shelf is drawn in at most five drawing commands
-- [x] The same settings always give the same shelf
+**Verify:** `npm test -- rules`, and a browser test that deletes and compares.
+**Needs:** 2.16. **Files:** `src/agent-tools/check.ts`, `src/rules.test.ts`, `e2e/again.test.ts`. **Size:** S
 
-**Verify:** fill shelves of three sizes and look at each up close.
-**Needs:** 13. **Files:** `src/asset-pipeline/books.ts`, `book-shape.ts`, `letters.ts`, `titles.ts`, `src/home-builder/shelf.ts`, their tests. **Size:** S
+### Checkpoint B: does it follow a spec live?
+- [ ] You change something in the home file yourself and see it follow
+- [ ] You approve before phase C
 
-### Task 17: Bathroom fittings
-Basin, toilet, tap and glass shower screen, generated at standard sizes.
-- [x] Edges are rounded and shapes are smooth from 50 cm away
-- [x] Each fitting is solid and sits against its wall or floor
-- [x] Sizes can be changed in the scene file
+## Phase C: The whole home
 
-**Verify:** close-up pictures of each fitting.
-**Needs:** 13. **Files:** `src/asset-pipeline/bathroom.ts`, `src/asset-pipeline/rounded.ts`, their tests. **Size:** M
+### Task 2.19: Openings that glow
+One feature for light that comes through something: a shut curtain, or a gap.
+- [ ] Light behind the opening decides how much and which colour comes through
+- [ ] Both sides are right: at night, a lamp inside makes the curtain glow outside
+- [ ] No other opening changes
 
-### Task 18: The whole apartment
-The scene file for the test home, with everything in the spec's table.
-- [x] `enfilade check homes/apartment` finds no problems
-- [x] Every room is reachable, with at least one gap 70 cm wide
-- [x] Engine tests still pass with the apartment deleted
+**Verify:** browser tests with a coloured light behind an opening.
+**Needs:** 2.6. **Files:** `src/home-builder/daylight.ts`, `src/rendering/opening-light.ts`, `src/rendering/room-light.ts`, tests. **Size:** M
 
-**Verify:** scripted walk through every room, and a picture of each.
-**Result:** 40 items and 215 books, see [checkpoint 4](../docs/reference/checkpoint-4.md). The scripted visitor got stuck behind the dining chairs at first, so the table was moved.
-**Needs:** 8, 11, 14, 15, 16, 17. **Files:** `homes/apartment/home.json`, its light files, `e2e/apartment.test.ts`. **Size:** M
+### Task 2.20: Curtains that close
+- [ ] E or a tap closes and opens them smoothly, and the cloth bunches up as it moves
+- [ ] Shut, there is no sharp sun patch, and the room keeps between 10% and 40% of its light
+- [ ] The home file says how much light the cloth lets through
 
-### Checkpoint 4
-- [x] You have walked the furnished apartment on the laptop
-- [ ] Speed measured on the laptop, and once on the iPhone
-- [x] You approve before phase 5
+**Verify:** browser tests for the sun patch and the brightness, and walking with a keyboard and by touch.
+**Needs:** 2.19. **Files:** `src/scene-contract/curtains.ts`, `src/asset-pipeline/curtain.ts`, `src/rendering/curtains.ts`, `src/navigation/use-ahead.ts`, tests. **Size:** M
 
-**Result:** approved on 24 December 2026 with "Start phase 5". The laptop is measured. The iPhone run needs your yes to share, and moves to task 23 unless you allow it earlier.
+### Task 2.21: A gap under the door
+- [ ] With a 12 mm gap, light lies on the floor behind the shut door and fades with distance
+- [ ] Without a gap there is none, as today
+- [ ] It works in both directions, and with sun, sky and lamps
 
-## Phase 5: The look
+**Verify:** browser tests with and without a gap, and the apartment's bathroom.
+**Needs:** 2.19. **Files:** `src/home-builder/doors.ts`, `src/home-builder/shadow-shape.ts`, `src/rendering/opening-light.ts`, tests. **Size:** M
 
-### Task 19: Reflections, glass and mirror
-Shiny surfaces reflect the room they are in.
-- [x] Reflections line up with the room, for example a window on the floor sits below the real one
-- [x] Glass is clear with reflections, and things behind it stay visible in the right order
-- [x] The mirror shows a blurry but correctly placed room
+### Task 2.22: Lamps and switches in every room
+Hanging lamp, ceiling lamp, mirror lamp and screen, as generated kinds.
+- [ ] Each lamp group switches with E or a tap on its lamp or wall switch
+- [ ] At night with everything off, a shut bathroom without a gap gets less than 1% of its light with the lamp on
+- [ ] With all lamps on, the speed limit still holds
 
-**Verify:** pictures of the floor, glass table, shower screen and mirror, beside photos 7 and 8.
-**Result:** every room is photographed once from a clear spot while the page loads, so nothing extra is downloaded. Reflections meet the walls exactly, and mirrors also find the furniture. In a browser test a mirrored red cupboard is where a real mirror would show it, a window lies on the floor below the real one, and glass is clear and shines from the side. Limits are listed in [checkpoint 5](../docs/reference/checkpoint-5.md).
-**Changed after your first look:** mirrors are now drawn from the mirrored viewpoint, so they show the room as it is, opened doors included. A browser test checks that the edges in a mirror are within 4 pixels of where geometry puts them, and the old way fails it.
-**Needs:** 18. **Files:** `src/rendering/reflections.ts`, `src/rendering/glass.ts`, `src/rendering/bake.ts`, their tests. **Size:** M
+**Verify:** browser tests per lamp kind, and one speed run at night.
+**Needs:** 2.7, 2.9. **Files:** `src/asset-pipeline/lamp-shapes.ts`, `src/runtime/switches.ts`, `src/rendering/lamps.ts`, `homes/apartment/home.json`, tests. **Size:** M
 
-### Task 20: Soft shading where things touch
-Darkens the narrow gaps under and between things.
-- [x] Every item in the apartment has visible shading where it meets the floor
-- [x] No dark halos around edges, and no flicker while walking
-- [x] It can be turned off, and its cost per frame is recorded
+### Task 2.23: Four times of day
+Morning, late afternoon, dusk and night, each with its own sky.
+- [ ] Changing the time fades smoothly, with no wait over 25 ms
+- [ ] Sun, sky, reflections and the view outside always belong to the same time
+- [ ] An agent can add or leave out times in the home file
 
-**Verify:** pictures with it on and off, and frame times for both.
-**Result:** uses the shading that ships with three.js, drawn at a capped size. The first version cost so much in a 3840 x 2160 picture that the speed fell from 120 to 52, and the capped one is back at 120. At 1920 x 1080 the first version took about 2 ms per picture. Browser tests cover the shade beside table legs, no shade from parts that are cut away, and shade that stays put while walking. `?contact=off` turns it off.
-**Needs:** 18. **Files:** `src/rendering/contact-shading.ts`, `src/rendering/draw.ts`, their tests. **Size:** S
+**Verify:** a browser test through all four, and pictures of each room.
+**Needs:** 2.1, 2.6, 2.12. **Files:** `src/rendering/times.ts`, `src/rendering/sky.ts`, `src/rendering/reflections.ts`, `src/rendering/sun.ts`, tests. **Size:** M
 
-### Task 21: Sharp when still
-Smooths every edge once you stop moving, then stops drawing to save battery.
-- [x] The picture is fully smooth within 0.3 seconds of stopping
-- [x] Nothing is drawn while nothing changes
-- [x] Moving again starts at once, with no jump in the picture
+### Task 2.24: The small panel
+Times of day and lamp groups, always one press away.
+- [ ] It works with keyboard, mouse, trackpad and touch, and with a screen reader
+- [ ] It lists what the home file has, and nothing else
+- [ ] It never covers the middle of the picture, on a phone neither
 
-**Verify:** count drawn frames while still, and compare edges before and after.
-**Result:** 15 slightly shifted pictures are averaged, which takes 0.13 to 0.25 seconds at 3840 x 2160, even with a mirror filling the view. A browser test counts drawn pictures: none while standing still, and a new one within 3 frames of pressing a key. A slanted edge goes from 4 shades to 23 and moves by 0.02 of a pixel.
-**Needs:** 20. **Files:** `src/rendering/still.ts`, `src/runtime/engine.ts`, their tests. **Size:** S
+**Verify:** browser tests on laptop and phone sizes.
+**Needs:** 2.22, 2.23. **Files:** `src/page/panel.ts`, `src/page/page.css`, `src/page/start.ts`, `e2e/panel.test.ts`. **Size:** S
 
-### Checkpoint 5
-- [x] Your first look, 24 December 2026: not approved. The mirror was off, light stayed in the bathroom behind closed doors, and light crept along the floor
-- [x] Those three are fixed, each with a test that fails on the version before
-- [x] Your second look, 24 December 2026: not approved. It does not look like a real home yet, see [why it looks flat](../docs/research/why-it-looks-flat.md)
-- [x] Speed measured on the laptop, after the fixes
-- [ ] Phase 6 waits for the [slice 2 spec](../spec/SPEC-slice-2-real-light.md), which proposes to do it after the new look
+### Task 2.25: The whole apartment
+Every room gets what the corner got.
+- [ ] Every room is shown beside a photo, by day and by lamplight
+- [ ] You can walk before 25 MB are downloaded, and the current time of day loads first
+- [ ] The laptop reaches 118 pictures a second at 1080p, with no wait over 25 ms, also while switching
 
-## Phase 6: Proof
+**Verify:** three speed runs, the download size, and all tests on both Macs.
+**Needs:** 2.17 to 2.24. **Files:** `homes/apartment/home.json`, `src/rendering/light-file.ts`, `docs/reference/checkpoint-c.md`. **Size:** M
 
-### Task 22: `enfilade tour` and laptop speed
+### Checkpoint C: a real home by day and at night?
+- [ ] You have walked through it at all four times, with curtains and doors open and shut
+- [ ] You approve before phase D
+
+## Phase D: Your kitchen
+
+### Task 2.26: Heavy models in several versions
+`enfilade import` needs no numbers and loses nothing.
+- [ ] A model of 5 million triangles imports without settings, and the time and memory it takes are written down
+- [ ] It makes a shape to bump into, a version for light, and several for near and far
+- [ ] The original stays, so versions can be made again
+
+**Verify:** import a generated heavy model on the mini.
+**Needs:** nothing. **Files:** `src/asset-pipeline/import.ts`, `src/asset-pipeline/versions.ts`, `src/asset-pipeline/triangles.ts`, `bin/enfilade.ts`, tests. **Size:** M
+
+### Task 2.27: The right version for the distance
+- [ ] The engine picks by size on screen, and the change is not visible
+- [ ] From 1 m the heavy model looks the same as the original
+- [ ] Fine versions load after the walk has started, nearest first
+
+**Verify:** a browser test that walks towards it, and a speed run.
+**Needs:** 2.26. **Files:** `src/rendering/versions.ts`, `src/runtime/load-furniture.ts`, `src/rendering/furniture.ts`, tests. **Size:** M
+
+### Task 2.28: Rows of cabinets from the spec
+The engine learns the general kind `cabinets`. It works for kitchens, wardrobes and bathrooms.
+- [ ] A row has units with widths, doors, drawers, open shelves or room for an appliance
+- [ ] Rows meet in a corner and end at walls without gaps
+- [ ] A unit that does not fit gives an error that says by how many centimetres
+
+**Verify:** `npm test -- cabinets` with a small made-up kitchen, a wardrobe and a bathroom cabinet.
+**Needs:** 2.9. **Files:** `src/scene-contract/cabinets.ts`, `src/asset-pipeline/cabinets.ts`, `src/asset-pipeline/cabinet-corner.ts`, tests. **Size:** M
+
+### Task 2.29: Fronts, handles and worktops
+- [ ] Flat, framed and slatted fronts, bar handles and worktops with cut-outs come from the spec
+- [ ] Wood grain runs along each part, and never the same on two fronts side by side
+- [ ] Wall panels, plinths and strips of light under a cabinet are part of the same language
+
+**Verify:** unit tests, and close-up pictures of the made-up kitchen.
+**Needs:** 2.10, 2.28. **Files:** `src/asset-pipeline/fronts.ts`, `src/asset-pipeline/handles.ts`, `src/asset-pipeline/worktop.ts`, tests. **Size:** M
+
+### Task 2.30: Doors and drawers that open
+- [ ] E or a tap opens what you look at, and it never passes through you or another door
+- [ ] Hinged, sliding, folding and flap doors all work, each with its own reach
+- [ ] `enfilade check` finds doors that would hit each other
+
+**Verify:** unit tests, a browser test that opens every part, and touch.
+**Needs:** 2.28. **Files:** `src/physics/moving-parts.ts`, `src/scene-contract/moving-parts.ts`, `src/navigation/use-ahead.ts`, `src/rendering/moving-parts.ts`, tests. **Size:** M
+
+### Task 2.31: Skip what is hidden
+- [ ] Contents of a shut unit and rooms you cannot see are not drawn, and `explain` says so
+- [ ] Pictures with skipping on and off are the same, also in mirrors and with shadows from outside the picture
+- [ ] Opening a drawer shows its contents without a wait over 25 ms
+
+**Verify:** a browser test that compares pictures in every room, with things open and shut.
+**Needs:** 2.14, 2.30. **Files:** `src/runtime/seen-rooms.ts`, `src/rendering/hidden.ts`, `src/rendering/draw.ts`, tests. **Size:** M
+
+### Task 2.32: Measure the original kitchen
+The yardstick, kept in a private repository that only your two Macs hold.
+- [ ] Every visible width, height and depth and all 51 moving parts are in one table
+- [ ] A tool compares our kitchen with it and lists each difference over 1 mm
+- [ ] The public repository holds none of it, and a test checks that
+
+**Verify:** the tool finds a front that was moved by 2 mm on purpose.
+**Needs:** nothing. **Files:** private repository, `src/rules.test.ts`. **Size:** S
+
+### Task 2.33: Your kitchen from a spec
+- [ ] The home file describes it with the general kinds only, and the comparison finds nothing over 1 mm
+- [ ] Appliances and small things come in with `enfilade import`
+- [ ] All 51 parts open as in the original
+
+**Verify:** the comparison tool, and both kitchens side by side in matching views.
+**Needs:** 2.27, 2.29 to 2.32. **Files:** private repository. **Size:** M
+
+### Task 2.34: The kitchen joins the apartment
+Behind a door in the hallway, with its spots and strips.
+- [ ] You walk in from the hallway, and its light mixes with that of the hallway
+- [ ] Shut, at most 60,000 of its triangles are drawn. The speed limit also holds with everything open
+- [ ] The small made-up kitchen shows the same features in the public tests
+
+**Verify:** three speed runs, all tests on both Macs, and pictures by day and at night.
+**Needs:** 2.25, 2.33. **Files:** private repository, `homes/fixtures/kitchen/home.json`, `docs/research/speed.md`. **Size:** M
+
+### Checkpoint D: is it your kitchen?
+- [ ] You compare the two side by side, and open what you like
+- [ ] You approve before phase E
+
+## Phase E: Proof
+
+### Task 2.35: `enfilade tour` and laptop speed
 Walks every room by itself and reports snags and frame times.
 - [ ] A 60-second tour on the laptop averages at least 118 fps, with no frame over 25 ms
 - [ ] When a scene is too heavy, resolution drops before speed does, with no visible jumping back and forth
 - [ ] The report names the slowest spots
 
 **Verify:** three tours in a visible Chrome window at 1080p.
-**Needs:** 21. **Files:** `src/agent-tools/tour.ts`, `src/runtime/resolution.ts`, their tests. **Size:** M
+**Needs:** 2.34. **Files:** `src/agent-tools/tour.ts`, `src/runtime/resolution.ts`, their tests. **Size:** M
 
-### Task 23: iPhone, first visit
+### Task 2.36: iPhone, first visit
 The full apartment on the iPhone 17, opened as a new visitor would.
 - [ ] It loads without a reload, with at most 25 MB downloaded
-- [ ] A 3-minute tour meets the spec's iPhone speed for the way task 1 chose
-- [ ] Everything reduced on the phone is listed, for slice 5 to bring back
+- [ ] A 3-minute tour meets the spec's iPhone speed for the way slice 1's task 1 chose
+- [ ] Everything reduced on the phone is listed, for slice 7 to bring back
 
 **Verify:** two runs on the iPhone, the first with cleared website data.
-**Needs:** 1, 22, and your yes to share over Tailscale. **Files:** `src/rendering/quality.ts`, its test, `docs/research/slice-1-results.md`. **Size:** M
+**Needs:** 2.35, and your yes to share over Tailscale. **Files:** `src/rendering/quality.ts`, its test, `docs/research/slice-2-results.md`. **Size:** M
 
-### Task 24: Public guide
+### Task 2.37: Public guide
 Everything a developer's agent needs to build a home, and nothing about the apartment.
 - [ ] Covers the scene file, every command, every generated item and how to fix each error
 - [ ] Every example in it is run by a test
 - [ ] A new project can use the engine by following it, without this repository's other files
 
 **Verify:** follow it word for word in an empty folder.
-**Needs:** 22. **Files:** `docs/guide/start.md`, `docs/guide/scene-file.md`, `docs/guide/commands.md`, `e2e/guide.test.ts`. **Size:** M
+**Needs:** 2.35. **Files:** `docs/guide/start.md`, `docs/guide/scene-file.md`, `docs/guide/commands.md`, `e2e/guide.test.ts`. **Size:** M
 
-### Task 25: Your judgement
+### Task 2.38: Your judgement
 You choose the camera spots, and the pictures are shown beside the photos.
 - [ ] You pick three spots, and the pictures are taken with nothing tuned for them
 - [ ] Two runs of each picture differ in at most 0.1% of pixels
 - [ ] Your verdict is written down in your own words
 
 **Verify:** you look for light leaks, black faces, seams and floating furniture.
-**Needs:** 23. **Files:** `docs/research/slice-1-results.md`. **Size:** S
+**Needs:** 2.36. **Files:** `docs/research/slice-2-results.md`. **Size:** S
 
-### Task 26: Surprise home
+### Task 2.39: Surprise home
 You describe a home. A fresh agent builds it with the engine frozen.
 - [ ] The engine is tagged before you write the brief, and does not change afterwards
 - [ ] The agent sees only the public guide and your brief
 - [ ] `enfilade check` finds no problems, and the home passes the walking and fit checks
+- [ ] The agent also describes a different kitchen from your words, and the frozen engine builds it
 
 **Verify:** you walk through your home.
-**Needs:** 24, 25, and your brief. **Files:** `homes/surprise-1/`, `docs/research/slice-1-results.md`. **Size:** M
+**Needs:** 2.37, 2.38, and your brief. **Files:** `homes/surprise-1/`, `docs/research/slice-2-results.md`. **Size:** M
 
-### Checkpoint 6: slice 1 finished
-- [ ] Every success criterion in the spec has a result, including any that failed
-- [ ] Capability map updated with what we learned
-- [ ] You approve before slice 2
+### Checkpoint E: slices 1 and 2 finished
+- [ ] Every success criterion in both specs has a result, including any that failed
+- [ ] The capability map is updated with what we learned
+- [ ] You approve before slice 3
