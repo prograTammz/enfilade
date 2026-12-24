@@ -35,3 +35,30 @@ The same laptop and browser. The home now has textures, live sunlight with shado
 | 3 | 3200 x 1800 | 6400 x 3600 | 119.7 | 4 of 2393 | 42.4 ms |
 
 Our own work took 0.4 to 0.8 ms per picture and 4.5 ms at most, out of 8.3 ms. Baked light costs nothing extra while walking, because it is only one more picture to look up.
+
+## Checkpoint 4, 24 December 2026: the furnished apartment
+
+The same laptop and browser. The home now has 40 items, 215 books, curtains the sun shines through, and furniture lit by the points in its room. Reflections and shading where things touch are still missing.
+
+The page's own report:
+
+| Run | Window | Drawn at | Pictures a second | Late | Longest wait |
+|---|---|---|---|---|---|
+| 1 | 1920 x 1080 | 3840 x 2160 | 120 | 0 of 2401 | 10.4 ms |
+| 2 | 1920 x 1080 | 3840 x 2160 | 120 | 0 of 2400 | 10.4 ms |
+| 3 | 3200 x 1800 | 6400 x 3600 | 120 | 0 of 2399 | 10.4 ms |
+
+**This report is too kind.** It uses the times the browser planned for each picture, so it misses pictures that finish late. Four more runs recorded when the graphics chip really finished each picture:
+
+| Run | Drawn at | Finished a second | Over 12.5 ms after the one before | Longest wait | Our own work, most |
+|---|---|---|---|---|---|
+| 4 | 3840 x 2160 | 120 | 32 of 2506 | 28.5 ms | 15.1 ms |
+| 5 | 6400 x 3600 | 120 | 3 of 2511 | 17.6 ms | 6.1 ms |
+| 6 | 3840 x 2160 | 120 | 30 of 2503 | 23.1 ms | 13.1 ms |
+| 7 | 3840 x 2160 | 120 | 10 of 2511 | 20.5 ms | 11.6 ms |
+
+- The average is real, but the longest wait in run 4 is over the spec's limit of 25 ms.
+- In runs 6 and 7 the longest wait came at the same moment, 10.9 seconds into the walk, while our own work took under 1 ms. So something in the scene causes it on the graphics chip. We have not found out what. Task 22 looks for the slowest spots.
+- The earlier checkpoints used the kinder report, so their late pictures may be undercounted too. `enfilade tour` in task 22 has to count finished pictures.
+- Run 5 drew 2.8 times as many pixels at the same rate, so there is room for the reflections and shading of phase 5.
+- The walk passes the hallway, the sofa, the dining table and the bookshelves. It does not enter the bathroom.
