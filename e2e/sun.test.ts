@@ -1,6 +1,6 @@
 import { expect, test, type Browser } from '@playwright/test';
 import { openHidden } from '../src/agent-tools/shot.ts';
-import { lookAt, withHome } from './homes.ts';
+import { lookAt, withHome, withoutTrim } from './homes.ts';
 import { readPixels } from './pictures.ts';
 import { brightness, dot, findPixel, SIZE, spread, type Place } from './places.ts';
 
@@ -84,7 +84,7 @@ async function checkSun(browser: Browser, one: SunCase, sun: SunCase['suns'][num
   const [turn, height] = [(sun.compass * Math.PI) / 180, (sun.height * Math.PI) / 180];
   const way: Place = [Math.cos(height) * Math.sin(turn), Math.sin(height), -Math.cos(height) * Math.cos(turn)];
   const page = await browser.newPage({ viewport: SIZE });
-  await withHome(one.home, (home) => Object.assign(home, { sun, items: [] }), async (address) => {
+  await withHome(one.home, withoutTrim((home) => void Object.assign(home, { sun, items: [] })), async (address) => {
     for (const { from, at, surfaces } of one.views) {
       const picture = await lookAt(page, address, from, at);
       for (const { name, normal, places } of surfaces) {

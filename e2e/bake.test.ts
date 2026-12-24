@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import { average, bakeAndRead } from './baked.ts';
-import { copyHome } from './homes.ts';
+import { copyHome, withoutTrim } from './homes.ts';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -36,7 +36,7 @@ test('the sky lights the room from the side where the picture shows it bright', 
 });
 
 test('the usual bake is close to a much longer one', () =>
-  copyHome('sunny', () => {}, async (folder) => {
+  copyHome('sunny', withoutTrim(), async (folder) => {
     const [{ lights: usual }, { lights: long }] = [await bakeAndRead(folder, 1024), await bakeAndRead(folder, 2048)];
     for (const id of ['room/floor', 'room/ceiling', 'room/wall-0', 'room/wall-1', 'room/wall-2']) {
       const [quick, wanted] = [usual.get(id)!, long.get(id)!];

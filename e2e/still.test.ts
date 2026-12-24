@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openHidden } from '../src/agent-tools/shot.ts';
-import { withHome } from './homes.ts';
+import { withHome, withoutTrim } from './homes.ts';
 import { findPixel, SIZE, type Place } from './places.ts';
 
 interface Watched {
@@ -35,7 +35,7 @@ async function withPage(search: string, use: (page: Page) => Promise<void>): Pro
   try {
     const page = await browser.newPage({ viewport: SIZE });
     await page.addInitScript(watchFrames);
-    await withHome('plain', () => {}, async (address) => {
+    await withHome('plain', withoutTrim(), async (address) => {
       await page.goto(`${address}/${search}`);
       await expect(page.locator('html')).toHaveAttribute('data-state', 'ready', { timeout: 30_000 });
       await use(page);

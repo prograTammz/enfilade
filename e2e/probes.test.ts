@@ -5,7 +5,7 @@ import { bake } from '../src/agent-tools/bake.ts';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import type { Compared, Spot } from './in-page/light.ts';
-import { changeMaterials, copyHome, lookAt } from './homes.ts';
+import { changeMaterials, copyHome, lookAt, withoutTrim } from './homes.ts';
 import { readPixels } from './pictures.ts';
 import { brightness, findPixel, SIZE, type Place } from './places.ts';
 import { runInPage } from './run-in-page.ts';
@@ -65,11 +65,11 @@ test('a chair gets the light that really arrives there, and none through a wall'
 const makeMatt = (material: Record<string, unknown>): void => void Object.assign(material['pbrMetallicRoughness'] as object, { roughnessFactor: 1 });
 
 test('the same table is brighter by the window than across the room, and darkest in the hallway', () =>
-  copyHome('sunny', (home) => {
+  copyHome('sunny', withoutTrim((home) => {
     addRooms(home);
     const items = ([['room', [1.9, 1.1]], ['room', [4.3, 1.1]], ['hallway', [6, 2.6]]] as const).map(([room, at], index) => ({ id: `table-${index}`, model: 'test-table', room, at, turn: 90 }));
     Object.assign(home, { items, sun: { compass: 90, height: 40 } });
-  }, async (folder) => {
+  }), async (folder) => {
     await cp('homes/fixtures/plain/models', join(folder, 'models'), { recursive: true });
     const table = join(folder, 'models/test-table.glb');
     await writeFile(table, changeMaterials(await readFile(table), makeMatt));

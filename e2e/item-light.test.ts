@@ -2,7 +2,7 @@ import { cp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import type { ItemSpot } from './in-page/light.ts';
-import { copyHome } from './homes.ts';
+import { copyHome, withoutTrim } from './homes.ts';
 import { runInPage } from './run-in-page.ts';
 import { SHELF, writeShelf } from './shelf.ts';
 
@@ -11,7 +11,7 @@ test.describe.configure({ timeout: 120_000 });
 const RAYS = 128;
 
 const lightOf = (item: object): Promise<readonly ItemSpot[]> =>
-  copyHome('sunny', (home) => void Object.assign(home, { items: [item] }), async (folder) => {
+  copyHome('sunny', withoutTrim((home) => void Object.assign(home, { items: [item] })), async (folder) => {
     await cp('homes/fixtures/plain/models', join(folder, 'models'), { recursive: true });
     await writeShelf(folder);
     return runInPage(folder, 'compareItemWithPoints', [RAYS]);

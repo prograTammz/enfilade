@@ -5,7 +5,7 @@ import { expect, type Page } from '@playwright/test';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import type { Place } from './places.ts';
 
-export async function copyHome<T>(name: string, change: (home: Record<string, unknown>) => void, use: (folder: string) => Promise<T>): Promise<T> {
+export async function copyHome<T>(name: string, change: Change, use: (folder: string) => Promise<T>): Promise<T> {
   const folder = await mkdtemp(join(tmpdir(), 'enfilade-'));
   try {
     await cp(`homes/fixtures/${name}`, folder, { recursive: true });
@@ -19,7 +19,15 @@ export async function copyHome<T>(name: string, change: (home: Record<string, un
   }
 }
 
-export const withHome = (name: string, change: (home: Record<string, unknown>) => void, use: (address: string) => Promise<void>): Promise<void> =>
+type Change = (home: Record<string, unknown>) => void;
+
+export const withoutTrim = (change: Change = () => {}): Change => (home) => {
+  change(home);
+  for (const room of home['rooms'] as object[]) Object.assign(room, { skirting: null });
+  for (const opening of home['openings'] as { readonly kind: string }[]) Object.assign(opening, opening.kind === 'window' ? { frame: null } : { casing: null });
+};
+
+export const withHome = (name: string, change: Change, use: (address: string) => Promise<void>): Promise<void> =>
   copyHome(name, change, async (folder) => {
     const served = await serveHome(folder);
     await use(served.address).finally(() => served.close());

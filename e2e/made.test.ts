@@ -43,7 +43,7 @@ for (const [name, launch] of Object.entries(BROWSERS)) {
       const { home, problems } = checkHome(text);
       expect(problems).toEqual([]);
       const { made } = await loadFurniture(home!, async (path) => new Blob([await readFile(`${HOME}/${path}`)]), () => {});
-      expect([...made.keys()].toSorted()).toEqual(['basin', 'books', 'curtain', 'glass-table', 'lamp', 'mirror', 'pile', 'rug', 'shower', 'shower-screen', 'tap', 'throw', 'toilet']);
+      expect([...made.keys()].toSorted()).toEqual(['basin', 'books', 'curtain', 'glass-table', 'lamp', 'main/fitted', 'mirror', 'pile', 'rug', 'shower', 'shower-screen', 'side/fitted', 'tap', 'throw', 'toilet']);
       const there = await page.evaluate(
         async ([scene, summary]) => {
           const load = (path: string): Promise<Record<string, (...inputs: unknown[]) => unknown>> => import(path);
