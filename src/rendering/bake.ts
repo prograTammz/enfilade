@@ -21,6 +21,7 @@ import { createSunlight } from './sun.ts';
 
 const RAYS_AT_ONCE = 8;
 const STEPS_AT_ONCE = 8;
+const BUSY_FOR = 400;
 const CHANNELS = 4;
 const TEXELS_ACROSS = 2;
 const COVER = 0.001;
@@ -65,10 +66,14 @@ function createEvenSky(): THREE.DataTexture {
 async function trace(renderer: THREE.WebGPURenderer, mapper: LightMapper, rays: number, tell: (done: number) => void): Promise<Float32Array> {
   const { device } = renderer.backend as unknown as { device: GPUDevice };
   const steps = Math.ceil(rays / RAYS_AT_ONCE);
-  for (let done = 0; done < steps; done += STEPS_AT_ONCE) {
-    mapper.update(Math.min(STEPS_AT_ONCE, steps - done));
+  let atOnce = 1;
+  for (let done = 0; done < steps; ) {
+    const [start, taken] = [performance.now(), Math.min(atOnce, steps - done)];
+    mapper.update(taken);
     await device.queue.onSubmittedWorkDone();
-    tell(Math.min((done + STEPS_AT_ONCE) / steps, 1));
+    done += taken;
+    atOnce = Math.min(Math.max(Math.floor((taken * BUSY_FOR) / (performance.now() - start)), 1), STEPS_AT_ONCE);
+    tell(done / steps);
   }
   const halves = (await renderer.readRenderTargetPixelsAsync(mapper.texture.renderTarget!, 0, 0, mapper.size, mapper.size)) as Uint16Array;
   mapper.dispose();
