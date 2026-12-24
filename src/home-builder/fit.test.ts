@@ -117,3 +117,33 @@ describe('the marks', () => {
     expect(check(item('one', 'chair', [1, 1]), item('two', 'chair', at))).toEqual([]);
   });
 });
+
+describe('a room with a corner cut out of it', () => {
+  const boxes: Readonly<Record<string, readonly Box[]>> = {
+    cupboard: [[-0.5, 0.5, 0, 2, -0.3, 0.3]],
+    high: [[-0.4, 0.4, 0, 0.6, -0.15, 0.15]],
+    hood: [[-0.3, 0.3, 0, 0.1, -0.1, 0.1]],
+    bowl: [[-0.2, 0.2, 0, 0.2, -0.15, 0.15]],
+    top: [[-1, 1, 0, 0.03, 0.2, 0.3], [-1, 1, 0, 0.03, -0.3, -0.2], [-1, -0.25, 0, 0.03, -0.2, 0.2], [0.25, 1, 0, 0.03, -0.2, 0.2]],
+  };
+  const columns = new Map(Object.entries(boxes).map(([name, shape]) => [name, buildColumns(shapeOfBoxes(shape), FINE_CELL)]));
+  const top: Item = { id: 'top', room: 'main', at: [1, 0.3], turn: 0, height: 0.87, make: { kind: 'board', width: 2, depth: 0.6, tall: 0.03, material: 'oak', holes: [{ at: [0, 0], width: 0.5, depth: 0.4 }] } };
+  const look = (...items: readonly Item[]): readonly string[] => {
+    const { home, problems } = checkHome(JSON.stringify({ format: 1, rooms: [{ id: 'main', outline: [[0, 0], [3, 0], [3, 1], [5, 1], [5, 4], [0, 4]], height: 2.6, floor: 'oak' }], openings: [], items, materials: [{ id: 'oak', colour: '#b08a5e', roughness: 0.6 }] }));
+    expect(problems).toEqual([]);
+    return findFitProblems(home!, placeItems(items, ({ model }) => columns.get(model ?? 'top')!), ({ item: { model } }) => columns.get(model ?? 'top')!).map(({ item: id, problem }) => `${id}: ${problem}`);
+  };
+
+  test('furniture may stand against both walls of the corner', () => {
+    expect(look(item('a', 'cupboard', [2.5, 0.3]), item('b', 'cupboard', [3.5, 1.3]), item('c', 'cupboard', [4.7, 1.5], { turn: 90 }))).toEqual([]);
+  });
+  test('furniture pushed into the cut-out part is still found', () => {
+    expect(look(item('a', 'cupboard', [2.8, 0.3]))).toEqual([expect.stringContaining('a: It goes 30 cm into side 1')]);
+    expect(look(item('b', 'cupboard', [4, 1.2]))).toEqual([expect.stringContaining('b: It goes 10 cm into side 2')]);
+  });
+  test('something may hang under a cupboard or sit in the hole of a board, but not next to them', () => {
+    const high = item('high', 'high', [1, 0.15], { height: 1.7 });
+    expect(look(top, high, item('hood', 'hood', [1, 0.2], { height: 1.6 }), item('bowl', 'bowl', [1, 0.3], { height: 0.75 }))).toEqual([]);
+    expect(look(top, high, item('hood', 'hood', [1, 0.2], { height: 1.5 }), item('bowl', 'bowl', [1, 0.3], { height: 0.6 }))).toEqual([expect.stringContaining('hood: It hangs in the air'), expect.stringContaining('bowl: It hangs in the air')]);
+  });
+});

@@ -30,12 +30,15 @@ const isFloorCovering = ({ item, columns: { top } }: PlacedItem): boolean => ite
 
 function pushInside(placed: PlacedItem, { outline }: Room): { readonly deepest: number; readonly side: number; readonly at: Point } {
   const corners = outlineOf(placed);
+  const sides = sidesOf(outline);
+  const awayOf = (corner: Point): number => (isInside(corner, outline) ? 0 : Math.min(...sides.map((side) => distanceToSide(corner, side))));
+  const aways = corners.map(awayOf);
   let [deepest, worst] = [0, 0];
   let [x, z] = placed.item.at;
-  for (const [index, side] of sidesOf(outline).entries()) {
+  for (const [index, side] of sides.entries()) {
     const faces = corners.map((corner) => dot(minus(corner, side.from), side.outward));
     const depth = Math.max(...faces);
-    const reaches = corners.some((corner, place) => faces[place]! > 0 && distanceToSide(corner, side) < faces[place]! + SLACK && !isInside(corner, outline));
+    const reaches = corners.some((corner, place) => faces[place]! > 0 && aways[place]! > SLACK && distanceToSide(corner, side) < Math.min(faces[place]!, aways[place]!) + SLACK);
     if (depth <= SLACK || !reaches) continue;
     if (depth > deepest) [deepest, worst] = [depth, index];
     [x, z] = [x - side.outward[0] * roundUp(depth), z - side.outward[1] * roundUp(depth)];
@@ -53,9 +56,21 @@ function checkWalls(placed: PlacedItem, room: Room): readonly Problem[] {
   ];
 }
 
-function checkHanging(placed: PlacedItem, room: Room): readonly Problem[] {
+function isHeldBy(placed: PlacedItem, other: PlacedItem): boolean {
+  if (other === placed) return false;
+  const { item: { at }, low, columns } = placed;
+  const { item: { make }, way: [cos, sin] } = other;
+  const isUnder = Math.abs(low + columns.top - other.low) <= TOUCHING && spansAt(other, at).some(([from]) => from <= TOUCHING);
+  if (isUnder || make?.kind !== 'board') return isUnder;
+  const [x, z] = minus(at, other.item.at);
+  const place: Point = [cos * x + sin * z, cos * z - sin * x];
+  const reachesThrough = low < other.low + other.columns.top && low + columns.top > other.low;
+  return reachesThrough && (make.holes ?? []).some((hole) => Math.abs(place[0] - hole.at[0]) < hole.width / 2 && Math.abs(place[1] - hole.at[1]) < hole.depth / 2);
+}
+
+function checkHanging(placed: PlacedItem, room: Room, all: readonly PlacedItem[]): readonly Problem[] {
   const { item, low, columns } = placed;
-  if (Math.abs(low) <= TOUCHING || Math.abs(low + columns.top - room.height) <= TOUCHING) return [];
+  if (Math.abs(low) <= TOUCHING || Math.abs(low + columns.top - room.height) <= TOUCHING || all.some((other) => isHeldBy(placed, other))) return [];
   const corners = outlineOf(placed);
   const gaps = sidesOf(room.outline).map((side) => ({ side, gap: Math.min(...corners.map((corner) => distanceToSide(corner, side))) }));
   const nearest = gaps.toSorted((a, b) => a.gap - b.gap)[0]!;
@@ -172,7 +187,7 @@ export function findFitProblems(home: Home, all: readonly PlacedItem[], fineOf: 
     ...all.flatMap((placed): readonly Problem[] => {
       const { on, height, room } = placed.item;
       if (on !== undefined) return checkSupport(placed, byId.get(on)!);
-      return height === undefined ? [] : checkHanging(placed, rooms.get(room)!);
+      return height === undefined ? [] : checkHanging(placed, rooms.get(room)!, all);
     }),
     ...fine.flatMap((placed) => checkWalls(placed, rooms.get(placed.item.room)!)),
     ...checkOverlaps(fine, rooms),
