@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { builtinAOContext, Fn, int, ivec2, Loop, mix, perspectiveDepthToViewZ, positionView, screenUV, texture, textureLoad, textureSize, uniform, vec2, vec4 } from 'three/tsl';
-import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import GTAONode from 'three/addons/tsl/display/GTAONode.js';
 import { drawPlainly } from './plain-pass.ts';
 
 export interface ContactShading {
@@ -11,7 +11,7 @@ export interface ContactShading {
 const REACH = 0.7;
 const THICKNESS = 0.6;
 const SAMPLES = 18;
-const SCALE = 0.5;
+const MOST_PIXELS = 960 * 540;
 const DEPTH_OF_SHADE = 1.4;
 const BLUR = 5;
 const SAME_DEPTH = 0.02;
@@ -19,12 +19,24 @@ const HARDLY = 1e-4;
 
 const alike = (depth: THREE.Node<'float'>, other: THREE.Node<'float'>): THREE.Node<'float'> => other.sub(depth).abs().div(depth.abs().mul(SAME_DEPTH)).negate().exp();
 
+export function chooseShadeSize(width: number, height: number): readonly [number, number] {
+  const scale = Math.min(0.5, Math.sqrt(MOST_PIXELS / (width * height)));
+  return [Math.max(Math.round(width * scale), 1), Math.max(Math.round(height * scale), 1)];
+}
+
+class SmallShade extends GTAONode {
+  size: readonly [number, number] = [1, 1];
+
+  override setSize(): void {
+    super.setSize(...this.size);
+  }
+}
+
 export function createContactShading(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, cutOut: readonly THREE.Material[]): ContactShading {
   const depth = new THREE.DepthTexture(1, 1);
   const distances = new THREE.RenderTarget(1, 1, { count: 0, depthTexture: depth });
   const plain = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-  const rough = ao(texture(depth), null as unknown as THREE.Node<'vec3'>, camera);
-  rough.resolutionScale = SCALE;
+  const rough = new SmallShade(texture(depth), null as unknown as THREE.Node<'vec3'>, camera);
   rough.radius.value = REACH;
   rough.thickness.value = THICKNESS;
   rough.samples.value = SAMPLES;
@@ -71,8 +83,9 @@ export function createContactShading(renderer: THREE.WebGPURenderer, scene: THRE
     prepare() {
       if (strength.value === 0) return;
       const { x: width, y: height } = renderer.getDrawingBufferSize(size);
-      distances.setSize(width, height);
-      smooth.setSize(Math.round(width * SCALE), Math.round(height * SCALE));
+      rough.size = chooseShadeSize(width, height);
+      distances.setSize(...rough.size);
+      smooth.setSize(...rough.size);
       renderer.transparent = false;
       renderer.setRenderTarget(distances);
       for (const material of cutOut) material.allowOverride = false;
