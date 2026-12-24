@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, If, int, texture, uniform, uv, vec3, vertexStage } from 'three/tsl';
+import { Fn, If, int, luminance, texture, uniform, uv, vec3, vertexStage } from 'three/tsl';
 import type { Building } from '../home-builder/build-home.ts';
 import { findDaylight } from '../home-builder/daylight.ts';
 import type { LightLayout } from '../home-builder/light-layout.ts';
@@ -95,6 +95,7 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
 
   const addIn = (room: string, kind: Kind): Light => {
     const { parts, missing } = lit.get(room)!;
+    const isRelief = kind === 'reliefOneSided' || kind === 'reliefTwoSided';
     const isSteady = ({ from, strength }: (typeof parts)[number]): boolean => !strength && from.includes(room);
     const steady = parts.filter(isSteady).map(({ layer }) => layer[kind]);
     const changing = parts.filter((part) => !isSteady(part));
@@ -103,10 +104,10 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
       const sum = vec3(0).toVar();
       for (const light of steady) sum.addAssign(light);
       for (const { layer, reach, strength } of changing) {
-        const share = strength ? strength.mul(reach) : vec3(reach);
+        const share = strength ? (isRelief ? vec3(luminance(strength)) : strength).mul(reach) : vec3(reach);
         If(share.y.greaterThan(0), () => void sum.addAssign(layer[kind].mul(share)));
       }
-      if (even) If(missing.y.greaterThan(0), () => void sum.addAssign(even[kind].mul(missing)));
+      if (even) If(missing.y.greaterThan(0), () => void sum.addAssign(even[kind].mul(isRelief ? vec3(luminance(missing)) : missing)));
       return sum;
     })();
   };
