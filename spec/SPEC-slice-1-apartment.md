@@ -72,7 +72,7 @@ Everything is in the scene from the start, but not everything is finished:
 
 Pinned to exact versions, as in slice 0: three.js 0.188.0 (WebGPU only), three-mesh-bvh 0.9.18, Rapier deterministic 0.21.0, TypeScript 7.1.2 in strict mode, Vite 8.4.5, Vitest 5.1.2, Playwright 1.66.1, Node 22.
 
-New, for shrinking 3D files on the developer's machine only: `@gltf-transform/core` and `functions` 4.5.1, `meshoptimizer` 1.3.0, `sharp` 0.35.6. None of them is sent to visitors.
+New, for shrinking 3D files on the developer's machine only: `@gltf-transform/core`, `functions` and `extensions` 4.5.1, `meshoptimizer` 1.3.0, `sharp` 0.35.6. None of them is sent to visitors.
 
 ## Commands
 
