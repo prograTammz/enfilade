@@ -9,6 +9,7 @@ import { buildPlank } from './plank.ts';
 
 const BOARD = 0.018;
 const BACK_BOARD = 0.006;
+const LAP = 0.003;
 const BEHIND_FRONT = 0.003;
 const PLINTH_BACK = 0.048;
 const COUNTER = 1.2;
@@ -79,7 +80,7 @@ export function makeCabinets(wanted: Cabinets, id: string): readonly MadePart[] 
     line([left, foot, wall], [left + BOARD, tall, end]);
     line([right - BOARD, foot, wall], [right, tall, end]);
     line([left + BOARD, foot, wall], [right - BOARD, innerLow, end]);
-    line([left + BOARD, innerLow, wall], [right - BOARD, innerHigh, wall + BACK_BOARD]);
+    line([left + BOARD - LAP, innerLow - LAP, wall], [right - BOARD + LAP, innerHigh, wall + BACK_BOARD]);
     if (hasLid) line([left + BOARD, innerHigh, wall], [right - BOARD, tall, end]);
     for (let shelf = 1; shelf <= shelves; shelf += 1) {
       const height = innerLow + ((innerHigh - innerLow) * shelf) / (shelves + 1);
