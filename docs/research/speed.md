@@ -94,6 +94,6 @@ Standing still, at 3840 x 2160. The page draws 16 pictures and then stops:
 | Sofa, glass table and curtains | 9.8 ms | 197 ms |
 | A wall | 7.6 ms | 133 ms |
 
-These times include the averaging. The first line suggests that walking right up to the large mirror runs below 120 a second at this size. Task 22 measures that.
+These times include the averaging. They were taken before the smoothing along slanted surfaces. Four similar views measured with it (hallway, close to the mirror, sofa, bookshelves) were sharp after 141, 233, 166 and 150 ms. The first line suggests that walking right up to the large mirror runs below 120 a second at this size. Task 22 measures that.
 
 The page is ready 2.2 to 3 seconds after opening it from the same laptop, reflections included.
