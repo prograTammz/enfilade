@@ -73,6 +73,15 @@
     { "id": "cabinet", "colour": "#8a6a48", "roughness": 0.55 },
     { "id": "glass", "colour": "#cfe3da", "roughness": 0.05 }
   ],
-  "sun": { "compass": 255, "height": 10.5 },
-  "sky": { "picture": "sky/rooitou_park.webp", "sunAt": 216 }
+  "times": [
+    { "id": "late-afternoon", "sun": { "compass": 255, "height": 10.5 }, "sky": { "picture": "sky/rooitou_park.webp", "sunAt": 216 }, "on": ["hallway", "bathroom"] },
+    { "id": "night", "sun": null, "sky": null }
+  ],
+  "lamps": [
+    { "id": "reading-bulb", "item": "floor-lamp", "lumens": 800, "kelvin": 2700, "switch": "reading" },
+    { "id": "hall-spot-a", "room": "hallway", "at": [7.97, 1.1], "height": 2.7, "lumens": 450, "kelvin": 3000, "beam": 75, "switch": "hallway" },
+    { "id": "hall-spot-b", "room": "hallway", "at": [7.97, 3.1], "height": 2.7, "lumens": 450, "kelvin": 3000, "beam": 75, "switch": "hallway" },
+    { "id": "bath-spot-a", "room": "bathroom", "at": [9.32, 0.75], "height": 2.7, "lumens": 500, "kelvin": 3500, "beam": 80, "switch": "bathroom" },
+    { "id": "bath-spot-b", "room": "bathroom", "at": [10.4, 1.1], "height": 2.7, "lumens": 500, "kelvin": 3500, "beam": 80, "switch": "bathroom" }
+  ]
 }
