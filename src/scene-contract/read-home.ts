@@ -104,7 +104,7 @@ const UNIT: Fields<CabinetUnit> = {
   style: optional(STYLE),
   shelves: optional(reader('a whole number of shelves between 0 and 8', isWhole(0, 8))),
 };
-const CABINETS: Fields<Cabinets> = { kind: exactly('cabinets'), depth: metres(0.15, 1), tall: metres(0.1, 4), foot: optional(metres(0.03, 0.3)), style: STYLE, material, inside: material, handle: material, plinth: optional(material), units: listOf<CabinetUnit>('cabinet from left to right', '[{ "width": 0.6, "doors": 1, "hinge": "left" }, { "width": 0.8, "drawers": [0.2, 0.28, 0.28] }]') };
+const CABINETS: Fields<Cabinets> = { kind: exactly('cabinets'), depth: metres(0.15, 1), tall: metres(0.1, 4), foot: optional(metres(0.03, 0.3)), style: STYLE, material, panel: optional(material), inside: material, handle: material, plinth: optional(material), units: listOf<CabinetUnit>('cabinet from left to right', '[{ "width": 0.6, "doors": 1, "hinge": "left" }, { "width": 0.8, "drawers": [0.2, 0.28, 0.28] }]') };
 const HOLE: Fields<BoardHole> = { at: point, width: metres(0.02, 5), depth: metres(0.02, 5) };
 const BOARD: Fields<Board> = { kind: exactly('board'), width: metres(0.005, 10), depth: metres(0.005, 5), tall: metres(0.005, 5), material, holes: optional(listOf<BoardHole>('hole', '[{ "at": [0, 0], "width": 0.6, "depth": 0.4 }], measured from the middle of the board')) };
 const MAKES = { rug: RUG, throw: THROW, curtain: CURTAIN, books: BOOKS, 'book-pile': BOOK_PILE, basin: BASIN, tap: TAP, toilet: TOILET, shower: SHOWER, 'shower-screen': SHOWER_SCREEN, 'glass-table': GLASS_TABLE, 'floor-lamp': FLOOR_LAMP, mirror: MIRROR, cabinets: CABINETS, board: BOARD };

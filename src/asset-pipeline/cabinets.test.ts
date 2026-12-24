@@ -46,6 +46,11 @@ test('doors swing and drawers slide out of the row, away from the wall', () => {
   }
 });
 
+test('a panel may be made of something else than its frame', () => {
+  const parts = makeCabinets({ ...cabinetsOf('low-row'), panel: 'paint' }, 'low-row');
+  expect(parts.filter(({ material }) => material === 'paint').map(({ joint }) => joint?.id)).toEqual(['low-row/1', 'low-row/2-1', 'low-row/2-2', 'low-row/2-3', 'low-row/3', 'low-row/4']);
+});
+
 test('all corners have a facing of length one and a place in the picture', () => {
   for (const { positions, normals, places, indices } of makeCabinets(cabinetsOf('high-row'), 'high-row')) {
     expect(normals).toHaveLength(positions.length);

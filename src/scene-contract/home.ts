@@ -236,6 +236,7 @@ export interface Cabinets {
   readonly foot?: number;
   readonly style: FrontStyle;
   readonly material: string;
+  readonly panel?: string;
   readonly inside: string;
   readonly handle: string;
   readonly plinth?: string;

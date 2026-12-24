@@ -25,7 +25,7 @@ export interface Front {
 
 export const frameOf = ({ left, right, low, high }: Front): number => (high - low < LOW ? FRAME.low : right - left < NARROW ? FRAME.narrow : FRAME.usual);
 
-export function buildFront(style: FrontStyle, material: string, front: Front, place: () => Flat): readonly MadePart[] {
+export function buildFront(style: FrontStyle, material: string, front: Front, place: () => Flat, panel = material): readonly MadePart[] {
   const [left, right, low, high] = [front.left + FRONT_GAP, front.right - FRONT_GAP, front.low + FRONT_GAP, front.high - FRONT_GAP];
   const [back, face] = [front.face - FRONT_THICK, front.face];
   if (style === 'flat') return [buildPlank(material, [left, low, back], [right, high, face], ROUND, 1, place())];
@@ -37,7 +37,7 @@ export function buildFront(style: FrontStyle, material: string, front: Front, pl
     buildPlank(material, [innerLeft - ROUND, low, back], [innerRight + ROUND, innerLow, face - 0.0002], ROUND, 0, place()),
     buildPlank(material, [innerLeft - ROUND, innerHigh, back], [innerRight + ROUND, high, face - 0.0002], ROUND, 0, place()),
   ];
-  if (style === 'framed') return [...frame, buildPlank(material, [innerLeft, innerLow, back + BEHIND], [innerRight, innerHigh, face - RECESS], 0, 1, place())];
+  if (style === 'framed') return [...frame, buildPlank(panel, [innerLeft, innerLow, back + BEHIND], [innerRight, innerHigh, face - RECESS], 0, 1, place())];
   const count = Math.max(Math.floor((innerHigh - innerLow) / SLAT.apart), 1);
   const slats = Array.from({ length: count }, (_, index) => {
     const middle: Vec3 = [0, innerLow + ((index + 0.5) * (innerHigh - innerLow)) / count, face - SLAT.behind];

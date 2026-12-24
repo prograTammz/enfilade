@@ -74,7 +74,7 @@ export function makeCabinets(wanted: Cabinets, id: string): readonly MadePart[] 
     if (gap) return;
     const right = left + width;
     const whole: Opening = { id: `${index + 1}`, left, right, low: foot, high: tall, face };
-    const panel = (front: Front): readonly MadePart[] => buildFront(style, material, front, place);
+    const panel = (front: Front): readonly MadePart[] => buildFront(style, material, front, place, wanted.panel);
     const hasLid = isHung || tall > COUNTER;
     const [innerLow, innerHigh] = [foot + BOARD, hasLid ? tall - BOARD : tall];
     line([left, foot, wall], [left + BOARD, tall, end]);
