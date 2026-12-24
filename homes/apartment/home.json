@@ -8,7 +8,7 @@
   "openings": [
     { "id": "south-window", "kind": "window", "wall": ["living", 3], "at": 0.6, "width": 1.6, "height": 2.2, "sill": 0.2 },
     { "id": "north-window", "kind": "window", "wall": ["living", 3], "at": 3.2, "width": 1.6, "height": 2.2, "sill": 0.2 },
-    { "id": "front-door", "kind": "door", "wall": ["hallway", 2], "at": 0.1, "width": 0.92, "height": 2.1, "hinge": "start", "swing": "in" },
+    { "id": "front-door", "kind": "door", "wall": ["hallway", 2], "at": 0.1, "width": 0.92, "height": 2.1, "hinge": "end", "swing": "in" },
     { "id": "living-door", "kind": "door", "wall": ["living", 1], "at": 1.5, "width": 0.88, "height": 2.1, "hinge": "start", "swing": "in" },
     { "id": "bathroom-door", "kind": "door", "wall": ["bathroom", 3], "at": 0.4, "width": 0.8, "height": 2.1, "hinge": "start", "swing": "in" }
   ],
@@ -17,7 +17,20 @@
     { "id": "oak", "colour": "#94714e", "roughness": 0.35, "texture": { "folder": "textures/herringbone_parquet", "covers": 3.4 } },
     { "id": "plaster", "colour": "#ece7de", "roughness": 0.92, "texture": { "folder": "textures/painted_plaster_wall", "covers": 2 } },
     { "id": "white-tiles", "colour": "#d8d4c9", "roughness": 0.24, "texture": { "folder": "textures/long_white_tiles", "covers": 1.27 } },
-    { "id": "beige-tiles", "colour": "#ab9986", "roughness": 0.45, "texture": { "folder": "textures/interior_tiles", "covers": 1.9 } }
+    { "id": "beige-tiles", "colour": "#ab9986", "roughness": 0.45, "texture": { "folder": "textures/interior_tiles", "covers": 1.9 } },
+    { "id": "steel", "colour": "#8f9092", "roughness": 0.4 },
+    { "id": "teddy", "colour": "#d9cdb8", "roughness": 0.95, "texture": { "folder": "textures/curly_teddy_natural", "covers": 0.336 } },
+    { "id": "waffle", "colour": "#b7744f", "roughness": 0.9, "texture": { "folder": "textures/waffle_pique_cotton", "covers": 0.281 } },
+    { "id": "linen", "colour": "#e9e4d8", "roughness": 0.9, "texture": { "folder": "textures/rough_linen", "covers": 0.271 } },
+    { "id": "book-cloth", "colour": "#ffffff", "roughness": 0.8, "texture": { "folder": "textures/book_cloth", "covers": 0.3 } },
+    { "id": "paper", "colour": "#e3d8c2", "roughness": 0.9, "texture": { "folder": "textures/book_pages", "covers": 0.27 } },
+    { "id": "black-steel", "colour": "#2b2c2e", "roughness": 0.4 },
+    { "id": "linen-shade", "colour": "#e9e1d0", "roughness": 0.9 },
+    { "id": "silver", "colour": "#9fa8ad", "roughness": 0.05 },
+    { "id": "ceramic", "colour": "#f3f2ee", "roughness": 0.12 },
+    { "id": "chrome", "colour": "#a9adb2", "roughness": 0.15 },
+    { "id": "cabinet", "colour": "#8a6a48", "roughness": 0.55 },
+    { "id": "glass", "colour": "#cfe3da", "roughness": 0.05 }
   ],
   "sun": { "compass": 255, "height": 10.5 },
   "sky": { "picture": "sky/rooitou_park.webp", "sunAt": 216 }
