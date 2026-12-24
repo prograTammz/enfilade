@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import { bakeInto, copyHome, lookAt, withHome } from './homes.ts';
-import { readPixels } from './pictures.ts';
+import { readPixels, type Pixel } from './pictures.ts';
 import { brightness, findPixel, SIZE, spread, type Place } from './places.ts';
 
 test.describe.configure({ timeout: 120_000 });
@@ -46,6 +46,34 @@ test('nothing fixed to a wall is lit by a sun on the other side of it', async ()
     await browser.close();
   }
 });
+
+test('at night only lamps light a home, and a room without one stays dark however long you look', () =>
+  copyHome('sunny', (home) => {
+    addHallway(home);
+    Object.assign(home, { lamps: [{ id: 'lamp', room: 'room', at: [2.5, 2], height: 1.6, lumens: 800, kelvin: 2700 }], times: [{ id: 'evening', on: ['lamp'] }, { id: 'night', on: [] }] });
+    delete home['sun'];
+    delete home['sky'];
+  }, async (folder) => {
+    await bakeInto(folder, 128);
+    const [served, browser] = await Promise.all([serveHome(folder), openHidden()]);
+    try {
+      const page = await browser.newPage({ viewport: SIZE });
+      const pixels = spread(100, 1180, 12).flatMap((x) => spread(100, 620, 8).map((y): Pixel => [Math.round(x), Math.round(y)]));
+      const measure = async (from: Place, at: Place, time: string, openDoors: readonly string[] = []): Promise<number> => {
+        const seen = (await readPixels(page, await lookAt(page, served.address, from, at, openDoors, time), pixels)).map(brightness);
+        return seen.reduce((sum, part) => sum + part, 0) / seen.length;
+      };
+      const [inRoom, inHallway]: readonly (readonly [Place, Place])[] = [[[0.5, 1.6, 3.6], [5, 1, 1]], [[6.1, 1.6, 2], [6.1, 1.2, 0]]];
+      const lit = await measure(...inRoom!, 'evening');
+      const found = { lit, besideLit: await measure(...inHallway!, 'evening', ['door']), shut: await measure(...inHallway!, 'evening'), night: await measure(...inRoom!, 'night') };
+      expect(lit, JSON.stringify(found)).toBeGreaterThan(200);
+      expect(found.besideLit, JSON.stringify(found)).toBeLessThan(lit * 0.75);
+      expect(found.besideLit, JSON.stringify(found)).toBeGreaterThan(found.shut);
+      expect(Math.max(found.shut, found.night), JSON.stringify(found)).toBeLessThan(20);
+    } finally {
+      await Promise.all([browser.close(), served.close()]);
+    }
+  }));
 
 test('no light comes in around a closed front door', async () => {
   const browser = await openHidden();
