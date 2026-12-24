@@ -16,6 +16,7 @@ export interface Swing {
   readonly width: number;
   readonly height: number;
   readonly room: Room;
+  readonly beyond: Room | null;
   readonly side: number;
   readonly opens: boolean;
 }
@@ -36,6 +37,7 @@ export function findSwing(door: Door, rooms: readonly Room[]): Swing {
     width,
     height,
     room: isInward || !facing ? own : facing.room,
+    beyond: isInward ? (facing?.room ?? null) : facing ? own : null,
     side: isInward || !facing ? index : facing.side,
     opens: facing !== undefined,
   };

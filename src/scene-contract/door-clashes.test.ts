@@ -35,7 +35,7 @@ test.each([
   close(leafPoint(found, 1, 0.8, 0), open);
   close(leafPoint(found, 0, 0, LEAF_THICKNESS), [swing === 'in' ? 4 + LEAF_THICKNESS : 4.12 - LEAF_THICKNESS, at[1]]);
   expect(found.opens).toBe(true);
-  expect(found.room.id).toBe(swing === 'in' ? 'left' : 'right');
+  expect([found.room.id, found.beyond?.id]).toEqual(swing === 'in' ? ['left', 'right'] : ['right', 'left']);
 });
 
 describe('a door that hits something', () => {
