@@ -12,9 +12,14 @@ const OWN_FITTING = 0.15;
 
 const roundLight = (part: number): number => (part > 0 ? Math.exp(Math.round(Math.log(part) / STEP) * STEP) : 0);
 
-export function listGlows(lamps: readonly Lamp[], { materials }: Pick<Home, 'materials'>, placed: readonly PlacedItem[], made: ReadonlyMap<string, readonly MadePart[]>): readonly Glow[] {
+export function knowColours({ materials }: Pick<Home, 'materials'>): (material: string) => Colour {
   const colours = new Map([...OWN_MATERIALS, ...materials].map(({ id, colour }) => [id, new THREE.Color(colour).toArray() as unknown as Colour]));
-  return placeLamps(lamps, placed, made).flatMap((lamp) => findGlows(lamp, (material) => colours.get(material)!));
+  return (material) => colours.get(material)!;
+}
+
+export function listGlows(lamps: readonly Lamp[], home: Pick<Home, 'materials'>, placed: readonly PlacedItem[], made: ReadonlyMap<string, readonly MadePart[]>): readonly Glow[] {
+  const colourOf = knowColours(home);
+  return placeLamps(lamps, placed, made).flatMap((lamp) => findGlows(lamp, colourOf));
 }
 
 export function darkenNear(shapes: readonly LightShape[], glows: readonly Glow[]): readonly LightShape[] {
