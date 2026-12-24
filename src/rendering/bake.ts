@@ -12,8 +12,6 @@ import { lightWithSky } from './sky.ts';
 import { smoothLight } from './smooth.ts';
 import { createSunlight } from './sun.ts';
 
-export const DAYLIGHT = 'daylight';
-
 const RAYS_AT_ONCE = 8;
 const STEPS_AT_ONCE = 8;
 const CHANNELS = 4;
