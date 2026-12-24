@@ -1,9 +1,9 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Document, NodeIO } from '@gltf-transform/core';
+import { Document, NodeIO, type Material } from '@gltf-transform/core';
 import { importModel } from '../src/asset-pipeline/import.ts';
 
-type Box = readonly [low: readonly [number, number, number], high: readonly [number, number, number]];
+export type Box = readonly [low: readonly [number, number, number], high: readonly [number, number, number]];
 
 export const SHELF = { wide: 1, deep: 0.36, tall: 1.6, boards: [0, 0.4, 0.8, 1.2, 1.58], board: 0.02 };
 
@@ -36,14 +36,18 @@ export async function writeShelf(home: string): Promise<void> {
     [[right, 0, -front], [right + board, tall, front]],
     [[-right, 0, -front - board], [right, tall, -front]],
   ];
+  await writeBoxes(home, 'shelf', boxes, (paint) => paint.setBaseColorFactor([0.6, 0.6, 0.6, 1]));
+}
+
+export async function writeBoxes(home: string, name: string, boxes: readonly Box[], colour: (paint: Material) => Material): Promise<void> {
   const { positions, normals, indices } = buildFaces(boxes);
   const document = new Document();
   const buffer = document.createBuffer();
   const write = (type: 'VEC3' | 'SCALAR', values: Float32Array<ArrayBuffer> | Uint16Array<ArrayBuffer>) => document.createAccessor().setType(type).setArray(values).setBuffer(buffer);
-  const paint = document.createMaterial('paint').setBaseColorFactor([0.6, 0.6, 0.6, 1]).setRoughnessFactor(1).setMetallicFactor(0);
+  const paint = colour(document.createMaterial('paint').setRoughnessFactor(1).setMetallicFactor(0));
   const faces = document.createPrimitive().setAttribute('POSITION', write('VEC3', positions)).setAttribute('NORMAL', write('VEC3', normals)).setIndices(write('SCALAR', indices)).setMaterial(paint);
-  document.createScene().addChild(document.createNode('shelf').setMesh(document.createMesh('shelf').addPrimitive(faces)));
-  const file = join(home, 'shelf-original.glb');
+  document.createScene().addChild(document.createNode(name).setMesh(document.createMesh(name).addPrimitive(faces)));
+  const file = join(home, `${name}-original.glb`);
   await writeFile(file, await new NodeIO().writeBinary(document));
-  await importModel({ file, home, name: 'shelf', source: 'made by a test', licence: 'CC0', height: null, budget: { triangles: 1000, texture: 64 } });
+  await importModel({ file, home, name, source: 'made by a test', licence: 'CC0', height: null, budget: { triangles: 1000, texture: 64 } });
 }
