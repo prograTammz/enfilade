@@ -29,7 +29,9 @@
     { "id": "plate", "model": "wooden-plate", "room": "living", "at": [2.68, 1.8], "turn": 0, "on": "glass-table" },
     { "id": "apple", "model": "apple", "room": "living", "at": [2.64, 1.79], "turn": 0, "on": "plate" },
     { "id": "lemon", "model": "lemon", "room": "living", "at": [2.73, 1.83], "turn": 40, "on": "plate" },
-    { "id": "vase", "model": "vase", "room": "living", "at": [2.98, 1.62], "turn": 0, "on": "glass-table" }
+    { "id": "vase", "model": "vase", "room": "living", "at": [2.98, 1.62], "turn": 0, "on": "glass-table" },
+    { "id": "lounge-chair", "model": "lounge-chair", "room": "living", "at": [1.12, 2.925], "turn": 60 },
+    { "id": "floor-lamp", "make": { "kind": "floor-lamp", "tall": 1.6, "wide": 0.42, "material": "black-steel", "shade": "linen-shade" }, "room": "living", "at": [0.36, 2.36], "turn": 0 }
   ],
   "materials": [
     { "id": "oak", "colour": "#94714e", "roughness": 0.35, "texture": { "folder": "textures/herringbone_parquet", "covers": 3.4 } },
