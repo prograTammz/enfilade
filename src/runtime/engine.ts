@@ -9,13 +9,18 @@ import { createDrawing, type PictureSize, type View } from '../rendering/draw.ts
 import { loadLight } from '../rendering/light.ts';
 import type { LoadFile } from '../rendering/pictures.ts';
 import type { Home } from '../scene-contract/home.ts';
-import { chooseTime } from '../scene-contract/lamps.ts';
+import { chooseTime, switchesOf } from '../scene-contract/lamps.ts';
 import { loadFurniture } from './load-furniture.ts';
 import { createLoading, type Tell } from './loading.ts';
 
 export interface DoorAhead {
   readonly id: string;
   readonly isOpen: boolean;
+}
+
+export interface LightSwitch {
+  readonly id: string;
+  readonly isOn: boolean;
 }
 
 export interface Engine {
@@ -25,6 +30,8 @@ export interface Engine {
   useDoorAhead(): void;
   useDoorAt(across: number, up: number): void;
   readonly time: string;
+  readonly switches: readonly LightSwitch[];
+  turnSwitch(id: string): void;
   readonly stand: Start;
   resize(size: PictureSize): void;
 }
@@ -54,8 +61,16 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
   ]);
   const walker = createWalker(world, stand ?? chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));
+  const on = new Set(time.on);
   return {
     time: time.id,
+    get switches() {
+      return [...switchesOf(home).keys()].map((id) => ({ id, isOn: on.has(id) }));
+    },
+    turnSwitch(id) {
+      if (!on.delete(id)) on.add(id);
+      drawing.turnSwitches(on);
+    },
     get stand(): Start {
       const { position, yaw, pitch } = walker.view;
       return { place: [position[0], position[2]], yaw, pitch };

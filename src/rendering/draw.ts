@@ -6,6 +6,7 @@ import { buildWallSheets } from '../home-builder/wall-sheets.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home } from '../scene-contract/home.ts';
 import type { Daytime } from '../scene-contract/lamps.ts';
+import { isInside } from '../scene-contract/plan.ts';
 import { createContactShading } from './contact-shading.ts';
 import { balanceBrightness } from './exposure.ts';
 import { createEye } from './eye.ts';
@@ -45,6 +46,7 @@ export interface Drawing {
   draw(view: View, doorTurns?: readonly number[], seconds?: number): boolean;
   aimAt(across: number, up: number): Vec3;
   resize(size: PictureSize): void;
+  turnSwitches(on: ReadonlySet<string>): void;
   getReady(view: View): Promise<void>;
 }
 
@@ -148,14 +150,26 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     camera.updateProjectionMatrix();
   };
   resize(size);
+  const renewReflections = (): void => {
+    let isRenewing = false;
+    drawUnshaded(() => (isRenewing = reflections.work(renderer, scene)));
+    if (isRenewing) still.restart();
+  };
 
   return {
     resize,
+    turnSwitches(on) {
+      switches.turn(on);
+      const { x, z } = camera.position;
+      reflections.refresh(home.rooms.find(({ outline }) => isInside([x, z], outline))?.id);
+      still.restart();
+    },
     aimAt(across, up) {
       const { x, y, z } = new THREE.Vector3(across, up, 0.5).unproject(camera).sub(camera.position).normalize();
       return [x, y, z];
     },
     draw(view, doorTurns = [], seconds = Infinity) {
+      renewReflections();
       const gain = eye.adapt(view, seconds);
       const step = still.next({ view, doorTurns, gain });
       if (step.kind === 'rest') return false;
