@@ -116,6 +116,13 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     shading.prepare();
     renderer.render(scene, camera);
   };
+  const drawEverything = (draw: () => void): void => {
+    const parts: THREE.Object3D[] = [];
+    scene.traverse((part) => void (part.frustumCulled && parts.push(part)));
+    for (const part of parts) part.frustumCulled = false;
+    draw();
+    for (const part of parts) part.frustumCulled = true;
+  };
   const [still, sharpener] = [createStill(), createSharpener(renderer, camera)];
   const resize = ({ width, height, scale }: PictureSize): void => {
     still.restart();
@@ -147,13 +154,15 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     },
     async getReady(view) {
       aim(view);
-      setGain(eye.adapt(view.position, Infinity));
+      const gain = eye.adapt(view.position, Infinity);
+      setGain(gain);
       await renderer.compileAsync(scene, camera);
-      drawUnshaded(() => {
-        reflections.capture(renderer, scene);
-        mirrors.getReady(camera, () => renderer.render(scene, camera));
+      drawUnshaded(() => reflections.capture(renderer, scene));
+      drawEverything(() => {
+        drawUnshaded(() => mirrors.getReady(camera, () => renderer.render(scene, camera)));
+        sharpener.add([0, 0], 1, gain, () => drawScene([]));
+        sharpener.show();
       });
-      drawScene([]);
       await device.queue.onSubmittedWorkDone();
     },
   };

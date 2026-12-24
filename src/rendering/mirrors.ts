@@ -147,9 +147,8 @@ export function createMirrors(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     draw: (camera, doorTurns) => drawParts(findParts(camera, doorTurns), camera),
     getReady(camera, drawRoom) {
       drawParts(mirrors.slice(0, 1).map((mirror) => ({ mirror, bounds: WHOLE })), camera);
-      for (const { mesh, clear } of mirrors) Object.assign(mesh, { material: clear, frustumCulled: false });
+      for (const { mesh, clear } of mirrors) mesh.material = clear;
       drawRoom();
-      for (const { mesh } of mirrors) mesh.frustumCulled = true;
     },
   };
 }
