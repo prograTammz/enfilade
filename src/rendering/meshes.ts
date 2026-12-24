@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
+import { buildRoundBox } from '../asset-pipeline/rounded.ts';
 import { buildDoorBoxes, buildDoorGap, buildDoorStop, type Box, type Leaf } from '../home-builder/doors.ts';
 import { lightCoordinates, type LightLayout } from '../home-builder/light-layout.ts';
-import { toFlat, type Surface } from '../home-builder/surface.ts';
+import { toFlat, type Surface, type Vec3 } from '../home-builder/surface.ts';
 import { LEAF_THICKNESS, turnLeaf, type Swing } from '../scene-contract/doors.ts';
 import { SHADOW_LAYER } from './sun.ts';
 
@@ -27,10 +28,18 @@ export function buildMeshes(surfaces: readonly Surface[], layout: LightLayout, f
   });
 }
 
+function shapeBox([wide, high, deep]: Vec3, edge?: number): THREE.BufferGeometry {
+  if (edge === undefined) return new THREE.BoxGeometry(wide, high, deep).toNonIndexed();
+  const { positions, normals, places, indices } = buildRoundBox('', [-wide / 2, -high / 2, -deep / 2], [wide / 2, high / 2, deep / 2], edge);
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, values, each] of [['position', positions, 3], ['normal', normals, 3], ['uv', places, 2]] as const) geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, each));
+  return geometry.setIndex([...indices]).toNonIndexed();
+}
+
 function buildHalf(boxes: readonly Box[], { hinge, closed }: Swing, face: Surface, isFront: boolean, side: number, layout: LightLayout): THREE.BufferGeometry {
   const [positions, normals, places, lights]: [number[], number[], number[], number[]] = [[], [], [], []];
-  for (const { size, centre } of boxes) {
-    const box = new THREE.BoxGeometry(...size).toNonIndexed().translate(centre[0], centre[1], centre[2] * side);
+  for (const { size, centre, edge } of boxes) {
+    const box = shapeBox(size, edge).translate(centre[0], centre[1], centre[2] * side);
     const { position, normal, uv } = box.attributes as Record<'position' | 'normal' | 'uv', THREE.BufferAttribute>;
     for (let first = 0; first < position.count; first += 3) {
       const corners = [first, first + 1, first + 2];
