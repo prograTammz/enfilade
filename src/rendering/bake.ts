@@ -10,6 +10,8 @@ import { facesOf, layOutLight, LIGHT_SIZE, type LightLayout } from '../home-buil
 import { OWN_MATERIALS, type Home } from '../scene-contract/home.ts';
 import type { Daytime } from '../scene-contract/lamps.ts';
 import { BUILDING_SHARE, buildBlockers, shrinkPlaces } from './light-blockers.ts';
+import type { Glow } from './glow.ts';
+import { buildGlows } from './glow-meshes.ts';
 import type { LightShape } from './light-patches.ts';
 import type { LoadFile } from './pictures.ts';
 import { buildMeshes } from './meshes.ts';
@@ -23,7 +25,7 @@ const CHANNELS = 4;
 const TEXELS_ACROSS = 2;
 const COVER = 0.001;
 
-export type Lighting = { readonly kind: 'daylight'; readonly time: Daytime; readonly through?: readonly string[] } | { readonly kind: 'even' };
+export type Lighting = { readonly kind: 'daylight'; readonly time: Daytime; readonly through?: readonly string[] } | { readonly kind: 'lamps'; readonly glows: readonly Glow[] } | { readonly kind: 'even' };
 
 export interface Tracer {
   readonly layout: LightLayout;
@@ -99,6 +101,8 @@ export async function startTracer(home: Home, building: Building, blocks: readon
   if (lighting.kind === 'even') {
     scene.add(...inRooms(open), buildCovers(building.holes, []));
     scene.background = createEvenSky();
+  } else if (lighting.kind === 'lamps') {
+    scene.add(...buildGlows(lighting.glows));
   } else {
     const { time, through } = lighting;
     if (time.sun) {

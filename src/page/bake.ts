@@ -5,11 +5,12 @@ import { buildSolids } from '../physics/solids.ts';
 import { startTracer, type Lighting } from '../rendering/bake.ts';
 import { listShapes } from '../rendering/furniture-shapes.ts';
 import { layOutItemLight, lightItems } from '../rendering/item-light.ts';
+import { listGlows } from '../rendering/glow-meshes.ts';
 import { listLayers, type BakedLayer, type LightKind } from '../rendering/light.ts';
 import { packTexels, writeLight } from '../rendering/light-file.ts';
 import { findLightKey } from '../rendering/light-key.ts';
 import { listLightParts, type LightPart } from '../rendering/light-parts.ts';
-import { openPieces } from '../rendering/pieces.ts';
+import { openPieces, type Furniture } from '../rendering/pieces.ts';
 import { bakeProbes } from '../rendering/probe-light.ts';
 import { layOutProbes } from '../rendering/probes.ts';
 import { loadFurniture } from '../runtime/load-furniture.ts';
@@ -37,8 +38,8 @@ async function openHome() {
 
 let opened: ReturnType<typeof openHome> | null = null;
 
-function listLightings(part: LightPart, home: Home, building: Building): readonly (readonly [LightKind, Lighting])[] {
-  if ('groups' in part) return [];
+function listLightings(part: LightPart, home: Home, building: Building, { placed, made }: Furniture): readonly (readonly [LightKind, Lighting])[] {
+  if ('groups' in part) return part.groups.map(({ lamps }) => ['lamps', { kind: 'lamps', glows: listGlows(lamps, home, placed, made) }] as const);
   const { time } = part;
   const { sources, canBeShutOut } = findDaylight(home.rooms, building);
   const daylight = sources.length > 0 ? sources.map((through): Lighting => ({ kind: 'daylight', time, through })) : [{ kind: 'daylight', time } as const];
@@ -49,7 +50,7 @@ export async function bakeLight(file: string, rays: number): Promise<string> {
   const { home, building, furniture, piecesOf, blocks, probeLayout, shapes, itemLayout } = await (opened ??= openHome());
   const part = listLightParts(home).find((one) => one.file === file)!;
   const baked: BakedLayer[] = [];
-  for (const [kind, lighting] of listLightings(part, home, building)) {
+  for (const [kind, lighting] of listLightings(part, home, building, furniture)) {
     const tracer = await startTracer(home, building, blocks, loadFile, shapes, lighting);
     const surfaces = packTexels(await tracer.lightSurfaces(rays), 3);
     const probes = await bakeProbes(tracer, probeLayout, rays);

@@ -5,8 +5,9 @@ import { LIGHT_SIZE, lightCoordinates } from '../../src/home-builder/light-layou
 import type { Vec3 } from '../../src/home-builder/surface.ts';
 import { loadFile, loadHome } from '../../src/page/load.ts';
 import { buildSolids } from '../../src/physics/solids.ts';
-import { startTracer, type Tracer } from '../../src/rendering/bake.ts';
+import { startTracer, type Lighting, type Tracer } from '../../src/rendering/bake.ts';
 import { listShapes } from '../../src/rendering/furniture-shapes.ts';
+import { listGlows } from '../../src/rendering/glow-meshes.ts';
 import { layOutItemLight, lightItems } from '../../src/rendering/item-light.ts';
 import { unpackColour } from '../../src/rendering/light-file.ts';
 import type { LightShape } from '../../src/rendering/light-patches.ts';
@@ -22,10 +23,10 @@ export interface Compared {
   readonly found: readonly number[];
 }
 
-async function start(shapes: readonly LightShape[] = []): Promise<{ readonly home: Home; readonly building: Building; readonly tracer: Tracer }> {
+async function start(shapes: readonly LightShape[] = [], findLighting: (home: Home) => Lighting = (home) => ({ kind: 'daylight', time: chooseTime(home) })): Promise<{ readonly home: Home; readonly building: Building; readonly tracer: Tracer }> {
   const home = await loadHome();
   const building = buildHome(home);
-  return { home, building, tracer: await startTracer(home, building, buildSolids(home, building.holes), loadFile, shapes, { kind: 'daylight', time: chooseTime(home) }) };
+  return { home, building, tracer: await startTracer(home, building, buildSolids(home, building.holes), loadFile, shapes, findLighting(home)) };
 }
 
 export async function comparePaintedWithPoints(asked: readonly (readonly [surface: string, place: Vec3])[], rays: number): Promise<Compared> {
@@ -71,6 +72,16 @@ export async function compareProbesWithPoints(spots: readonly Spot[], rays: numb
   const seen = (await renderer.readRenderTargetPixelsAsync(target, 0, 0, spots.length, 1)) as Float32Array;
   renderer.dispose();
   return { wanted: [...wanted], found: spots.flatMap((_, index) => [...seen.subarray(index * 4, index * 4 + 3)]) };
+}
+
+export async function lightFromLamps(spots: readonly Pick<Spot, 'place' | 'facing'>[], rays: number): Promise<readonly number[]> {
+  const home = await loadHome();
+  const furniture = await loadFurniture(home, loadFile, () => {});
+  const shapes = listShapes(furniture, await openPieces(furniture), home);
+  const { tracer } = await start(shapes, () => ({ kind: 'lamps', glows: listGlows(home.lamps, home, furniture.placed, furniture.made) }));
+  const light = await tracer.lightPoints(new Float32Array(spots.flatMap(({ place }) => place)), new Float32Array(spots.flatMap(({ facing }) => facing)), rays);
+  tracer.dispose();
+  return spots.map((_, index) => light[index * 3 + 1]!);
 }
 
 export interface ItemSpot {

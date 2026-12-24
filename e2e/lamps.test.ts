@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+import { aimBeam, shineAt } from '../src/rendering/glow.ts';
+import { copyHome, withoutTrim } from './homes.ts';
+import { spread, type Place } from './places.ts';
+import { runInPage } from './run-in-page.ts';
+
+test.describe.configure({ timeout: 120_000 });
+
+const RAYS = 4096;
+const UP: Place = [0, 1, 0];
+const CENTRE = { room: 'room', at: [2.5, 2], height: 2 };
+const LAMP = { id: 'lamp', lumens: 1000, kelvin: 4000 };
+const HOLDER = { id: 'floor-lamp', make: { kind: 'floor-lamp', tall: 1.6, wide: 0.42, material: 'black', shade: 'linen' }, room: 'room', at: [2.5, 2], turn: 0 };
+
+const lightOn = (places: readonly Place[], facing: Place, change: (home: any) => void): Promise<readonly number[]> =>
+  copyHome('sunny', withoutTrim((home: any) => {
+    home.rooms[0] = { ...home.rooms[0], floor: 'black', walls: 'black', ceiling: 'black' };
+    Object.assign(home, { items: [], openings: [], materials: [{ id: 'black', colour: '#000000', roughness: 1 }, { id: 'linen', colour: '#e8dcc4', roughness: 1 }], lamps: [{ ...LAMP, ...CENTRE }] });
+    home.openings = [{ id: 'front-door', kind: 'door', wall: ['room', 1], at: 0.5, width: 0.9, height: 2.1, hinge: 'start', swing: 'in' }];
+    change(home);
+  }), (folder) => runInPage(folder, 'lightFromLamps', [places.map((place) => ({ place, facing })), RAYS]));
+
+test('a bare bulb lights a black room as much as physics says', async () => {
+  const places = spread(0.3, 4.7, 12).map((x): Place => [x, 0, 2.2]);
+  const found = await lightOn(places, UP, () => {});
+  const wanted = places.map(([x, , z]) => {
+    const squared = (x - 2.5) ** 2 + 2 ** 2 + (z - 2) ** 2;
+    return (1 / (4 * Math.PI * squared)) * (2 / Math.sqrt(squared));
+  });
+  found.forEach((light, index) => expect(Math.abs(light / wanted[index]! - 1), `at ${places[index]}: ${light} instead of ${wanted[index]}`).toBeLessThan(0.05));
+});
+
+test('a spot lights the floor under it as its beam says, and nothing beyond', async () => {
+  const { depth, share } = aimBeam(40);
+  const angles = [0, 8, 14, 20, 26, 32].map((degrees) => (degrees * Math.PI) / 180);
+  const beyond = Math.atan(2 / depth) + 0.05;
+  const found = await lightOn([...angles, beyond].map((angle): Place => [2.5 + 2 * Math.tan(angle), 0, 2]), UP, (home) => (home.lamps[0].beam = 40));
+  angles.forEach((angle, index) => {
+    const wanted = ((shineAt(depth, angle) / share) * Math.cos(angle) ** 3) / 2 ** 2;
+    expect(Math.abs(found[index]! / wanted - 1), `at ${index}: ${found[index]} instead of ${wanted}`).toBeLessThan(0.1);
+  });
+  expect(found.at(-1)!).toBeLessThan(found[0]! * 0.002);
+});
+
+test('light leaves a lampshade above and below, and only softly through the cloth', async () => {
+  const onWall = (height: number): Place => [0, height, 2];
+  const [low, behindCloth, high] = await lightOn([onWall(0.2), onWall(1.45), onWall(2.6)], [1, 0, 0], (home) => {
+    home.items = [HOLDER];
+    home.lamps = [{ ...LAMP, item: 'floor-lamp' }];
+  });
+  expect(behindCloth!).toBeGreaterThan(0.0005);
+  expect(Math.min(low!, high!)).toBeGreaterThan(behindCloth! * 1.2);
+});

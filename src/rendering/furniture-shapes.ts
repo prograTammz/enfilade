@@ -76,5 +76,5 @@ export function listShapes({ placed }: Furniture, piecesOf: FindPieces, home: Ho
     colours.set(piece, known);
     return known;
   };
-  return placed.flatMap((one) => piecesOf(one).filter(({ part }) => part?.look === undefined).map((piece) => takeShape(piece, findPlace(one).multiply(piece.place), colourOf(piece))));
+  return placed.flatMap((one) => piecesOf(one).filter(({ part }) => part?.look === undefined && part?.glow !== 'bulb').map((piece) => takeShape(piece, findPlace(one).multiply(piece.place), colourOf(piece))));
 }
