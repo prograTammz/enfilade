@@ -4,6 +4,8 @@ Prepared 24 December 2026. The verdict is the user's.
 
 **First look, 24 December 2026:** not approved. "the mirror reflection is way off", "there are some traces of light left on the bathroom when the door of living room is closed, also some lights are crepping from the floor". This page describes the version after that.
 
+**Second look, 24 December 2026:** not approved. "it doesn't look like a real home, it still looks like bland 3D render from early 2010s even a minecraft shader can do better". The three faults did not come up again. The causes are in [why it looks flat](../research/why-it-looks-flat.md), and the answer is the [slice 2 spec](../../spec/SPEC-slice-2-real-light.md).
+
 ![Our rooms beside four of the comparison photos](checkpoint-5.jpg)
 
 The small pictures are [photos 7, 8, 4 and 6](comparison-photos.md). Beside each one is our own hallway mirror with the doors open, bathroom with its door closed, sofa corner and bookshelves. Below them are the living room, the glass table and the bathroom basin. All of ours were taken with the engine as it is, without retouching.

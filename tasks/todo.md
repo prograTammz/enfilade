@@ -239,9 +239,9 @@ Smooths every edge once you stop moving, then stops drawing to save battery.
 ### Checkpoint 5
 - [x] Your first look, 24 December 2026: not approved. The mirror was off, light stayed in the bathroom behind closed doors, and light crept along the floor
 - [x] Those three are fixed, each with a test that fails on the version before
-- [ ] You have compared the furnished apartment with the photos
+- [x] Your second look, 24 December 2026: not approved. It does not look like a real home yet, see [why it looks flat](../docs/research/why-it-looks-flat.md)
 - [x] Speed measured on the laptop, after the fixes
-- [ ] You approve before phase 6
+- [ ] Phase 6 waits for the [slice 2 spec](../spec/SPEC-slice-2-real-light.md), which proposes to do it after the new look
 
 ## Phase 6: Proof
 
