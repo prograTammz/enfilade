@@ -34,3 +34,13 @@ export function readPixels(page: Page, picture: Buffer, pixels: readonly Pixel[]
     { data: picture.toString('base64'), wanted: pixels },
   );
 }
+
+const FRAMES_UNTIL_SHARP = 60;
+
+export async function photographStill(page: Page): Promise<Buffer> {
+  const frames = page.evaluate(async (count) => {
+    for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
+  }, FRAMES_UNTIL_SHARP);
+  await Promise.all([page.waitForTimeout(500), frames]);
+  return page.screenshot();
+}

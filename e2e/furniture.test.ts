@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import { changeMaterials, copyHome, lookAt, withHome } from './homes.ts';
-import { countDifferentPixels, readPixels } from './pictures.ts';
+import { countDifferentPixels, photographStill, readPixels } from './pictures.ts';
 import { brightness, findPixel, SIZE, spread, type Place } from './places.ts';
 
 const table = (at: readonly [number, number], turn = 0): object => ({ id: 'table', model: 'test-table', room: 'main', at, turn });
@@ -87,9 +87,7 @@ test('a visitor cannot walk through a table', async () => {
         await expect(page.locator('html')).toHaveAttribute('data-state', 'ready');
         await page.keyboard.down('w');
         await page.waitForTimeout(1200);
-        const first = await page.screenshot();
-        await page.waitForTimeout(600);
-        const second = await page.screenshot();
+        const [first, second] = [await photographStill(page), await photographStill(page)];
         await page.keyboard.up('w');
         const { different, total } = await countDifferentPixels(compare, first, second);
         share = different / total;

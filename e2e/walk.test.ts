@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { chromium, webkit } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { serveHome } from '../src/agent-tools/serve.ts';
@@ -7,7 +7,7 @@ import { buildItemBlocks } from '../src/physics/solids.ts';
 import { loadFurniture } from '../src/runtime/load-furniture.ts';
 import { walkThroughOpenings, type WalkReport } from '../src/navigation/scripted-walks.ts';
 import { checkHome } from '../src/scene-contract/check-home.ts';
-import { countDifferentPixels } from './pictures.ts';
+import { countDifferentPixels, photographStill } from './pictures.ts';
 
 const BROWSERS = { chromium: () => chromium.launch({ channel: 'chromium' }), webkit: () => webkit.launch() };
 const HOMES = ['homes/fixtures/plain', 'homes/fixtures/slanted'];
@@ -47,16 +47,6 @@ for (const [name, launch] of Object.entries(BROWSERS)) {
   });
 }
 
-const drawFrames = (page: Page, frames: number): Promise<void> =>
-  page.evaluate(async (count) => {
-    for (let frame = 0; frame < count; frame += 1) await new Promise(requestAnimationFrame);
-  }, frames);
-
-async function photograph(page: Page): Promise<Buffer> {
-  await Promise.all([page.waitForTimeout(500), drawFrames(page, 30)]);
-  return page.screenshot();
-}
-
 test('keys, mouse and trackpad move the view, and letting go stops it', async () => {
   const [served, browser] = await Promise.all([serveHome('homes/fixtures/plain'), openHidden()]);
   try {
@@ -74,18 +64,18 @@ test('keys, mouse and trackpad move the view, and letting go stops it', async ()
       ['swiping sideways', () => page.mouse.wheel(150, 0)],
       ['swiping forward', () => page.mouse.wheel(0, 120)],
     ];
-    let before = await photograph(page);
+    let before = await photographStill(page);
     for (const [name, act] of steps) {
       await act();
-      const after = await photograph(page);
+      const after = await photographStill(page);
       expect(await share(before, after), name).toBeGreaterThan(0.01);
       before = after;
-      expect(await share(before, await photograph(page)), `${name}, then still`).toBeLessThanOrEqual(0.001);
+      expect(await share(before, await photographStill(page)), `${name}, then still`).toBeLessThanOrEqual(0.001);
     }
     await page.mouse.move(100, 100);
-    before = await photograph(page);
+    before = await photographStill(page);
     await page.mouse.move(300, 250);
-    expect(await share(before, await photograph(page)), 'moving without pressing').toBeLessThanOrEqual(0.001);
+    expect(await share(before, await photographStill(page)), 'moving without pressing').toBeLessThanOrEqual(0.001);
   } finally {
     await Promise.all([browser.close(), served.close()]);
   }

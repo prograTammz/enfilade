@@ -1,7 +1,7 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
-import { countDifferentPixels } from './pictures.ts';
+import { countDifferentPixels, photographStill } from './pictures.ts';
 
 type Finger = { readonly id: number; readonly x: number; readonly y: number };
 
@@ -33,10 +33,6 @@ test('two thumbs walk and look together, and the page never scrolls or zooms', (
       const { different, total } = await countDifferentPixels(compare, a, b);
       return different / total;
     };
-    const photograph = async (): Promise<Buffer> => {
-      await page.waitForTimeout(600);
-      return page.screenshot();
-    };
     const drag = async (from: readonly Finger[], to: readonly Finger[]): Promise<void> => {
       await send('touchStart', [...from]);
       for (let step = 1; step <= 8; step += 1) {
@@ -47,15 +43,15 @@ test('two thumbs walk and look together, and the page never scrolls or zooms', (
     };
 
     await expect(page.locator('#guide')).toContainText('Left thumb');
-    const first = await photograph();
+    const first = await photographStill(page);
     await drag([{ id: 1, x: 80, y: 560 }, { id: 2, x: 320, y: 560 }], [{ id: 1, x: 80, y: 500 }, { id: 2, x: 220, y: 560 }]);
     await expect(page.locator('#stick')).toBeVisible();
     await expect(page.locator('#guide')).toBeHidden();
     await send('touchEnd', []);
     await expect(page.locator('#stick')).toBeHidden();
-    const moved = await photograph();
+    const moved = await photographStill(page);
     expect(await share(first, moved)).toBeGreaterThan(0.05);
-    expect(await share(moved, await photograph()), 'still after lifting both thumbs').toBeLessThanOrEqual(0.001);
+    expect(await share(moved, await photographStill(page)), 'still after lifting both thumbs').toBeLessThanOrEqual(0.001);
 
     await drag([{ id: 1, x: 180, y: 300 }, { id: 2, x: 220, y: 340 }], [{ id: 1, x: 40, y: 120 }, { id: 2, x: 370, y: 600 }]);
     await send('touchEnd', []);
