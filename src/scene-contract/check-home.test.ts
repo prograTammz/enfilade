@@ -30,6 +30,7 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['a wall material with a typing mistake', 'side', /walls of "side" uses "plastr"/, /Did you mean "plaster"/, (h) => (h.rooms[1].walls = 'plastr')],
   ['a basin on a cabinet of an unknown material', 'basin', /cabinet of "basin" uses "wallnut"/, /"id": "wallnut"/, (h) => h.items.push({ id: 'basin', make: { kind: 'basin', width: 0.7, depth: 0.46, tall: 0.55, material: 'oak', cabinet: 'wallnut', metal: 'oak' }, room: 'main', at: [1, 1], turn: 0, height: 0.3 })],
   ['a material described twice', 'oak', /more than once/, /Keep one/, (h) => h.materials.push({ ...h.materials[0] })],
+  ['a metal that is a word', 'oak', /"metal" is "yes"/, /true for bare metal/, (h) => (h.materials[0].metal = 'yes')],
   ['a colour that is not a colour', 'oak', /"colour" is "brown"/, /"#b08a5e"/, (h) => (h.materials[0].colour = 'brown')],
   ['a texture outside the home folder', 'oak', /"texture" is/, /"covers" is how many metres/, (h) => (h.materials[0].texture = { folder: '../secret', covers: 1 })],
   ['a sun below the horizon', 'sun', /"height" is -4/, /between 1 and 90/, (h) => (h.sun = { compass: 200, height: -4 })],

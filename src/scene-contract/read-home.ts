@@ -98,6 +98,7 @@ const MATERIAL: Fields<Material> = {
   id,
   colour: reader('the average colour, such as "#b08a5e"', isColour),
   roughness: reader('a number between 0 for a mirror and 1 for chalk', (value) => isNumber(value, 0, 1)),
+  metal: optional(reader('true for bare metal and mirrors, or false', (value) => typeof value === 'boolean')),
   texture: optional(reader<Texture>(TEXTURE_EXAMPLE, (value) => isObject(value) && Object.keys(value).length === 2 && isPath(value['folder'], '') && isNumber(value['covers'], 0.01, 100))),
 };
 

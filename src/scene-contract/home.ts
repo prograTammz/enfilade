@@ -18,6 +18,7 @@ export interface Material {
   readonly id: string;
   readonly colour: string;
   readonly roughness: number;
+  readonly metal?: boolean;
   readonly texture?: Texture;
 }
 
@@ -200,5 +201,5 @@ export const PLASTER = 'plaster';
 export const OWN_MATERIALS: readonly Material[] = [
   { id: PLASTER, colour: '#f1eee8', roughness: 0.9 },
   { id: 'door', colour: '#e4dfd4', roughness: 0.5 },
-  { id: 'metal', colour: '#77797c', roughness: 0.4 },
+  { id: 'metal', colour: '#a4a5a8', roughness: 0.35, metal: true },
 ];
