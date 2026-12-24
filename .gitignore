@@ -4,3 +4,5 @@ test-results/
 shot.png
 .DS_Store
 homes/*/originals/
+compare/shared/room.glb
+compare/shared/scene.json
