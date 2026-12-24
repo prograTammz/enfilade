@@ -47,9 +47,15 @@ async function withPage(search: string, use: (page: Page) => Promise<void>): Pro
 
 const listFrames = (page: Page): Promise<readonly boolean[]> => page.evaluate(() => (globalThis as unknown as { watched: Watched }).watched.frames.map(({ isDrawn }) => isDrawn));
 
+const settle = (page: Page) =>
+  page.waitForFunction(() => {
+    const latest = (globalThis as unknown as { watched: Watched }).watched.frames.slice(-20);
+    return latest.length === 20 && latest.every(({ isDrawn }) => !isDrawn);
+  }, null, { timeout: 5000 });
+
 test('nothing is drawn while the visitor stands still, and walking on draws at once', () =>
   withPage('', async (page) => {
-    await page.waitForTimeout(1500);
+    await settle(page);
     const standing = (await listFrames(page)).length;
     await page.waitForTimeout(500);
     const before = await listFrames(page);
@@ -65,9 +71,9 @@ test('nothing is drawn while the visitor stands still, and walking on draws at o
     expect(walking.indexOf(true)).toBeLessThanOrEqual(3);
     expect(walking.indexOf(true)).toBeGreaterThanOrEqual(0);
     await page.evaluate(() => dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w', bubbles: true })));
-    await page.waitForTimeout(1500);
+    await settle(page);
     const stopped = (await listFrames(page)).length;
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(500);
     expect((await listFrames(page)).slice(stopped)).not.toContain(true);
   }));
 
