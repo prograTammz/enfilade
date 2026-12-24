@@ -21,17 +21,19 @@ The causes are in [why it looks flat](../docs/research/why-it-looks-flat.md). Th
 | "bathroom door add a gap at bottom" | Shut the door and see light come in under it |
 | "close the curtains to block the direct light but dont make it blackout" | Close them. The sun patches go, the cloth glows, and the room stays softly lit |
 | "it doesn't look like a real home" | Judge one finished corner first, before the rest is built |
+| "hide the parts the will be hidden and parts that will be shown" | Open a drawer and see what is in it. While it is shut, its contents cost nothing |
 
 ## Decisions to approve
 
 1. **One corner first.** The sofa corner gets everything in the next section, in late afternoon and at night. You judge it beside photos 1 and 4 and your kitchen. If you say no, we change the method before spending time on the other rooms.
-2. **Light is calculated with the furniture in place.** This gives the biggest gain. The price comes in slice 3: when someone moves a sofa, the light around it must be worked out again. Slice 3 has to solve that.
+2. **Light is calculated with the furniture in place.** This gives the biggest gain. The price comes in the slice where furniture moves: when someone moves a sofa, the light around it must be worked out again.
 3. **Light is saved in layers, one for each source,** and added up while you walk: sky, sun, each lamp group, closed curtains and the gap under a door. Switching a lamp then costs nothing to calculate.
 4. **Four times of day, not a slider.** Sunlight bounces differently for each position of the sun, and each position needs its own layer.
 5. **Closed curtains and door gaps work the same way.** Both are openings that glow with the light behind them. The engine gets one general feature, not two special cases.
 6. **Your kitchen keeps its shapes, colours and textures, but gets new light.** Its saved light only fits its own lamps, with nothing beside it. We do not copy its program code.
 7. **Your kitchen stays out of the public repository.** Enfilade is public on GitHub. The kitchen gets its own private repository that only your two Macs hold. The public apartment stays without it, and engine tests use a small made-up kitchen.
-8. **Phase 6 of slice 1 moves to the end of this slice.** The tour, iPhone test, public guide, your camera spots and the surprise home then test the version that matters, once.
+8. **Hidden things are not drawn.** Contents of a shut drawer or cabinet are skipped until it opens a crack. So are rooms you cannot see through any open door, window or mirror. Your kitchen page already does the first part: it draws about 44,000 of its 289,000 triangles while shut. Everything you bump into stays a simple box or hull, as today.
+9. **Phase 6 of slice 1 moves to the end of this slice.** The tour, iPhone test, public guide, your camera spots and the surprise home then test the version that matters, once.
 
 ## How it gets its real look
 
@@ -81,7 +83,7 @@ Homes without these entries keep working and look as they did.
 |---|---|
 | `scene-contract` | Times, lamps, curtains, door gaps and trim, with errors that say how to fix them |
 | `asset-pipeline` | Bring in the kitchen as one room with moving parts. Give large pieces their own place in the saved light |
-| `home-builder` | Skirting boards, frames, sockets, rounded edges, gaps under doors |
+| `home-builder` | What is inside what, and which rooms can be seen from where. Skirting boards, frames, sockets, rounded edges, gaps under doors |
 | `rendering` | Light layers, lamps, curtains that let light through, surfaces, camera |
 | `physics` | Curtains, cabinet doors and drawers that move and do not pass through you |
 | `controls` | Use what you look at, and the panel |
@@ -106,7 +108,8 @@ As in slice 1: unit tests for calculations, browser tests for what you see, and 
 6. **Curtains soften.** Closed, they leave no sharp sun patch, and the room keeps between 10% and 40% of its light.
 7. **Fast.** The laptop limit stays: at least 118 pictures a second at 1080p and no wait over 25 ms. It now also holds with all lamps on, in the kitchen, and while you switch lamps or the time of day.
 8. **Small enough.** The first visit downloads at most 25 MB before you can walk. Models, textures, sky and light take 13 MB today, without the kitchen.
-9. **Nothing breaks.** All tests of slice 1 still pass, and the engine still contains nothing about the apartment or the kitchen.
+9. **Hiding is invisible.** Pictures with hiding switched on and off are the same, in every room and with doors and drawers open and shut. With the kitchen shut, at most 60,000 of its triangles are drawn.
+10. **Nothing breaks.** All tests of slice 1 still pass, and the engine still contains nothing about the apartment or the kitchen.
 
 ## Risks
 
@@ -114,7 +117,7 @@ As in slice 1: unit tests for calculations, browser tests for what you see, and 
 |---|---|
 | It still does not look real enough | The one-corner test finds out early, before most of the work |
 | Too much saved light to download. A full layer takes almost 2 MB today, and there will be more than ten | Each layer only holds the rooms its source reaches. The current time loads first |
-| The kitchen has about 289,000 triangles | Simplify what nobody can see, and leave out drawer contents while a drawer is shut. Measure before going on |
+| The kitchen has about 289,000 triangles, and all of them count when everything is open | Measure with everything open before going on, and simplify the contents if needed |
 | Many lamps with shadows cost too much | Their shadows are saved, and only redrawn when a door or curtain moves |
 | The calculation gets slow with furniture | It runs on the mini. A quick, rough version serves for trying things out |
 
@@ -126,7 +129,8 @@ As in slice 1: unit tests for calculations, browser tests for what you see, and 
 
 ## Out of scope
 
-- Moving furniture: slice 3.
+- Moving furniture: its own slice.
 - A free time-of-day slider, weather and moving clouds.
 - Calculating bounced light live, as GTA VI does. Browsers give no access to the hardware for it.
-- Full quality on the iPhone: slice 5. This slice only has to run there steadily.
+- Millions of triangles, films and video export: their own slices, see the [wider plan](proposal-films-and-detail.md).
+- Full quality on the iPhone: its own slice. This slice only has to run there steadily.
