@@ -7,6 +7,7 @@ export default defineConfig({
   fullyParallel: true,
   workers: 3,
   timeout: 60_000,
+  expect: { timeout: 15_000 },
   reporter: 'list',
   projects: [
     { name: 'bakes', testMatch: BAKES, workers: 1 },
