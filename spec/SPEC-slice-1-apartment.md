@@ -29,9 +29,10 @@ Everything is in the scene from the start, but not everything is finished:
 | Sunlight and its bounced light | Yes | 1 |
 | Soft shading where things touch | Yes | 1 |
 | Curtains | Visible, but sun passes as if they were not there | 2 |
-| Mirror | Blurry, room-fitted reflection | 2 |
+| Mirror | Yes, a true reflection. Moved here from slice 2 after the first look at checkpoint 5 | 1 |
 | Glass | Clear, with reflections, without bending light | 2 |
-| Lamps, evening, light through the opening door | No | 2 |
+| Daylight follows the opening doors | Yes. Moved here from slice 2 after the first look at checkpoint 5 | 1 |
+| Lamps, evening | No | 2 |
 | Moving the sofa and chairs | No, they are solid but fixed | 3 |
 | Tap to go, room jumps, overview | No | 4 |
 | 120 fps | Yes. The phone may draw fewer pixels or drop effects to hold it, and we record which | 5, at full quality |
