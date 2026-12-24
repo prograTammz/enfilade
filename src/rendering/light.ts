@@ -12,19 +12,19 @@ export interface LightPair {
 
 export interface SavedLight {
   readonly daylight: readonly LightPair[];
-  readonly even: LightPair;
+  readonly even: LightPair | null;
 }
 
 const EVEN = 'even';
 
 export function listLayers({ daylight, even }: SavedLight): readonly LightLayer[] {
-  const named: readonly (readonly [string, LightPair])[] = [...daylight.map((pair, index) => [`daylight-${index}`, pair] as const), [EVEN, even]];
+  const named: readonly (readonly [string, LightPair])[] = [...daylight.map((pair, index) => [`daylight-${index}`, pair] as const), ...(even ? [[EVEN, even] as const] : [])];
   return named.flatMap(([name, { surfaces, probes }]) => [{ name, texels: surfaces }, { name: `${name}-probes`, texels: probes }]);
 }
 
 function pairLayers(layers: readonly LightLayer[]): SavedLight {
   const pairs = Array.from({ length: layers.length / 2 }, (_, index): LightPair => ({ surfaces: layers[index * 2]!.texels, probes: layers[index * 2 + 1]!.texels }));
-  return { daylight: pairs.slice(0, -1), even: pairs.at(-1)! };
+  return layers.some(({ name }) => name === EVEN) ? { daylight: pairs.slice(0, -1), even: pairs.at(-1)! } : { daylight: pairs, even: null };
 }
 
 const readBytes = async (file: Promise<Blob>): Promise<Uint8Array> => new Uint8Array(await (await file).arrayBuffer());

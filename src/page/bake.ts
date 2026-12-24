@@ -30,10 +30,10 @@ export async function bakeHome(rays: number): Promise<string> {
     tracer.dispose();
     return { surfaces, probes };
   };
-  const { sources } = findDaylight(home.rooms, building);
+  const { sources, canBeShutOut } = findDaylight(home.rooms, building);
   const daylight: LightPair[] = [];
   for (const lighting of sources.length > 0 ? sources.map((through): Lighting => ({ kind: 'daylight', through })) : [{ kind: 'daylight' } as const]) daylight.push(await trace(lighting));
-  const layers = listLayers({ daylight, even: await trace({ kind: 'even' }) });
+  const layers = listLayers({ daylight, even: canBeShutOut ? await trace({ kind: 'even' }) : null });
   const sky = home.sky && new Uint8Array(await (await loadFile(home.sky.picture)).arrayBuffer());
   return toText(await writeLight({ key: findLightKey(home, sky), size: LIGHT_SIZE, layers }));
 }

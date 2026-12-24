@@ -50,13 +50,13 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
     const map = createLightMap(surfaces);
     return { onSurfaces: texture(map, uv(1)).level(int(0)).rgb as Light, onFurniture, numberOf, averageIn: (room: string): Colour => averageLight(room, building.surfaces, layout, surfaces) };
   };
-  const [daylight, even] = [saved.daylight.map(open), open(saved.even)];
+  const [daylight, even] = [saved.daylight.map(open), saved.even && open(saved.even)];
 
   const lit = new Map(rooms.map(({ id }) => {
     const all = sources.map((source, index) => ({ layer: daylight[index]!, source, average: daylight[index]!.averageIn(id), share: uniform(source.includes(id) ? 1 : 0) }));
     const average = sumOf(all.map((part) => part.average));
     const parts = all.filter((part) => brightnessOf(part.average) > brightnessOf(average) * HARDLY);
-    return [id, { average, evenAverage: even.averageIn(id), parts, missing: uniform(new THREE.Vector3()) }] as const;
+    return [id, { average, evenAverage: even?.averageIn(id) ?? DARK, parts, missing: uniform(new THREE.Vector3()) }] as const;
   }));
 
   const turnDoors: RoomLight['turnDoors'] = (turns) => {
@@ -70,7 +70,7 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
 
   const addIn = (room: string, kind: 'onSurfaces' | 'onFurniture'): Light => {
     const { parts, missing } = lit.get(room)!;
-    if (parts.every(({ source }) => source.includes(room))) return parts.length > 0 ? parts.map(({ layer }) => layer[kind]).reduce((sum, light) => sum.add(light)) : vec3(0);
+    if (!even || parts.every(({ source }) => source.includes(room))) return parts.length > 0 ? parts.map(({ layer }) => layer[kind]).reduce((sum, light) => sum.add(light)) : vec3(0);
     return Fn(() => {
       const sum = vec3(0).toVar();
       for (const { layer, share } of parts) If(share.greaterThan(0), () => void sum.addAssign(layer[kind].mul(share)));
@@ -85,7 +85,7 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
     outside: daylight[0]!.onSurfaces,
     onSurfaces: (room) => surfaces.get(room)!,
     onFurniture: (room) => furniture.get(room)!,
-    numberOf: even.numberOf,
+    numberOf: daylight[0]!.numberOf,
     turnDoors,
   };
 }
