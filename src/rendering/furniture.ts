@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { cameraViewMatrix, float, materialColor, normalView, normalViewGeometry, normalWorldGeometry, output, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
+import { normalView, normalWorldGeometry, output, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
 import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import type { Item } from '../scene-contract/home.ts';
@@ -14,15 +14,11 @@ import { ROOM_NUMBER } from './probe-light.ts';
 import type { Reflections } from './reflections.ts';
 import type { RoomLight, Seen } from './room-light.ts';
 import { JOINT, SHADOW_LAYER, type SunLight } from './sun.ts';
+import { letLightThrough } from './thin.ts';
 
 type FindMadeMaterial = (part: MadePart, item: Item, hasOwnLight: boolean) => THREE.Material;
 
 const SHARPNESS = 8;
-const SEEN_THROUGH = 0.3;
-const PASSED_ON = 0.72;
-const DENSER = 0.22;
-const EDGE_ON = 0.2;
-const SCATTERED = 0.4;
 const INK_ROUGHNESS = 0.55;
 const GLASS_SHINE = 0.04;
 const ABOVE = 0.002;
@@ -68,17 +64,6 @@ function keepSunnySidesLit(material: THREE.MeshStandardNodeMaterial, { towards, 
   material.receivedShadowPositionNode = positionWorld.add(sun.mul(JOINT + ABOVE)).add(lifted);
 }
 
-function letLightThrough(material: THREE.MeshStandardNodeMaterial, sun: SunLight): void {
-  const towards = cameraViewMatrix.mul(vec4(...sun.towards, 0)).xyz;
-  const layers = normalViewGeometry.dot(positionViewDirection).abs().max(EDGE_ON).reciprocal();
-  material.normalNode = normalViewGeometry.mul(normalViewGeometry.dot(towards).sign()).add(towards.mul(SCATTERED)).normalize();
-  material.colorNode = vec3((material.colorNode ?? materialColor) as THREE.Node<'vec3'>).mul(PASSED_ON).mul(layers.mul(DENSER).negate().exp());
-  material.opacityNode = float(SEEN_THROUGH).pow(layers).oneMinus();
-  material.side = THREE.DoubleSide;
-  material.transparent = true;
-
-}
-
 function makeClear(material: THREE.MeshStandardNodeMaterial): void {
   const kept = normalView.dot(positionViewDirection).abs().oneMinus().pow(5).mul(1 - GLASS_SHINE).add(GLASS_SHINE).oneMinus();
   material.colorNode = vec3(0);
@@ -113,7 +98,7 @@ export async function buildFurniture(furniture: Furniture, light: RoomLight, sun
     material.envNode = reflections.in(room);
     material.lightMapNode = lightFor(room, hasOwnLight, look === 'sheer' ? 'through' : 'one-sided');
     keepSunnySidesLit(material, sun);
-    if (look === 'sheer') letLightThrough(material, sun);
+    if (look === 'sheer') letLightThrough(material);
     if (look === 'glass') makeClear(material);
     if (shining) (glow === 'bulb' ? shineAsBulb : shineAsCloth)(material, shining);
     lit.set(key, material);
