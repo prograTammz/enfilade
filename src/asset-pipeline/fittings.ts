@@ -1,7 +1,5 @@
-import { PLATE, placeFittings, type Fitting } from '../home-builder/fittings.ts';
-import type { PlacedItem } from '../home-builder/items.ts';
+import { PLATE, type Fitting } from '../home-builder/fittings.ts';
 import type { Frame } from '../home-builder/surface.ts';
-import type { Home } from '../scene-contract/home.ts';
 import { sidesOf } from '../scene-contract/plan.ts';
 import { fittingsOf } from '../scene-contract/trim.ts';
 import { wayOf } from '../scene-contract/turn.ts';
@@ -53,8 +51,8 @@ function build({ kind, room, side: index, at, height }: Fitting): readonly MadeP
   return (kind === 'switch' ? buildSwitch(material) : buildSocket(material)).map((part) => standIn(part, frame));
 }
 
-export function buildFittings(home: Home, placed: readonly PlacedItem[]): readonly { readonly room: string; readonly parts: readonly MadePart[] }[] {
-  return [...Map.groupBy(placeFittings(home, placed), ({ room }) => room.id)].map(([room, fittings]) => {
+export function buildFittings(all: readonly Fitting[]): readonly { readonly room: string; readonly parts: readonly MadePart[] }[] {
+  return [...Map.groupBy(all, ({ room }) => room.id)].map(([room, fittings]) => {
     const [inked, plain] = [true, false].map((isInked) => joinParts(fittings.flatMap(build).filter(({ colours }) => (colours !== undefined) === isInked)));
     return { room, parts: [...plain!, ...inked!.map((part) => ({ ...part, colours: part.positions.map(() => INK) }))] };
   });

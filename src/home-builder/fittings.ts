@@ -4,7 +4,7 @@ import { along, distanceToSide, dot, isInside, minus, sidesOf, type Side } from 
 import { casingOf, fittingsOf } from '../scene-contract/trim.ts';
 import { spansAt, type PlacedItem } from './items.ts';
 import { findHoles, type Hole } from './openings.ts';
-import type { Rectangle } from './surface.ts';
+import type { Rectangle, Vec3 } from './surface.ts';
 
 export interface Fitting {
   readonly kind: 'switch' | 'socket';
@@ -15,6 +15,11 @@ export interface Fitting {
 }
 
 export const PLATE = 0.081;
+
+export function placeOf({ room, side, at, height }: Fitting): Vec3 {
+  const [x, z] = along(sidesOf(room.outline)[side]!, at);
+  return [x, height, z];
+}
 
 const HEIGHTS = { switch: 1.05, socket: 0.3 } as const;
 const FROM_CASING = 0.1;

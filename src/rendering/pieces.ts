@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import { splitLongEdges } from '../asset-pipeline/split.ts';
+import type { Fitting } from '../home-builder/fittings.ts';
 import type { PlacedItem } from '../home-builder/items.ts';
 import { openModel } from './models.ts';
 
@@ -8,6 +9,7 @@ export interface Furniture {
   readonly placed: readonly PlacedItem[];
   readonly files: ReadonlyMap<string, Uint8Array<ArrayBuffer>>;
   readonly made: ReadonlyMap<string, readonly MadePart[]>;
+  readonly fittings: readonly Fitting[];
 }
 
 export interface Piece {

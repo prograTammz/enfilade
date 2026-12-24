@@ -1,6 +1,7 @@
 import { fitOutRooms } from '../asset-pipeline/fitted.ts';
 import { openWorkshop } from '../asset-pipeline/make.ts';
 import { buildColumns } from '../home-builder/columns.ts';
+import { placeFittings } from '../home-builder/fittings.ts';
 import { placeItems } from '../home-builder/items.ts';
 import { readShape } from '../home-builder/model-shape.ts';
 import type { Furniture } from '../rendering/pieces.ts';
@@ -24,6 +25,7 @@ export async function loadFurniture(home: Home, load: LoadFile, tell: Tell): Pro
   );
   const { shapeOf, made } = openWorkshop(new Map(models.map(({ name, columns }) => [name, columns])));
   const placed = placeItems(items, shapeOf);
-  const fitted = fitOutRooms(home, placed);
-  return { placed: [...placed, ...fitted.placed], made: new Map([...made, ...fitted.made]), files: new Map(models.map(({ name, file }) => [name, file])) };
+  const fittings = placeFittings(home, placed);
+  const fitted = fitOutRooms(home, fittings);
+  return { placed: [...placed, ...fitted.placed], made: new Map([...made, ...fitted.made]), files: new Map(models.map(({ name, file }) => [name, file])), fittings };
 }
