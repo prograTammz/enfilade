@@ -1,3 +1,4 @@
+import type { Joint } from '../home-builder/joints.ts';
 import type { Shape } from '../home-builder/model-shape.ts';
 import type { Flat, Vec3 } from '../home-builder/surface.ts';
 
@@ -6,6 +7,8 @@ export interface MadePart {
   readonly look?: 'sheer' | 'hidden' | 'print' | 'glass';
   readonly glow?: 'bulb' | 'shade';
   readonly feel?: 'cloth';
+  readonly joint?: Joint;
+  readonly isInside?: true;
   readonly positions: readonly number[];
   readonly normals: readonly number[];
   readonly places: readonly number[];
@@ -82,7 +85,7 @@ export function toShape(parts: readonly MadePart[]): Shape {
 }
 
 export function joinParts(parts: readonly MadePart[]): readonly MadePart[] {
-  const groups = Map.groupBy(parts, ({ material, look }) => `${material} ${look}`);
+  const groups = Map.groupBy(parts, ({ material, look, joint, isInside }) => `${material} ${look} ${joint?.id} ${isInside}`);
   return [...groups.values()].map((group) => {
     let corners = 0;
     const indices = group.flatMap((part) => {
@@ -90,6 +93,6 @@ export function joinParts(parts: readonly MadePart[]): readonly MadePart[] {
       corners += part.positions.length / 3;
       return part.indices.map((corner) => corner + first);
     });
-    return { ...group[0]!, positions: group.flatMap(({ positions }) => positions), normals: group.flatMap(({ normals }) => normals), places: group.flatMap(({ places }) => places), indices };
+    return { ...group[0]!, positions: group.flatMap(({ positions }) => positions), normals: group.flatMap(({ normals }) => normals), places: group.flatMap(({ places }) => places), ...(group[0]!.colours ? { colours: group.flatMap(({ colours }) => colours!) } : {}), indices };
   });
 }

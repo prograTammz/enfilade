@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "rooms": [{ "id": "kitchen", "outline": [[0, 0], [3.2, 0], [3.2, 3], [0, 3]], "height": 2.6, "floor": "slate", "walls": "wall-tiles", "skirting": null }],
+  "openings": [
+    { "id": "window", "kind": "window", "wall": ["kitchen", 1], "at": 1, "width": 1.2, "height": 1.2, "sill": 1 },
+    { "id": "entrance", "kind": "door", "wall": ["kitchen", 2], "at": 0.3, "width": 0.9, "height": 2.05, "hinge": "start", "swing": "in" }
+  ],
+  "items": [
+    { "id": "low-row", "room": "kitchen", "at": [1.4, 0.3], "turn": 0, "make": { "kind": "cabinets", "depth": 0.6, "tall": 0.86, "foot": 0.1, "style": "framed", "material": "birch", "inside": "board", "handle": "iron", "plinth": "iron", "units": [
+      { "width": 0.5, "doors": 1, "hinge": "left", "shelves": 1 },
+      { "width": 0.9, "drawers": [0.2, 0.28, 0.28] },
+      { "width": 0.6, "opens": "down" },
+      { "width": 0.3, "opens": "out" }
+    ] } },
+    { "id": "worktop", "room": "kitchen", "at": [1.4, 0.305], "turn": 0, "height": 0.86, "make": { "kind": "board", "width": 2.34, "depth": 0.61, "tall": 0.03, "material": "stone", "holes": [{ "at": [0.2, 0], "width": 0.5, "depth": 0.4 }] } },
+    { "id": "high-row", "room": "kitchen", "at": [1.4, 0.175], "turn": 0, "height": 1.45, "make": { "kind": "cabinets", "depth": 0.35, "tall": 0.8, "style": "flat", "material": "paint", "inside": "board", "handle": "iron", "units": [
+      { "width": 0.8, "doors": 2, "shelves": 2 },
+      { "width": 0.7, "gap": true },
+      { "width": 0.8, "doors": 1, "hinge": "right", "style": "slatted", "shelves": 2 }
+    ] } }
+  ],
+  "materials": [
+    { "id": "slate", "colour": "#7d7a75", "roughness": 0.4, "tiles": { "across": 0.6, "up": 0.6, "joint": 0.003 } },
+    { "id": "wall-tiles", "colour": "#c9c6bd", "roughness": 0.3, "tiles": { "across": 0.6, "up": 0.3, "joint": 0.002 } },
+    { "id": "birch", "colour": "#c09a68", "roughness": 0.5 },
+    { "id": "paint", "colour": "#dfe3dc", "roughness": 0.4 },
+    { "id": "board", "colour": "#e2e0da", "roughness": 0.5 },
+    { "id": "stone", "colour": "#e6e4df", "roughness": 0.18 },
+    { "id": "iron", "colour": "#26241f", "roughness": 0.4 }
+  ],
+  "sun": { "compass": 90, "height": 30 }
+}
