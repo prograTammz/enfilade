@@ -44,9 +44,9 @@ Light changes across a sofa, inside a shelf and on a table top.
 
 ### Task 2.5: Relief shows in bounced light
 Plaster, tiles and wood grain are no longer flat in the shade.
-- [ ] A relief lit only by bounced light from the left looks different when it is turned around
-- [ ] A smooth wall looks as before
-- [ ] The saved light grows by at most half
+- [x] A relief lit only by bounced light from the left looks different when it is turned around
+- [x] A smooth wall looks as before
+- [x] The saved light grows by at most half
 
 **Verify:** a browser test with a ridged wall in the shade, and before and after pictures.
 **Needs:** 2.4. **Files:** `src/rendering/bake.ts`, `src/rendering/room-light.ts`, `src/rendering/light-file.ts`, `src/rendering/item-light.ts`, tests. **Size:** M
