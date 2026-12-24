@@ -36,7 +36,13 @@
     { "id": "novels", "make": { "kind": "books", "width": 1.1, "depth": 0.24, "material": "book-cloth", "paper": "paper" }, "room": "living", "at": [4.6, 0.26], "turn": 0, "on": "bookshelf" },
     { "id": "small-plant", "model": "small-plant", "room": "living", "at": [4.4, 0.2], "turn": 0, "on": "bookshelf" },
     { "id": "second-bookshelf", "model": "bookshelf", "room": "living", "at": [5.75, 0.26], "turn": 0 },
-    { "id": "second-novels", "make": { "kind": "books", "width": 0.72, "depth": 0.24, "material": "book-cloth", "paper": "paper" }, "room": "living", "at": [5.6, 0.26], "turn": 0, "on": "second-bookshelf" }
+    { "id": "second-novels", "make": { "kind": "books", "width": 0.72, "depth": 0.24, "material": "book-cloth", "paper": "paper" }, "room": "living", "at": [5.6, 0.26], "turn": 0, "on": "second-bookshelf" },
+    { "id": "tall-plant", "model": "tall-plant", "room": "living", "at": [0.4, 5], "turn": 0 },
+    { "id": "broad-plant", "model": "broad-plant", "room": "living", "at": [0.5, 0.4], "turn": 0 },
+    { "id": "curtain-a", "make": { "kind": "curtain", "width": 0.62, "height": 2.5, "material": "linen", "rail": "steel" }, "room": "living", "at": [0.06, 3.42], "turn": -90, "height": 0 },
+    { "id": "curtain-b", "make": { "kind": "curtain", "width": 0.62, "height": 2.5, "material": "linen", "rail": "steel" }, "room": "living", "at": [0.06, 4.58], "turn": -90, "height": 0 },
+    { "id": "curtain-c", "make": { "kind": "curtain", "width": 0.62, "height": 2.5, "material": "linen", "rail": "steel" }, "room": "living", "at": [0.06, 0.82], "turn": -90, "height": 0 },
+    { "id": "curtain-d", "make": { "kind": "curtain", "width": 0.62, "height": 2.5, "material": "linen", "rail": "steel" }, "room": "living", "at": [0.06, 1.98], "turn": -90, "height": 0 }
   ],
   "materials": [
     { "id": "oak", "colour": "#94714e", "roughness": 0.35, "texture": { "folder": "textures/herringbone_parquet", "covers": 3.4 } },
