@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { cameraViewMatrix, float, materialColor, normalViewGeometry, normalWorldGeometry, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
+import { cameraViewMatrix, float, materialColor, normalView, normalViewGeometry, normalWorldGeometry, output, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { PlacedItem } from '../home-builder/items.ts';
@@ -25,7 +25,7 @@ const PASSED_ON = 0.72;
 const DENSER = 0.22;
 const EDGE_ON = 0.2;
 const INK_ROUGHNESS = 0.55;
-const GLASS = 0.14;
+const GLASS_SHINE = 0.04;
 const ABOVE = 0.002;
 
 function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Matrix4 {
@@ -84,6 +84,13 @@ function letLightThrough(material: THREE.MeshStandardNodeMaterial, sun: SunLight
 
 }
 
+function makeClear(material: THREE.MeshStandardNodeMaterial): void {
+  const kept = normalView.dot(positionViewDirection).abs().oneMinus().pow(5).mul(1 - GLASS_SHINE).add(GLASS_SHINE).oneMinus();
+  material.colorNode = vec3(0);
+  material.outputNode = vec4(output.rgb.mul(kept.mul(kept).add(1)), kept.mul(kept).oneMinus());
+  Object.assign(material, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+}
+
 function createPrint(): THREE.MeshStandardNodeMaterial {
   const letters = new THREE.DataTexture(drawLetters(), ...LETTERS_SIZE, THREE.RedFormat, THREE.UnsignedByteType);
   [letters.minFilter, letters.magFilter] = [THREE.LinearMipmapLinearFilter, THREE.LinearFilter];
@@ -110,7 +117,7 @@ export async function buildFurniture({ placed, files, made }: Furniture, light: 
     material.lightMapNode = shine;
     keepSunnySidesLit(material, sun);
     if (look === 'sheer') letLightThrough(material, sun);
-    if (look === 'glass') Object.assign(material, { transparent: true, opacity: GLASS, depthWrite: false });
+    if (look === 'glass') makeClear(material);
     lit.set(key, material);
     return material;
   };
