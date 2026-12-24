@@ -1,15 +1,13 @@
 import * as THREE from 'three/webgpu';
-import { cameraViewMatrix, float, materialColor, normalViewGeometry, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
+import { cameraViewMatrix, float, materialColor, normalViewGeometry, normalWorldGeometry, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
-import type { Sun } from '../scene-contract/home.ts';
-import { towardsSun } from '../scene-contract/sun.ts';
 import { drawLetters, LETTERS_SIZE } from '../asset-pipeline/letters.ts';
 import type { FindMaterial } from './materials.ts';
 import { ROOM_NUMBER, type ProbeLight } from './probe-light.ts';
-import { JOINT, SHADOW_LAYER } from './sun.ts';
+import { JOINT, SHADOW_LAYER, type SunLight } from './sun.ts';
 
 export interface Furniture {
   readonly placed: readonly PlacedItem[];
@@ -26,7 +24,7 @@ const DENSER = 0.22;
 const EDGE_ON = 0.2;
 const INK_ROUGHNESS = 0.55;
 const GLASS = 0.14;
-const THINNEST = 0.005;
+const ABOVE = 0.002;
 
 function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Matrix4 {
   return new THREE.Matrix4().set(cos, 0, -sin, at[0], 0, 1, 0, low, sin, 0, cos, at[1], 0, 0, 0, 1);
@@ -57,20 +55,23 @@ function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: ProbeL
   });
 }
 
-function takeMaterial(source: THREE.MeshStandardMaterial, light: ProbeLight | null, sun: Sun): THREE.MeshStandardNodeMaterial {
+function takeMaterial(source: THREE.MeshStandardMaterial, light: ProbeLight | null, sun: SunLight): THREE.MeshStandardNodeMaterial {
   const material = Object.assign(new THREE.MeshStandardNodeMaterial(), Object.fromEntries(Object.entries(source).filter(([key]) => !['uuid', 'type', 'defines'].includes(key))));
   for (const picture of [source.map, source.normalMap, source.roughnessMap, source.metalnessMap]) if (picture) picture.anisotropy = SHARPNESS;
   if (light) material.lightMapNode = light.onFurniture;
-  keepThinThingsLit(material, sun);
+  keepSunnySidesLit(material, sun);
   return material;
 }
 
-function keepThinThingsLit(material: THREE.MeshStandardNodeMaterial, sun: Sun): void {
-  material.receivedShadowPositionNode = positionWorld.add(vec3(...towardsSun(sun)).mul(JOINT - THINNEST));
+function keepSunnySidesLit(material: THREE.MeshStandardNodeMaterial, { towards, blur }: SunLight): void {
+  const sun = vec3(...towards);
+  const facing = normalWorldGeometry.dot(sun);
+  const lifted = normalWorldGeometry.mul(facing.mul(facing).oneMinus().max(0).sqrt().mul(blur));
+  material.receivedShadowPositionNode = positionWorld.add(sun.mul(JOINT + ABOVE)).add(lifted);
 }
 
-function letLightThrough(material: THREE.MeshStandardNodeMaterial, sun: Sun): void {
-  const towards = cameraViewMatrix.mul(vec4(...towardsSun(sun), 0)).xyz;
+function letLightThrough(material: THREE.MeshStandardNodeMaterial, sun: SunLight): void {
+  const towards = cameraViewMatrix.mul(vec4(...sun.towards, 0)).xyz;
   const layers = normalViewGeometry.dot(positionViewDirection).abs().max(EDGE_ON).reciprocal();
   material.normalNode = normalViewGeometry.mul(normalViewGeometry.dot(towards).sign());
   material.colorNode = vec3((material.colorNode ?? materialColor) as THREE.Node<'vec3'>).mul(PASSED_ON).mul(layers.mul(DENSER).negate().exp());
@@ -91,7 +92,7 @@ function createPrint(): THREE.MeshStandardNodeMaterial {
   return material;
 }
 
-export async function buildFurniture({ placed, files, made }: Furniture, light: ProbeLight | null, sun: Sun, findOwn: FindMaterial): Promise<readonly THREE.InstancedMesh[]> {
+export async function buildFurniture({ placed, files, made }: Furniture, light: ProbeLight | null, sun: SunLight, findOwn: FindMaterial): Promise<readonly THREE.InstancedMesh[]> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => item.model!)];
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
@@ -102,7 +103,7 @@ export async function buildFurniture({ placed, files, made }: Furniture, light: 
     const material = look === 'print' ? createPrint() : findOwn(name).clone();
     material.vertexColors = isColoured;
     if (light) material.lightMapNode = light.onFurniture;
-    keepThinThingsLit(material, sun);
+    keepSunnySidesLit(material, sun);
     if (look === 'sheer') letLightThrough(material, sun);
     if (look === 'glass') Object.assign(material, { transparent: true, opacity: GLASS, depthWrite: false });
     lit.set(key, material);

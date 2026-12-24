@@ -71,7 +71,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const probeLight = light && createProbeLight(layOutProbes(home.rooms), light.probes);
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findMaterial));
   if (!light) scene.add(new THREE.HemisphereLight(...FILL));
-  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors, ...(await buildFurniture(furniture, probeLight, home.sun, findMaterial)));
+  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors, ...(await buildFurniture(furniture, probeLight, sun, findMaterial)));
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
     const asked = turns.join();

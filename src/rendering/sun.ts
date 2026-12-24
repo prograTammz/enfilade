@@ -14,8 +14,11 @@ const SMALLEST_SHADOW = 256;
 export const JOINT = 0.03;
 const MARGIN = 0.1;
 const FAR_AWAY = 60;
+const BLUR_TEXELS = 2.5;
 
 export interface SunLight {
+  readonly towards: Vec3;
+  readonly blur: number;
   readonly parts: readonly THREE.Object3D[];
   refreshShadows(): void;
 }
@@ -85,6 +88,8 @@ export function createSun(sun: Sun, rooms: readonly Room[], shape: readonly Vec3
   blocker.castShadow = true;
   blocker.layers.set(SHADOW_LAYER);
   return {
+    towards: towardsSun(sun),
+    blur: ((shadow.camera.right - shadow.camera.left) / shadow.mapSize.x) * BLUR_TEXELS,
     parts: [light, light.target, blocker],
     refreshShadows: () => {
       shadow.needsUpdate = true;
