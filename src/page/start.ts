@@ -24,10 +24,10 @@ function readPlace(query: URLSearchParams, name: string): Vec3 | null {
 const measurePage = (): PictureSize => ({ width: canvas.clientWidth, height: canvas.clientHeight, scale: Math.min(devicePixelRatio, SHARPEST_SCALE) });
 const nextFrame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
 
-async function holdStill(engine: Engine, view: View): Promise<void> {
+async function holdStill(engine: Engine, view: View, openDoors: readonly string[]): Promise<void> {
   const drawUntilSharp = async (): Promise<void> => {
     do await nextFrame();
-    while (engine.draw(view));
+    while (engine.draw(view, openDoors));
   };
   addEventListener('resize', () => {
     engine.resize(measurePage());
@@ -79,7 +79,7 @@ async function start(): Promise<void> {
   const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), loadFile, tell, { hasContactShading: query.get('contact') !== 'off' }));
   const [from, look] = [readPlace(query, 'from'), readPlace(query, 'look')];
   if (query.has('speed')) await showSpeed(engine);
-  else if (from && look) await holdStill(engine, lookFrom(from, look));
+  else if (from && look) await holdStill(engine, lookFrom(from, look), (query.get('open') ?? '').split(','));
   else walkAround(engine);
   document.documentElement.dataset['state'] = 'ready';
 }

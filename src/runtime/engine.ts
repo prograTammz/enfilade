@@ -19,7 +19,7 @@ export interface DoorAhead {
 
 export interface Engine {
   walk(intent: Intent, seconds: number): void;
-  draw(view: View): boolean;
+  draw(view: View, openDoors?: readonly string[]): boolean;
   readonly doorAhead: DoorAhead | null;
   useDoorAhead(): void;
   useDoorAt(across: number, up: number): void;
@@ -59,7 +59,7 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
       const hit = world.findHit(walker.view.position, drawing.aimAt(across, up), FARTHEST_TAP);
       world.doors.find(({ swing }) => swing.id === hit?.id)?.use();
     },
-    draw: (view) => drawing.draw(view),
+    draw: (view, openDoors = []) => drawing.draw(view, building.swings.map(({ id, opens }) => (opens && openDoors.includes(id) ? 1 : 0))),
     resize: drawing.resize,
   };
 }

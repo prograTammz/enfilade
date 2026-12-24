@@ -37,9 +37,9 @@ export function changeMaterials(model: Buffer, change: (material: Record<string,
   return changed;
 }
 
-export async function lookAt(page: Page, address: string, from: Place, at: Place): Promise<Buffer> {
+export async function lookAt(page: Page, address: string, from: Place, at: Place, openDoors: readonly string[] = []): Promise<Buffer> {
   const write = ([x, y, z]: Place): string => [x, z, y].join();
-  await page.goto(`${address}/?${new URLSearchParams({ from: write(from), look: write(at) })}`);
+  await page.goto(`${address}/?${new URLSearchParams({ from: write(from), look: write(at), open: openDoors.join() })}`);
   const state = await page.waitForFunction(() => document.documentElement.dataset['state'], null, { timeout: 30_000 });
   expect(await state.jsonValue()).toBe('ready');
   return page.screenshot();
