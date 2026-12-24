@@ -40,4 +40,5 @@ To see the home without the soft shading, add `?contact=off` to the address.
 - With the large mirror filling the view, a picture takes about 13.5 ms at that size, so walking right up to it is probably slower than 120. Task 22 measures it.
 - Sharp 0.13 to 0.25 seconds after stopping. The limit is 0.3 seconds.
 - The page is ready 2.2 to 3 seconds after opening it on the laptop.
+- Every engine test passes with the apartment taken away.
 - The iPhone is not measured yet. That is task 23, and it needs your yes to share over Tailscale.
