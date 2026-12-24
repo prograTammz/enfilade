@@ -81,7 +81,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const switches = createSwitches(home, time.on);
   const lamps = switches.groups.flatMap(({ group, strength }) => placeLamps(group.lamps, furniture.placed, furniture.made).map((lamp): Shining => ({ lamp, strength })));
   const roomLight = createRoomLight(home.rooms, building, layout, light, switches);
-  const eye = createEye(home.rooms, roomLight.averageIn);
+  const eye = createEye(home.rooms, roomLight.lookIn);
   const reflections = createReflections(home.rooms, (room) => chooseViewpoint(room, furniture.placed));
   const shiny = new Map<string, THREE.MeshStandardNodeMaterial>();
   const findRoomMaterial = (id: string, room: string, isOutside: boolean): THREE.Material => {
@@ -149,7 +149,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       return [x, y, z];
     },
     draw(view, doorTurns = [], seconds = Infinity) {
-      const gain = eye.adapt(view.position, seconds);
+      const gain = eye.adapt(view, seconds);
       const step = still.next({ view, doorTurns, gain });
       if (step.kind === 'rest') return false;
       aim(view);
@@ -162,7 +162,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     },
     async getReady(view) {
       aim(view);
-      const gain = eye.adapt(view.position, Infinity);
+      const gain = eye.adapt(view, Infinity);
       setGain(gain);
       await renderer.compileAsync(scene, camera);
       drawUnshaded(() => reflections.capture(renderer, scene));
