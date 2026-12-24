@@ -9,7 +9,7 @@ export interface ContactShading {
 }
 
 const REACH = 0.7;
-const THICKNESS = 0.6;
+const THICKNESS = 0.3;
 const SAMPLES = 18;
 const MOST_PIXELS = 960 * 540;
 const DEPTH_OF_SHADE = 1.4;
