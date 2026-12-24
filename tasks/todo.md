@@ -80,9 +80,9 @@ The building gets the parts every real room has.
 
 ### Task 2.9: Sockets, switches and rounded edges
 Small things at the right height, and no edge that is perfectly sharp.
-- [ ] A switch sits beside every door and sockets sit along the walls, never behind a door or inside furniture
-- [ ] Built edges catch a thin line of light
-- [ ] The same home always gets them in the same places
+- [x] A switch sits beside every door and sockets sit along the walls, never behind a door or inside furniture
+- [x] Built edges catch a thin line of light
+- [x] The same home always gets them in the same places
 
 **Verify:** unit tests, and close-up pictures.
 **Needs:** 2.8. **Files:** `src/home-builder/fittings.ts`, `src/home-builder/edges.ts`, `src/home-builder/build-home.ts`, tests. **Size:** M
@@ -108,9 +108,9 @@ Fuzz on fabric, and light through curtains, lampshades and leaves.
 
 ### Task 2.12: A camera like an eye
 It adapts to what you look at. Bright things may burn out and dark ones stay dark.
-- [ ] Looking from the window to the room changes the brightness smoothly, without pumping
-- [ ] By day the garden may burn out. At night with the lamps off, the room stays dark
-- [ ] Bright lamps get a small glare, and a white wall never does
+- [x] Looking from the window to the room changes the brightness smoothly, without pumping
+- [x] By day the garden may burn out. At night with the lamps off, the room stays dark
+- [x] Bright lamps get a small glare, and a white wall never does
 
 **Verify:** unit tests for the adapting, browser tests by day and night, and before and after pictures.
 **Needs:** 2.7. **Files:** `src/rendering/eye.ts`, `src/rendering/exposure.ts`, `src/rendering/glare.ts`, `src/rendering/draw.ts`, tests. **Size:** M
@@ -217,7 +217,7 @@ One feature for light that comes through something: a shut curtain, or a gap.
 
 ### Task 2.22: Lamps and switches in every room
 Hanging lamp, ceiling lamp, mirror lamp and screen, as generated kinds.
-- [ ] Each lamp group switches with E or a tap on its lamp or wall switch
+- [x] Each lamp group switches with E or a tap on its lamp or wall switch
 - [ ] At night with everything off, a shut bathroom without a gap gets less than 1% of its light with the lamp on
 - [ ] With all lamps on, the speed limit still holds
 
@@ -235,9 +235,9 @@ Morning, late afternoon, dusk and night, each with its own sky.
 
 ### Task 2.24: The small panel
 Times of day and lamp groups, always one press away.
-- [ ] It works with keyboard, mouse, trackpad and touch, and with a screen reader
-- [ ] It lists what the home file has, and nothing else
-- [ ] It never covers the middle of the picture, on a phone neither
+- [x] It works with keyboard, mouse, trackpad and touch, and with a screen reader
+- [x] It lists what the home file has, and nothing else
+- [x] It never covers the middle of the picture, on a phone neither
 
 **Verify:** browser tests on laptop and phone sizes.
 **Needs:** 2.22, 2.23. **Files:** `src/page/panel.ts`, `src/page/page.css`, `src/page/start.ts`, `e2e/panel.test.ts`. **Size:** S
