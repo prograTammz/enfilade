@@ -16,8 +16,6 @@ interface Header {
 }
 
 export const LIGHT_FILE = 'light.bin';
-export const DAYLIGHT = 'daylight';
-export const DAYLIGHT_PROBES = 'daylight-probes';
 
 const MARK = 'ENFILADE LIGHT 1';
 const PLANES = 4;

@@ -1,7 +1,7 @@
 import { LIGHT_SIZE } from '../home-builder/light-layout.ts';
 import { PLASTER, type Home } from '../scene-contract/home.ts';
 
-const METHOD = 3;
+const METHOD = 4;
 const ALWAYS_THERE = [PLASTER, 'door'];
 
 function mix(bytes: Uint8Array, seed: number): number {

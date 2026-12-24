@@ -6,15 +6,14 @@ import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home } from '../scene-contract/home.ts';
 import { createContactShading } from './contact-shading.ts';
 import { balanceBrightness } from './exposure.ts';
-import { averageLight, createEye } from './eye.ts';
+import { createEye } from './eye.ts';
 import { buildFurniture, type Furniture } from './furniture.ts';
-import { createLightMap, type SavedLight } from './light.ts';
+import type { SavedLight } from './light.ts';
 import { createMaterials } from './materials.ts';
 import { buildDoor, buildMeshes, turnDoor } from './meshes.ts';
 import type { LoadFile } from './pictures.ts';
-import { createProbeLight } from './probe-light.ts';
-import { layOutProbes } from './probes.ts';
 import { createReflections } from './reflections.ts';
+import { createRoomLight } from './room-light.ts';
 import { createSharpener } from './sharpen.ts';
 import { showSky } from './sky.ts';
 import { createStill } from './still.ts';
@@ -69,20 +68,20 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const setGain = balanceBrightness(renderer);
 
   const scene = new THREE.Scene();
-  const [findMaterial] = await Promise.all([createMaterials(home.materials, load, light && createLightMap(light.surfaces)), showSky(scene, home.sky, home.sun, load)]);
+  const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, home.sky, home.sun, load)]);
   const sun = createSun(home.sun, home.rooms, buildShadowShape(home, blocks));
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
-  const eye = createEye(home.rooms, new Map(light ? home.rooms.map(({ id }) => [id, averageLight(id, building.surfaces, layout, light.surfaces)]) : []));
-  const probeLight = light && createProbeLight(layOutProbes(home.rooms), light.probes);
+  const roomLight = createRoomLight(home.rooms, building, layout, light);
+  const eye = createEye(home.rooms, roomLight.average);
   const reflections = createReflections(home.rooms, (room) => chooseViewpoint(room, furniture.placed));
   const shiny = new Map<string, THREE.MeshStandardNodeMaterial>();
-  const findRoomMaterial = (id: string, room: string): THREE.Material => {
-    const key = `${id} ${room}`;
-    if (!shiny.has(key)) shiny.set(key, Object.assign(findMaterial(id).clone(), { envNode: reflections.in(room) }));
+  const findRoomMaterial = (id: string, room: string, isOutside: boolean): THREE.Material => {
+    const key = `${id} ${room} ${isOutside}`;
+    if (!shiny.has(key)) shiny.set(key, Object.assign(findMaterial(id).clone(), { envNode: reflections.in(room), lightMapNode: isOutside ? roomLight.outside : roomLight.onSurfaces(room) }));
     return shiny.get(key)!;
   };
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findRoomMaterial));
-  const pieces = await buildFurniture(furniture, probeLight, sun, reflections, findMaterial);
+  const pieces = await buildFurniture(furniture, roomLight, sun, reflections, findMaterial);
   scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findRoomMaterial), ...doors, ...pieces);
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
@@ -90,6 +89,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     if (asked === shownTurns) return;
     shownTurns = asked;
     doors.forEach((door, index) => turnDoor(door, building.swings[index]!, turns[index] ?? 0));
+    roomLight.turnDoors(turns);
     sun.refreshShadows();
   };
 

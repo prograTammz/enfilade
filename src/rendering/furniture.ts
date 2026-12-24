@@ -6,9 +6,9 @@ import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import { drawLetters, LETTERS_SIZE } from '../asset-pipeline/letters.ts';
 import type { FindMaterial } from './materials.ts';
-import { createPlainLight } from './plain-light.ts';
-import { ROOM_NUMBER, type ProbeLight } from './probe-light.ts';
+import { ROOM_NUMBER } from './probe-light.ts';
 import type { Reflections } from './reflections.ts';
+import type { RoomLight } from './room-light.ts';
 import { JOINT, SHADOW_LAYER, type SunLight } from './sun.ts';
 
 export interface Furniture {
@@ -33,15 +33,15 @@ function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Ma
   return new THREE.Matrix4().set(cos, 0, -sin, at[0], 0, 1, 0, low, sin, 0, cos, at[1], 0, 0, 0, 1);
 }
 
-function shade(mesh: THREE.Mesh, group: readonly PlacedItem[], light: ProbeLight | null): THREE.Mesh {
-  if (light) mesh.geometry.setAttribute(ROOM_NUMBER, new THREE.InstancedBufferAttribute(Float32Array.from(group, ({ item }) => light.numberOf(item.room)), 1));
+function shade(mesh: THREE.Mesh, group: readonly PlacedItem[], light: RoomLight): THREE.Mesh {
+  mesh.geometry.setAttribute(ROOM_NUMBER, new THREE.InstancedBufferAttribute(Float32Array.from(group, ({ item }) => light.numberOf(item.room)), 1));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.layers.enable(SHADOW_LAYER);
   return mesh;
 }
 
-function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: ProbeLight | null, findMaterial: FindMadeMaterial): readonly THREE.Mesh[] {
+function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: RoomLight, findMaterial: FindMadeMaterial): readonly THREE.Mesh[] {
   return parts.filter(({ look }) => look !== 'hidden').map(({ material: name, look, positions, normals, places, colours, indices }) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -103,8 +103,7 @@ function createPrint(): THREE.MeshStandardNodeMaterial {
   return material;
 }
 
-export async function buildFurniture({ placed, files, made }: Furniture, light: ProbeLight | null, sun: SunLight, reflections: Reflections, findOwn: FindMaterial): Promise<readonly THREE.Mesh[]> {
-  const shine = light?.onFurniture ?? createPlainLight();
+export async function buildFurniture({ placed, files, made }: Furniture, light: RoomLight, sun: SunLight, reflections: Reflections, findOwn: FindMaterial): Promise<readonly THREE.Mesh[]> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => `${item.model} ${item.room}`)];
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
@@ -115,7 +114,7 @@ export async function buildFurniture({ placed, files, made }: Furniture, light: 
     const material = look === 'print' ? createPrint() : findOwn(name).clone();
     material.vertexColors = isColoured;
     material.envNode = reflections.in(room);
-    material.lightMapNode = shine;
+    material.lightMapNode = light.onFurniture(room);
     keepSunnySidesLit(material, sun);
     if (look === 'sheer') letLightThrough(material, sun);
     if (look === 'glass') makeClear(material);
@@ -132,7 +131,7 @@ export async function buildFurniture({ placed, files, made }: Furniture, light: 
         if (!(part instanceof THREE.Mesh)) return;
         const geometry = part.geometry as THREE.BufferGeometry;
 
-        const mesh = new THREE.InstancedMesh(geometry, takeMaterial(part.material as THREE.MeshStandardMaterial, shine, sun, reflections.in(room)), group.length);
+        const mesh = new THREE.InstancedMesh(geometry, takeMaterial(part.material as THREE.MeshStandardMaterial, light.onFurniture(room), sun, reflections.in(room)), group.length);
         group.forEach((one, index) => mesh.setMatrixAt(index, findPlace(one).multiply(part.matrixWorld)));
         mesh.name = model;
         parts.push(shade(mesh, group, light));

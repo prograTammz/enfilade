@@ -5,20 +5,20 @@ import { toFlat, type Surface } from '../home-builder/surface.ts';
 import { LEAF_THICKNESS, turnLeaf, type Swing } from '../scene-contract/doors.ts';
 import { SHADOW_LAYER } from './sun.ts';
 
-export type FindRoomMaterial = (id: string, room: string) => THREE.Material;
+export type FindRoomMaterial = (id: string, room: string, isOutside: boolean) => THREE.Material;
 
 const BLOCKER = 'shadow-of-door';
 const INTO_WALL = 0.04;
 
 export function buildMeshes(surfaces: readonly Surface[], layout: LightLayout, findMaterial: FindRoomMaterial): readonly THREE.Mesh[] {
-  return [...Map.groupBy(surfaces, ({ finish, room }) => `${finish} ${room}`).values()].map((group) => {
-    const { finish, room } = group[0]!;
+  return [...Map.groupBy(surfaces, ({ finish, room, part }) => `${finish} ${room} ${part === 'outside'}`).values()].map((group) => {
+    const { finish, room, part } = group[0]!;
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(group.flatMap(({ corners }) => corners.flat()), 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap(() => frame.normal)), 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(group.flatMap(({ corners, frame }) => corners.flatMap((corner) => toFlat(frame, corner))), 2));
     geometry.setAttribute('uv1', new THREE.Float32BufferAttribute(group.flatMap((surface) => surface.corners.flatMap((corner) => lightCoordinates(surface, layout, corner))), 2));
-    const mesh = new THREE.Mesh(geometry, findMaterial(finish, room));
+    const mesh = new THREE.Mesh(geometry, findMaterial(finish, room, part === 'outside'));
     mesh.name = finish;
     mesh.receiveShadow = true;
     return mesh;
@@ -53,8 +53,8 @@ export function buildDoor(swing: Swing, { front, back }: Leaf, layout: LightLayo
   const { along, deep } = turnLeaf(swing, 0);
   const side = Math.sign(deep[1] * along[0] - deep[0] * along[1]);
   for (const [finish, boxes] of Map.groupBy(buildDoorBoxes(swing), (box) => box.finish)) {
-    for (const [face, room] of [[front, swing.room], [back, swing.beyond ?? swing.room]] as const) {
-      const mesh = new THREE.Mesh(buildHalf(boxes, swing, face, face === front, side, layout), findMaterial(finish, room.id));
+    for (const [face, room, isOutside] of [[front, swing.room, false], [back, swing.beyond ?? swing.room, !swing.beyond]] as const) {
+      const mesh = new THREE.Mesh(buildHalf(boxes, swing, face, face === front, side, layout), findMaterial(finish, room.id, isOutside));
       mesh.receiveShadow = true;
       group.add(mesh);
     }

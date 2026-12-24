@@ -1,13 +1,30 @@
 import * as THREE from 'three/webgpu';
 import { LIGHT_SIZE } from '../home-builder/light-layout.ts';
 import type { Home } from '../scene-contract/home.ts';
-import { DAYLIGHT, DAYLIGHT_PROBES, LIGHT_FILE, readLight } from './light-file.ts';
+import { LIGHT_FILE, readLight, type LightLayer } from './light-file.ts';
 import { findLightKey } from './light-key.ts';
 import type { LoadFile } from './pictures.ts';
 
-export interface SavedLight {
+export interface LightPair {
   readonly surfaces: Uint32Array<ArrayBuffer>;
   readonly probes: Uint32Array<ArrayBuffer>;
+}
+
+export interface SavedLight {
+  readonly daylight: readonly LightPair[];
+  readonly even: LightPair;
+}
+
+const EVEN = 'even';
+
+export function listLayers({ daylight, even }: SavedLight): readonly LightLayer[] {
+  const named: readonly (readonly [string, LightPair])[] = [...daylight.map((pair, index) => [`daylight-${index}`, pair] as const), [EVEN, even]];
+  return named.flatMap(([name, { surfaces, probes }]) => [{ name, texels: surfaces }, { name: `${name}-probes`, texels: probes }]);
+}
+
+function pairLayers(layers: readonly LightLayer[]): SavedLight {
+  const pairs = Array.from({ length: layers.length / 2 }, (_, index): LightPair => ({ surfaces: layers[index * 2]!.texels, probes: layers[index * 2 + 1]!.texels }));
+  return { daylight: pairs.slice(0, -1), even: pairs.at(-1)! };
 }
 
 const readBytes = async (file: Promise<Blob>): Promise<Uint8Array> => new Uint8Array(await (await file).arrayBuffer());
@@ -15,8 +32,7 @@ const readBytes = async (file: Promise<Blob>): Promise<Uint8Array> => new Uint8A
 export async function loadLight(home: Home, load: LoadFile): Promise<SavedLight | null> {
   const [file, picture] = await Promise.all([readBytes(load(LIGHT_FILE)).then(readLight).catch(() => null), home.sky && readBytes(load(home.sky.picture))]);
   if (!file || file.size !== LIGHT_SIZE || file.key !== findLightKey(home, picture)) return null;
-  const find = (wanted: string): Uint32Array<ArrayBuffer> => file.layers.find(({ name }) => name === wanted)!.texels;
-  return { surfaces: find(DAYLIGHT), probes: find(DAYLIGHT_PROBES) };
+  return pairLayers(file.layers);
 }
 
 export function createLightMap(texels: Uint32Array<ArrayBuffer>): THREE.Texture {

@@ -3,6 +3,8 @@ import { ivec2, screenCoordinate, textureLoad } from 'three/tsl';
 import { LightMapper } from 'three/addons/lighting/LightMapper.js';
 import { RayTracedRadiosity, rayTracedRadiosityIrradiance } from 'three/addons/lighting/RayTracedRadiosity.js';
 import type { Building } from '../home-builder/build-home.ts';
+import type { Hole } from '../home-builder/openings.ts';
+import type { Vec3 } from '../home-builder/surface.ts';
 import { buildLightSeal, type Block } from '../home-builder/shadow-shape.ts';
 import { facesOf, layOutLight, LIGHT_SIZE, type LightLayout } from '../home-builder/light-layout.ts';
 import { OWN_MATERIALS, type Home } from '../scene-contract/home.ts';
@@ -16,6 +18,10 @@ const RAYS_AT_ONCE = 8;
 const STEPS_AT_ONCE = 8;
 const CHANNELS = 4;
 const TEXELS_ACROSS = 2;
+const EVEN = 'even-light';
+const COVER = 0.001;
+
+export type Lighting = { readonly kind: 'daylight'; readonly through?: readonly string[] } | { readonly kind: 'even' };
 
 export interface Tracer {
   readonly layout: LightLayout;
@@ -25,13 +31,24 @@ export interface Tracer {
 }
 
 function createPlainMaterials(home: Home): (id: string) => THREE.MeshStandardNodeMaterial {
-  const materials = new Map([...OWN_MATERIALS, ...home.materials].map(({ id, colour }) => [id, new THREE.MeshStandardNodeMaterial({ color: colour, metalness: 0 })]));
+  const materials = new Map<string, THREE.MeshStandardNodeMaterial>([...OWN_MATERIALS, ...home.materials].map(({ id, colour }) => [id, new THREE.MeshStandardNodeMaterial({ color: colour, metalness: 0 })]));
+  materials.set(EVEN, new THREE.MeshStandardNodeMaterial({ color: 0xffffff, emissive: 0xffffff }));
   return (id) => materials.get(id)!;
 }
 
-function buildSeal(home: Home, blocks: readonly Block[]): THREE.Mesh {
+function buildCovers(holes: readonly Hole[], through: readonly string[]): THREE.Mesh {
+  const covered = holes.filter(({ opening, room, beyond }) => !beyond && opening.kind !== 'door' && !through.includes(room.id));
+  const corners = covered.flatMap(({ low, high, far: [start, end] }): readonly Vec3[] => {
+    const [x, z] = [(end[0] - start[0]) * COVER, (end[1] - start[1]) * COVER];
+    const [a, b, c, d]: readonly Vec3[] = [[start[0] - x, low - COVER, start[1] - z], [end[0] + x, low - COVER, end[1] + z], [end[0] + x, high + COVER, end[1] + z], [start[0] - x, high + COVER, start[1] - z]];
+    return [a!, b!, c!, a!, c!, d!, a!, c!, b!, a!, d!, c!];
+  });
+  return buildBlack(corners);
+}
+
+function buildBlack(corners: readonly Vec3[]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(buildLightSeal(home, blocks).flat(), 3));
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners.flat(), 3));
   return new THREE.Mesh(geometry, new THREE.MeshStandardNodeMaterial({ color: 0x000000 }));
 }
 
@@ -56,7 +73,7 @@ function createTable(numbers: Float32Array, side: number): THREE.DataTexture {
   return table;
 }
 
-export async function startTracer(home: Home, building: Building, blocks: readonly Block[], load: LoadFile): Promise<Tracer> {
+export async function startTracer(home: Home, building: Building, blocks: readonly Block[], load: LoadFile, lighting: Lighting = { kind: 'daylight' }): Promise<Tracer> {
   const renderer = new THREE.WebGPURenderer();
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -64,11 +81,17 @@ export async function startTracer(home: Home, building: Building, blocks: readon
   const scene = new THREE.Scene();
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
   const findMaterial = createPlainMaterials(home);
-  const meshes = buildMeshes(building.surfaces, layout, findMaterial);
+  const isEven = lighting.kind === 'even';
+  const meshes = buildMeshes(building.surfaces.map((surface) => (isEven && surface.part === 'ceiling' ? { ...surface, finish: EVEN } : surface)), layout, findMaterial);
   const [open, shut] = [true, false].map((opens) => buildMeshes(building.leaves.filter((_, index) => building.swings[index]!.opens === opens).flatMap(({ front, back }) => [front, back]), layout, findMaterial)) as [readonly THREE.Mesh[], readonly THREE.Mesh[]];
-  const sun = createSunlight(home.sun, home.rooms);
-  scene.add(...meshes, ...shut, buildSeal(home, blocks), sun, sun.target);
-  await lightWithSky(scene, home.sky, home.sun, load);
+  scene.add(...meshes, ...shut, buildBlack(buildLightSeal(home, blocks)));
+  if (isEven) scene.add(...open);
+  else {
+    const sun = createSunlight(home.sun, home.rooms);
+    scene.add(sun, sun.target);
+    if (lighting.through) scene.add(buildCovers(building.holes, lighting.through));
+    await lightWithSky(scene, home.sky, home.sun, load);
+  }
 
   const radiosity = new RayTracedRadiosity({ rays: RAYS_AT_ONCE, cacheSize: LIGHT_SIZE });
   radiosity.update(renderer, scene);

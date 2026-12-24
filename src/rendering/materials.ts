@@ -2,7 +2,6 @@ import * as THREE from 'three/webgpu';
 import { color, int, normalMap, texture, uv, vec2, vertexStage } from 'three/tsl';
 import { OWN_MATERIALS, type Material } from '../scene-contract/home.ts';
 import { loadPicture, type LoadFile } from './pictures.ts';
-import { createPlainLight } from './plain-light.ts';
 import { TEXTURE_FILES } from './texture-files.ts';
 
 export type FindMaterial = (id: string) => THREE.MeshStandardNodeMaterial;
@@ -27,11 +26,9 @@ async function buildMaterial({ id, colour, roughness, metal, texture: pictures }
   return material;
 }
 
-export async function createMaterials(materials: readonly Material[], load: LoadFile, light: THREE.Texture | null): Promise<FindMaterial> {
+export async function createMaterials(materials: readonly Material[], load: LoadFile): Promise<FindMaterial> {
   const wanted = new Map([...OWN_MATERIALS, ...materials].map((material) => [material.id, material]));
   const built = new Map(await Promise.all([...wanted].map(async ([id, material]) => [id, await buildMaterial(material, load)] as const)));
-  const shine = light ? texture(light, uv(1)) : createPlainLight();
-  for (const material of built.values()) material.lightMapNode = shine;
   return (id) => {
     const material = built.get(id);
     if (!material) throw new Error(`There is no material called "${id}".`);

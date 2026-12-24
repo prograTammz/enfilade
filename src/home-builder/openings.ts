@@ -38,7 +38,7 @@ export function holesInSide(holes: readonly Hole[], room: Room, side: number): r
   });
 }
 
-function buildReveal({ opening, room, low, high, near, far }: Hole): readonly Surface[] {
+function buildReveal({ opening, room, low, high, near, far, beyond }: Hole): readonly Surface[] {
   const lift = ([x, z]: Point, y: number): Vec3 => [x, y, z];
   const unit = (from: Point, to: Point): Vec3 => {
     const way = minus(to, from);
@@ -50,7 +50,8 @@ function buildReveal({ opening, room, low, high, near, far }: Hole): readonly Su
   const depth = unit(near[0], far[0]);
   const deep = Math.hypot(...minus(far[0], near[0]));
   const wide = Math.hypot(...minus(near[1], near[0]));
-  const shared = { part: 'reveal', room: room.id } as const;
+  const isBehindLeaf = opening.kind === 'door' && opening.swing === 'in';
+  const shared = { part: 'reveal', room: (isBehindLeaf && beyond ? beyond.room : room).id } as const;
   const flat = { left: 0, right: wide, low: 0, high: deep };
   const upright = { left: 0, right: deep, low: 0, high: high - low };
   const build = (name: string, finish: string, frame: Surface['frame'], shape: Rectangle): Surface => ({ ...shared, id: `${opening.id}/${name}`, finish, frame, corners: fillAround(frame, shape, []) });
