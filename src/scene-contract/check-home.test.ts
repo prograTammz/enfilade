@@ -34,6 +34,7 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['a material described twice', 'oak', /more than once/, /Keep one/, (h) => h.materials.push({ ...h.materials[0] })],
   ['a metal that is a word', 'oak', /"metal" is "yes"/, /true for bare metal/, (h) => (h.materials[0].metal = 'yes')],
   ['a colour that is not a colour', 'oak', /"colour" is "brown"/, /"#b08a5e"/, (h) => (h.materials[0].colour = 'brown')],
+  ['more wear than there is', 'oak', /"wear" is 2/, /between 0 for brand-new and 1 for worn/, (h) => (h.materials[0].wear = 2)],
   ['a texture outside the home folder', 'oak', /"texture" is/, /"covers" is how many metres/, (h) => (h.materials[0].texture = { folder: '../secret', covers: 1 })],
   ['a sun below the horizon', 'sun', /"height" is -4/, /between 1 and 90/, (h) => (h.sun = { compass: 200, height: -4 })],
   ['a sun without a direction', 'sun', /"compass" is missing/, /270 towards smaller x/, (h) => (h.sun = { height: 20 })],

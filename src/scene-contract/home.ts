@@ -41,6 +41,7 @@ export interface Material {
   readonly roughness: number;
   readonly metal?: boolean;
   readonly texture?: Texture;
+  readonly wear?: number;
 }
 
 export interface Sun {
@@ -246,6 +247,8 @@ export const USUAL_SUN: Sun = { compass: 225, height: 35 };
 export const PLASTER = 'plaster';
 export const TRIM = 'trim';
 export const GLASS = 'glass';
+export const USUAL_WEAR = 0.3;
+
 export const OWN_MATERIALS: readonly Material[] = [
   { id: PLASTER, colour: '#f1eee8', roughness: 0.9 },
   { id: TRIM, colour: '#ebe7de', roughness: 0.45 },

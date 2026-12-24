@@ -115,6 +115,7 @@ const MATERIAL: Fields<Material> = {
   roughness: reader('a number between 0 for a mirror and 1 for chalk', (value) => isNumber(value, 0, 1)),
   metal: optional(reader('true for bare metal and mirrors, or false', (value) => typeof value === 'boolean')),
   texture: optional(reader<Texture>(TEXTURE_EXAMPLE, (value) => isObject(value) && Object.keys(value).length === 2 && isPath(value['folder'], '') && isNumber(value['covers'], 0.01, 100))),
+  wear: optional(reader('a number between 0 for brand-new and 1 for worn', (value) => isNumber(value, 0, 1))),
 };
 
 const degrees = (meaning: string, least: number, most: number): Reader<number> => reader(`a number of degrees between ${least} and ${most}, ${meaning}`, (value) => isNumber(value, least, most));
