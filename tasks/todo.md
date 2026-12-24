@@ -213,6 +213,7 @@ Shiny surfaces reflect the room they are in.
 
 **Verify:** pictures of the floor, glass table, shower screen and mirror, beside photos 7 and 8.
 **Result:** every room is photographed once from a clear spot while the page loads, so nothing extra is downloaded. Reflections meet the walls exactly, and mirrors also find the furniture. In a browser test a mirrored red cupboard is where a real mirror would show it, a window lies on the floor below the real one, and glass is clear and shines from the side. Limits are listed in [checkpoint 5](../docs/reference/checkpoint-5.md).
+**Changed after your first look:** mirrors are now drawn from the mirrored viewpoint, so they show the room as it is, opened doors included. A browser test checks that the edges in a mirror are within 4 pixels of where geometry puts them, and the old way fails it.
 **Needs:** 18. **Files:** `src/rendering/reflections.ts`, `src/rendering/glass.ts`, `src/rendering/bake.ts`, their tests. **Size:** M
 
 ### Task 20: Soft shading where things touch
@@ -236,8 +237,10 @@ Smooths every edge once you stop moving, then stops drawing to save battery.
 **Needs:** 20. **Files:** `src/rendering/still.ts`, `src/runtime/engine.ts`, their tests. **Size:** S
 
 ### Checkpoint 5
+- [x] Your first look, 24 December 2026: not approved. The mirror was off, light stayed in the bathroom behind closed doors, and light crept along the floor
+- [x] Those three are fixed, each with a test that fails on the version before
 - [ ] You have compared the furnished apartment with the photos
-- [x] Speed measured on the laptop
+- [ ] Speed measured on the laptop. The numbers from before the true mirrors no longer count
 - [ ] You approve before phase 6
 
 ## Phase 6: Proof
