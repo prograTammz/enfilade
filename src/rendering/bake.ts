@@ -1,9 +1,10 @@
 import * as THREE from 'three/webgpu';
+import { ivec2, screenCoordinate, textureLoad } from 'three/tsl';
 import { LightMapper } from 'three/addons/lighting/LightMapper.js';
 import { RayTracedRadiosity, rayTracedRadiosityIrradiance } from 'three/addons/lighting/RayTracedRadiosity.js';
 import type { Building } from '../home-builder/build-home.ts';
 import { buildLightSeal, type Block } from '../home-builder/shadow-shape.ts';
-import { facesOf, layOutLight, LIGHT_SIZE } from '../home-builder/light-layout.ts';
+import { facesOf, layOutLight, LIGHT_SIZE, type LightLayout } from '../home-builder/light-layout.ts';
 import { OWN_MATERIALS, type Home } from '../scene-contract/home.ts';
 import type { LoadFile } from './pictures.ts';
 import { buildMeshes } from './meshes.ts';
@@ -16,9 +17,12 @@ export const DAYLIGHT = 'daylight';
 const RAYS_AT_ONCE = 8;
 const STEPS_AT_ONCE = 8;
 const CHANNELS = 4;
+const TEXELS_ACROSS = 2;
 
 export interface Tracer {
+  readonly layout: LightLayout;
   lightSurfaces(rays: number, tell?: (done: number) => void): Promise<Float32Array>;
+  lightPoints(places: Float32Array, facings: Float32Array, rays: number): Promise<Float32Array>;
   dispose(): void;
 }
 
@@ -46,6 +50,14 @@ async function trace(renderer: THREE.WebGPURenderer, mapper: LightMapper, rays: 
   return Float32Array.from({ length: (halves.length / CHANNELS) * 3 }, (_, index) => THREE.DataUtils.fromHalfFloat(halves[Math.floor(index / 3) * CHANNELS + (index % 3)]!));
 }
 
+function createTable(numbers: Float32Array, side: number): THREE.DataTexture {
+  const cells = new Float32Array(side * side * CHANNELS);
+  for (let index = 0; index < numbers.length; index += 1) cells[Math.floor(index / 3) * CHANNELS + (index % 3)] = numbers[index]!;
+  const table = new THREE.DataTexture(cells, side, side, THREE.RGBAFormat, THREE.FloatType);
+  table.needsUpdate = true;
+  return table;
+}
+
 export async function startTracer(home: Home, building: Building, blocks: readonly Block[], load: LoadFile): Promise<Tracer> {
   const renderer = new THREE.WebGPURenderer();
   await renderer.init();
@@ -65,10 +77,29 @@ export async function startTracer(home: Home, building: Building, blocks: readon
   await device.queue.onSubmittedWorkDone();
   const lightAt = rayTracedRadiosityIrradiance(radiosity);
   return {
+    layout,
     async lightSurfaces(rays, tell = () => {}) {
       const mapper = new LightMapper(renderer, LIGHT_SIZE, lightAt);
       mapper.addObjects([...meshes, ...shut, ...open]);
       return smoothLight(await trace(renderer, mapper, rays, tell), layout);
+    },
+    async lightPoints(places, facings, rays) {
+      const side = Math.ceil(Math.sqrt(places.length / 3));
+      const [placeTable, facingTable] = [createTable(places, side), createTable(facings, side)];
+      const cell = ivec2(screenCoordinate.xy).div(TEXELS_ACROSS);
+      const mapper = new LightMapper(renderer, side * TEXELS_ACROSS, () => lightAt(textureLoad(placeTable, cell).xyz, textureLoad(facingTable, cell).xyz));
+      const sheet = new THREE.PlaneGeometry();
+      sheet.setAttribute('uv1', sheet.getAttribute('uv'));
+      mapper.addObjects([new THREE.Mesh(sheet, new THREE.NodeMaterial())]);
+      const texels = await trace(renderer, mapper, rays / TEXELS_ACROSS ** 2, () => {});
+      [placeTable, facingTable].forEach((table) => table.dispose());
+      return Float32Array.from(places, (_, index) => {
+        const [point, channel] = [Math.floor(index / 3), index % 3];
+        const [column, row] = [(point % side) * TEXELS_ACROSS, Math.floor(point / side) * TEXELS_ACROSS];
+        let sum = 0;
+        for (let down = 0; down < TEXELS_ACROSS; down += 1) for (let across = 0; across < TEXELS_ACROSS; across += 1) sum += texels[((row + down) * side * TEXELS_ACROSS + column + across) * 3 + channel]!;
+        return sum / TEXELS_ACROSS ** 2;
+      });
     },
     dispose() {
       radiosity.dispose();
