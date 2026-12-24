@@ -14,7 +14,7 @@ import { ROOM_NUMBER } from './probe-light.ts';
 import type { Reflections } from './reflections.ts';
 import type { RoomLight, Seen } from './room-light.ts';
 import { JOINT, SHADOW_LAYER, type SunLight } from './sun.ts';
-import { letLightThrough } from './thin.ts';
+import { glowAsLeaf, letLightThrough } from './thin.ts';
 
 type FindMadeMaterial = (part: MadePart, item: Item, hasOwnLight: boolean) => THREE.Material;
 
@@ -22,6 +22,7 @@ const SHARPNESS = 8;
 const INK_ROUGHNESS = 0.55;
 const GLASS_SHINE = 0.04;
 const ABOVE = 0.002;
+const ABOVE_LEAF = 0.015;
 
 const moveCorners = (corners: Corners, place: THREE.Matrix4): Corners => corners.map((corner) => new THREE.Vector3(...corner).applyMatrix4(place).toArray()) as unknown as Corners;
 
@@ -53,15 +54,17 @@ function takeMaterial(source: THREE.MeshStandardMaterial, shine: THREE.Node<'vec
   for (const picture of [source.map, source.normalMap, source.roughnessMap, source.metalnessMap]) if (picture) picture.anisotropy = SHARPNESS;
   material.lightMapNode = shine;
   material.envNode = reflection;
-  keepSunnySidesLit(material, sun);
+  const isLeaf = source.alphaTest > 0 && source.metalness === 0;
+  keepSunnySidesLit(material, sun, isLeaf ? ABOVE_LEAF : ABOVE);
+  if (isLeaf) glowAsLeaf(material);
   return material;
 }
 
-function keepSunnySidesLit(material: THREE.MeshStandardNodeMaterial, { towards, blur }: SunLight): void {
+function keepSunnySidesLit(material: THREE.MeshStandardNodeMaterial, { towards, blur }: SunLight, above = ABOVE): void {
   const sun = vec3(...towards);
   const facing = normalWorldGeometry.dot(sun);
   const lifted = normalWorldGeometry.mul(facing.mul(facing).oneMinus().max(0).sqrt().mul(blur));
-  material.receivedShadowPositionNode = positionWorld.add(sun.mul(JOINT + ABOVE)).add(lifted);
+  material.receivedShadowPositionNode = positionWorld.add(sun.mul(JOINT + above)).add(lifted);
 }
 
 function makeClear(material: THREE.MeshStandardNodeMaterial): void {

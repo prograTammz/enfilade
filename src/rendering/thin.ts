@@ -7,6 +7,7 @@ type Direct = Parameters<THREE.PhysicalLightingModel['direct']>[0];
 
 const asColour = (node: unknown): Colour => node as Colour;
 
+const LEAF_PASSES = 0.6;
 const CLOTH_PASSES = 0.62;
 const DENSER = 0.35;
 const EDGE_ON = 0.2;
@@ -30,6 +31,11 @@ class ThinLighting extends THREE.PhysicalLightingModel {
 }
 
 const letPass = (material: THREE.MeshStandardNodeMaterial, passed: LetPass): void => void (material.setupLightingModel = () => new ThinLighting(passed));
+
+export function glowAsLeaf(material: THREE.MeshStandardNodeMaterial): void {
+  const own = diffuseColor.rgb;
+  letPass(material, () => own.mul(own.div(own.r.max(own.g).max(own.b).max(0.001))).mul(LEAF_PASSES));
+}
 
 export function letLightThrough(material: THREE.MeshStandardNodeMaterial): void {
   const layers = normalView.dot(positionViewDirection).abs().max(EDGE_ON).reciprocal();
