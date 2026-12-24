@@ -25,6 +25,18 @@ export const withHome = (name: string, change: (home: Record<string, unknown>) =
     await use(served.address).finally(() => served.close());
   });
 
+export function changeMaterials(model: Buffer, change: (material: Record<string, unknown>) => void): Buffer {
+  const end = 20 + model.readUInt32LE(12);
+  const words = JSON.parse(model.subarray(20, end).toString());
+  words.materials.forEach(change);
+  const text = Buffer.from(JSON.stringify(words));
+  const padded = Buffer.concat([text, Buffer.alloc((4 - (text.length % 4)) % 4, ' ')]);
+  const changed = Buffer.concat([model.subarray(0, 20), padded, model.subarray(end)]);
+  changed.writeUInt32LE(changed.length, 8);
+  changed.writeUInt32LE(padded.length, 12);
+  return changed;
+}
+
 export async function lookAt(page: Page, address: string, from: Place, at: Place): Promise<Buffer> {
   const write = ([x, y, z]: Place): string => [x, z, y].join();
   await page.goto(`${address}/?${new URLSearchParams({ from: write(from), look: write(at) })}`);

@@ -3,22 +3,11 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
-import { copyHome, lookAt, withHome } from './homes.ts';
+import { changeMaterials, copyHome, lookAt, withHome } from './homes.ts';
 import { countDifferentPixels, readPixels } from './pictures.ts';
 import { brightness, findPixel, SIZE, spread, type Place } from './places.ts';
 
 const table = (at: readonly [number, number], turn = 0): object => ({ id: 'table', model: 'test-table', room: 'main', at, turn });
-
-function drawBothSides(model: Buffer): Buffer {
-  const end = 20 + model.readUInt32LE(12);
-  const words = JSON.parse(model.subarray(20, end).toString());
-  for (const material of words.materials) material.doubleSided = true;
-  const text = JSON.stringify(words);
-  const changed = Buffer.concat([model.subarray(0, 20), Buffer.from(text.padEnd(Math.ceil(text.length / 4) * 4)), model.subarray(end)]);
-  changed.writeUInt32LE(changed.length, 8);
-  changed.writeUInt32LE(Math.ceil(text.length / 4) * 4, 12);
-  return changed;
-}
 
 test('a table is drawn at its place and turn, and shades the floor from the sun', async () => {
   const browser = await openHidden();
@@ -122,7 +111,7 @@ test('a sunlit table whose faces are drawn from both sides has no stripes of its
     let seen: readonly number[] = [];
     await copyHome('plain', (home) => Object.assign(home, { items: [table([2.5, 1.9])], sun: { compass: 8, height: 14 } }), async (folder) => {
       const file = join(folder, 'models/test-table.glb');
-      await writeFile(file, drawBothSides(await readFile(file)));
+      await writeFile(file, changeMaterials(await readFile(file), (material) => (material['doubleSided'] = true)));
       const served = await serveHome(folder);
       const picture = await lookAt(page, served.address, from!, at!).finally(() => served.close());
       seen = (await readPixels(page, picture, spread(2.3, 2.7, 60).map((x) => findPixel([x, 0.75, 1.9 + (x - 2.5) / 3], from!, at!)!))).map(brightness);
