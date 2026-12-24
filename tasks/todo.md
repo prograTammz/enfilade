@@ -124,6 +124,16 @@ Everything together, in late afternoon and at night.
 **Verify:** three speed runs on a quiet laptop, all tests on both Macs.
 **Needs:** 2.3 to 2.12. **Files:** `homes/apartment/home.json`, `docs/reference/checkpoint-a.md`, `docs/research/speed.md`. **Size:** M
 
+### Task 2.13b: Are we on the right track?
+The living room built three times from the same furniture files, pictures and measurements: with Enfilade, with plain three.js and with Babylon.js. Asked for by you on 24 December.
+- [ ] Each of the other two uses the best light its own documentation offers for an interior, not a bare default scene, and what was used is written down
+- [ ] One sheet shows the same five spots, by day and at night, in all three and beside photos 1 and 4
+- [ ] A table gives pictures a second, longest wait, download size, time to first picture, and lines an agent had to write
+- [ ] The conclusion names every point where Enfilade loses
+
+**Verify:** three speed runs each on a quiet laptop, in the same window size. Babylon.js stays in the comparison folder and never enters the engine.
+**Needs:** 2.13. **Files:** `compare/`, `docs/research/comparison.md`. **Size:** L
+
 ### Checkpoint A: does the corner look real?
 - [ ] You have seen it by day and at night, on the page and beside the photos
 - [ ] You approve before phase B, or we change the method
