@@ -1,8 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { attribute, int, ivec2, textureLoad, vertexIndex } from 'three/tsl';
 import type { PlacedItem } from '../home-builder/items.ts';
+import type { Vec3 } from '../home-builder/surface.ts';
 import type { Tracer } from './bake.ts';
 import { packTexels } from './light-file.ts';
+import { liftOntoCurve } from './lift.ts';
 import { findPlace, type FindPieces, type Piece } from './pieces.ts';
 
 export interface ItemLightLayout {
@@ -32,6 +34,8 @@ export function layOutItemLight(placed: readonly PlacedItem[], piecesOf: FindPie
   })] as const));
   return { starts, count };
 }
+
+const takeThree = (values: Float32Array, corner: number): Vec3 => [values[corner * 3]!, values[corner * 3 + 1]!, values[corner * 3 + 2]!];
 
 interface Corners {
   readonly places: Float32Array;
@@ -70,7 +74,7 @@ export async function lightItems(tracer: Pick<Tracer, 'lightPoints'>, placed: re
       const { array } = piece.geometry.getIndex()!;
       for (let first = 0; first < array.length; first += 3) {
         const three = [array[first]!, array[first + 1]!, array[first + 2]!] as const;
-        const middles = [0, 1, 2].map((axis) => three.reduce((sum, corner) => sum + corners.places[corner * 3 + axis]!, 0) / 3);
+        const bent = three.map((corner) => ({ at: takeThree(corners.places, corner), facing: takeThree(corners.facings, corner) }));
         [a, b, c].forEach((point, step) => point.fromArray(corners.places, three[step]! * 3));
         const sides = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)] as const;
         const area = b.sub(a).cross(c.sub(a)).length();
@@ -78,11 +82,10 @@ export async function lightItems(tracer: Pick<Tracer, 'lightPoints'>, placed: re
           const joint = corners.joints[corner]!;
           edges.push(joint, corners.joints[three[(step + 1) % 3]!]!);
           lengths.push(sides[step]!);
+          const spot = liftOntoCurve(bent, [0, 1, 2].map((other) => TOWARDS_MIDDLE / 3 + (other === step ? 1 - TOWARDS_MIDDLE : 0)) as unknown as Vec3);
           for (const side of piece.isTwoSided ? [1, -1] : [1]) {
-            for (let axis = 0; axis < 3; axis += 1) {
-              places.push(corners.places[corner * 3 + axis]! * (1 - TOWARDS_MIDDLE) + middles[axis]! * TOWARDS_MIDDLE);
-              facings.push(corners.facings[corner * 3 + axis]! * side);
-            }
+            places.push(...spot);
+            facings.push(...bent[step]!.facing.map((part) => part * side));
             shares.push(area);
             owners.push(joint);
           }
