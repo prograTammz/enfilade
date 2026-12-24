@@ -2,6 +2,8 @@
 
 Prepared 23 December 2026. The verdict is the user's.
 
+**Verdict, 24 December 2026:** the light is good, continue.
+
 ![Photos 1 and 7 on the left, the empty apartment beside them](checkpoint-3.jpg)
 
 On the left are [photos 1 and 7](comparison-photos.md). Beside them are the living room from two sides, the hallway and the bathroom, taken with `enfilade shot`.

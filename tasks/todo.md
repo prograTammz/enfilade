@@ -123,9 +123,9 @@ Calculates the building's bounced light once and saves it with the home.
 **Needs:** 4, 10. **Files:** `src/rendering/bake.ts`, `src/rendering/light-file.ts`, `src/agent-tools/bake.ts`, their tests. **Size:** M
 
 ### Checkpoint 3
-- [ ] You have compared the empty, sunlit rooms with the photos
-- [ ] Speed measured on the laptop
-- [ ] You say the light is good enough to furnish, or we fix it first
+- [x] You have compared the empty, sunlit rooms with the photos. The user approved without saying how they compared them
+- [x] Speed measured on the laptop: 120 pictures a second ([speed.md](../docs/research/speed.md))
+- [x] You say the light is good enough to furnish, or we fix it first (approved on 24 December 2026)
 
 ## Phase 4: Furniture
 
