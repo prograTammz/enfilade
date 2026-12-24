@@ -65,6 +65,7 @@ export interface Lamp {
   readonly kelvin: number;
   readonly switch?: string;
   readonly length?: number;
+  readonly turn?: number;
   readonly beam?: number;
 }
 

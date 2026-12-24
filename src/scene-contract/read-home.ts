@@ -141,6 +141,7 @@ const LAMP: Fields<Lamp> = {
   kelvin: reader('the colour of its light in kelvin between 1500 and 12000: 2700 is warm, 4000 neutral, 6500 cold', (value) => isNumber(value, 1500, 12000)),
   switch: optional(id),
   length: optional(metres(0.05, 10)),
+  turn: optional(degrees('the way a strip of light runs, clockwise from above', -360, 360)),
   beam: optional(degrees('how wide the beam of a spot is', 10, 120)),
 };
 
