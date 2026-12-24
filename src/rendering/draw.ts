@@ -93,7 +93,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const stops = building.swings.map((swing, index) => buildStop(swing, building.leaves[index]!, layout, findRoomMaterial));
   const mirrors = createMirrors(renderer, scene, home.rooms, building);
   const pieces = await buildFurniture(furniture, roomLight, sun, reflections, mirrors, findMaterial, lamps);
-  scene.add(...buildFreeLamps(lamps), ...sun.parts, ...buildMeshes(building.surfaces, layout, findRoomMaterial), ...doors, ...stops, ...pieces);
+  scene.add(...buildFreeLamps(lamps, roomLight, reflections), ...sun.parts, ...buildMeshes(building.surfaces, layout, findRoomMaterial), ...doors, ...stops, ...pieces);
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
     const asked = turns.join();

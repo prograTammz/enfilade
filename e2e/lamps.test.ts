@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { aimBeam, shineAt } from '../src/rendering/glow.ts';
 import { copyHome, withoutTrim } from './homes.ts';
-import { spread, type Place } from './places.ts';
+import { brightness, spread, type Place } from './places.ts';
 import { runInPage } from './run-in-page.ts';
+import { see } from './see.ts';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -63,4 +64,18 @@ test('two lamps together give the sum of what each gives alone', async () => {
   const white = [{ id: 'black', colour: '#d8d2c8', roughness: 1 }, { id: 'linen', colour: '#e8dcc4', roughness: 1 }];
   const [first, second, both] = await Promise.all([[lamps[0]], [lamps[1]], lamps].map((own) => lightOn(places, UP, (home) => Object.assign(home, { lamps: own, materials: white }))));
   both!.forEach((light, index) => expect(Math.abs(light / (first![index]! + second![index]!) - 1), `at ${places[index]}`).toBeLessThan(0.02));
+});
+
+test('the sun outside does not reach into the fitting of a ceiling spot', async () => {
+  const fitting = spread(0, 330, 12).map((degrees): Place => {
+    const turn = (degrees * Math.PI) / 180;
+    return [2.5 + 0.029 * Math.cos(turn), 2.695, 2 + 0.029 * Math.sin(turn)];
+  });
+  const seeUnder = (sun: { compass: number; height: number } | null) => see((home) => {
+    home.openings = home.openings.filter(({ kind }: { kind: string }) => kind !== 'window');
+    home.lamps = [{ ...LAMP, room: 'main', at: [2.5, 2], height: 2.7, beam: 60, switch: 'spot' }];
+    home.times = [{ id: 'day', sun, sky: null, on: [] }];
+  }, [2.5, 1.6, 2.35], [2.5, 2.7, 2], fitting);
+  const [shaded, sunny] = await Promise.all([seeUnder(null), seeUnder({ compass: 200, height: 40 })]);
+  sunny.forEach((part, index) => expect(Math.abs(brightness(part) - brightness(shaded[index]!)), `${sunny.map(brightness)} instead of ${shaded.map(brightness)}`).toBeLessThan(12));
 });

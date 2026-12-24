@@ -2,6 +2,9 @@ import * as THREE from 'three/webgpu';
 import { attribute, materialColor, normalWorldGeometry, positionWorld, vec3 } from 'three/tsl';
 import type { PlacedLamp } from '../home-builder/lamps.ts';
 import { findGlows, clothLight } from './glow.ts';
+import { ROOM_NUMBER } from './probe-light.ts';
+import type { Reflections } from './reflections.ts';
+import type { RoomLight } from './room-light.ts';
 import type { LitGroup } from './switches.ts';
 
 export interface Shining {
@@ -33,13 +36,21 @@ function buildCorners(corners: Float32Array, material: THREE.Material): THREE.Me
   return new THREE.Mesh(geometry, material);
 }
 
-export function buildFreeLamps(shining: readonly Shining[]): readonly THREE.Mesh[] {
+function buildFitting(corners: Float32Array, room: string, light: Pick<RoomLight, 'onFurniture' | 'numberOf'>, reflections: Pick<Reflections, 'in'>): THREE.Mesh {
+  const material = new THREE.MeshStandardNodeMaterial({ color: TUBE, side: THREE.DoubleSide });
+  const fitting = buildCorners(corners, Object.assign(material, { lightMapNode: light.onFurniture(room), envNode: reflections.in(room) }));
+  fitting.geometry.setAttribute(ROOM_NUMBER, new THREE.InstancedBufferAttribute(Float32Array.of(light.numberOf(room)), 1));
+  fitting.receiveShadow = true;
+  return fitting;
+}
+
+export function buildFreeLamps(shining: readonly Shining[], light: Pick<RoomLight, 'onFurniture' | 'numberOf'>, reflections: Pick<Reflections, 'in'>): readonly THREE.Mesh[] {
   return shining.filter(({ lamp }) => lamp.shades.length === 0).flatMap(({ lamp, strength }) =>
-    findGlows(lamp, () => WHITE).flatMap(({ triangles, light, dark }) => {
+    findGlows(lamp, () => WHITE).flatMap(({ triangles, light: shine, dark }) => {
       const material = new THREE.MeshBasicNodeMaterial();
       material.colorNode = attribute<'vec3'>(LIGHT, 'vec3').mul(strength);
       const glowing = buildCorners(triangles, material);
-      glowing.geometry.setAttribute(LIGHT, new THREE.BufferAttribute(Float32Array.from({ length: triangles.length }, (_, index) => light[Math.floor(index / 9) * 3 + (index % 3)]!), 3));
-      return [glowing, ...(dark.length > 0 ? [buildCorners(dark, new THREE.MeshStandardNodeMaterial({ color: TUBE, side: THREE.DoubleSide }))] : [])];
+      glowing.geometry.setAttribute(LIGHT, new THREE.BufferAttribute(Float32Array.from({ length: triangles.length }, (_, index) => shine[Math.floor(index / 9) * 3 + (index % 3)]!), 3));
+      return [glowing, ...(dark.length > 0 ? [buildFitting(dark, lamp.room, light, reflections)] : [])];
     }));
 }
