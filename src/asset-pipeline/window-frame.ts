@@ -6,6 +6,7 @@ import { frameOf } from '../scene-contract/trim.ts';
 import type { MadePart } from './made-shape.ts';
 import { buildRoundBox } from './rounded.ts';
 import { softenLine, standIn, sweep, type ProfilePoint, type Stop } from './sweep.ts';
+import { lengthOf } from '../scene-contract/length.ts';
 
 const FRAME = { wide: 0.045, deep: 0.07 };
 const SASH = { wide: 0.055, deep: 0.06, proud: 0.012 };
@@ -41,7 +42,7 @@ export function buildWindowFrame({ opening, near, far, low, high, beyond }: Hole
   if (!chosen) return [];
   const { material, panes } = chosen;
   const [way, inward] = [minus(near[1], near[0]), minus(near[0], far[0])];
-  const [wide, deep] = [Math.hypot(...way), Math.hypot(...inward)];
+  const [wide, deep] = [lengthOf(...way), lengthOf(...inward)];
   const wall: Frame = { origin: [near[0][0], low, near[0][1]], across: [way[0] / wide, 0, way[1] / wide], up: [0, 1, 0], normal: [inward[0] / deep, 0, inward[1] / deep] };
   const tall = high - low;
   const back = beyond ? -(deep + FRAME.deep) / 2 : -deep + Math.min(FROM_OUTSIDE, Math.max(deep - FRAME.deep, 0) / 2);

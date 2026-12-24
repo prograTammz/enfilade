@@ -5,6 +5,7 @@ import { casingOf, fittingsOf } from '../scene-contract/trim.ts';
 import { spansAt, type PlacedItem } from './items.ts';
 import { findHoles, type Hole } from './openings.ts';
 import type { Rectangle, Vec3 } from './surface.ts';
+import { lengthOf } from '../scene-contract/length.ts';
 
 export interface Fitting {
   readonly kind: 'switch' | 'socket';
@@ -56,7 +57,7 @@ const wallsOf = (room: Room, holes: readonly Hole[]): readonly Wall[] =>
 function isBehindDoor(point: Point, room: Room, { hinge, closed, into, width, opens, room: turnsInto }: Swing): boolean {
   if (!opens || turnsInto !== room) return false;
   const from = minus(point, hinge);
-  return dot(from, closed) > -LEAF_THICKNESS * 2 && dot(from, into) > 0 && Math.hypot(...from) < width + HALF;
+  return dot(from, closed) > -LEAF_THICKNESS * 2 && dot(from, into) > 0 && lengthOf(...from) < width + HALF;
 }
 
 const isTaken = (point: Point, height: number, placed: PlacedItem): boolean => spansAt(placed, point).some(([from, to]) => from + placed.low < height + HALF && to + placed.low > height - HALF);

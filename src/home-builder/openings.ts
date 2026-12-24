@@ -2,6 +2,7 @@ import { OUTER_WALL, PLASTER, type Home, type Opening, type Point, type Room } f
 import { along, dot, findFacing, minus, sidesOf } from '../scene-contract/plan.ts';
 import { casingOf } from '../scene-contract/trim.ts';
 import { fillAround, type Rectangle, type Surface, type Vec3 } from './surface.ts';
+import { lengthOf } from '../scene-contract/length.ts';
 
 const SLACK = 0.01;
 
@@ -43,14 +44,14 @@ function buildReveal({ opening, room, low, high, near, far, beyond }: Hole): rea
   const lift = ([x, z]: Point, y: number): Vec3 => [x, y, z];
   const unit = (from: Point, to: Point): Vec3 => {
     const way = minus(to, from);
-    const length = Math.hypot(...way);
+    const length = lengthOf(...way);
     return [way[0] / length, 0, way[1] / length];
   };
   const width = unit(near[0], near[1]);
   const back: Vec3 = [-width[0], 0, -width[2]];
   const depth = unit(near[0], far[0]);
-  const deep = Math.hypot(...minus(far[0], near[0]));
-  const wide = Math.hypot(...minus(near[1], near[0]));
+  const deep = lengthOf(...minus(far[0], near[0]));
+  const wide = lengthOf(...minus(near[1], near[0]));
   const isBehindLeaf = opening.kind === 'door' && opening.swing === 'in';
   const seenFrom = isBehindLeaf && beyond ? beyond.room : room;
   const shared = { part: 'reveal', room: seenFrom.id } as const;

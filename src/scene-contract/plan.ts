@@ -1,4 +1,5 @@
 import { THICKEST_WALL, type Point, type Room } from './home.ts';
+import { lengthOf } from './length.ts';
 
 const PARALLEL = 0.02;
 const TOUCHING = 1e-6;
@@ -25,7 +26,7 @@ export function sidesOf(outline: readonly Point[]): readonly Side[] {
   const turn = Math.sign(signedArea(outline)) || 1;
   return outline.map((from, index) => {
     const way = minus(outline[(index + 1) % outline.length]!, from);
-    const length = Math.hypot(...way);
+    const length = lengthOf(...way);
     const along: Point = length > 0 ? [way[0] / length, way[1] / length] : [1, 0];
     return { from, along, outward: [along[1] * turn, -along[0] * turn], length };
   });
@@ -33,7 +34,7 @@ export function sidesOf(outline: readonly Point[]): readonly Side[] {
 
 export function distanceToSide(point: Point, side: Side): number {
   const reach = Math.min(Math.max(dot(minus(point, side.from), side.along), 0), side.length);
-  return Math.hypot(...minus(point, moveAlong(side.from, side.along, reach)));
+  return lengthOf(...minus(point, moveAlong(side.from, side.along, reach)));
 }
 
 export function isInside(point: Point, outline: readonly Point[]): boolean {

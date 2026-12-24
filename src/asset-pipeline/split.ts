@@ -1,3 +1,5 @@
+import { lengthOf } from '../scene-contract/length.ts';
+
 export interface Split {
   readonly indices: readonly number[];
   readonly parents: readonly (readonly [number, number])[];
@@ -14,7 +16,7 @@ export function splitLongEdges(positions: ArrayLike<number>, indices: ArrayLike<
       const key = `${low},${high}`;
       const known = middles.get(key);
       if (known !== undefined) return known;
-      if (Math.hypot(places[a * 3]! - places[b * 3]!, places[a * 3 + 1]! - places[b * 3 + 1]!, places[a * 3 + 2]! - places[b * 3 + 2]!) <= longest) return null;
+      if (lengthOf(places[a * 3]! - places[b * 3]!, places[a * 3 + 1]! - places[b * 3 + 1]!, places[a * 3 + 2]! - places[b * 3 + 2]!) <= longest) return null;
       const middle = places.length / 3;
       for (let axis = 0; axis < 3; axis += 1) places.push((places[low * 3 + axis]! + places[high * 3 + axis]!) / 2);
       parents.push([low, high]);

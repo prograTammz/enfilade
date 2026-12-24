@@ -1,6 +1,7 @@
 import { findSwing, HANDLE_FROM_EDGE, HANDLE_REACH, LEAF_THICKNESS, leafOutline, leafPoint, type Swing } from './doors.ts';
 import type { Door, Point, Problem, Room } from './home.ts';
 import { distanceToSide, dot, isInside, minus, overlaps, sidesOf } from './plan.ts';
+import { lengthOf } from './length.ts';
 
 const SLACK = 0.01;
 const SAMPLE = 0.05;
@@ -27,7 +28,7 @@ function findWallHit(swing: Swing): number | null {
 }
 
 function canTouch(a: Swing, b: Swing): boolean {
-  if (Math.hypot(...minus(a.hinge, b.hinge)) > a.width + b.width + LEAF_THICKNESS * 2) return false;
+  if (lengthOf(...minus(a.hinge, b.hinge)) > a.width + b.width + LEAF_THICKNESS * 2) return false;
   return [0, ...TURNS].some((turn) => [0, ...TURNS].some((other) => overlaps(leafOutline(a, turn), leafOutline(b, other))));
 }
 

@@ -5,6 +5,7 @@ import { distanceToSide, dot, isInside, minus, sidesOf } from '../scene-contract
 import type { Columns, Span } from './columns.ts';
 import { cellCentre, spansAt, type PlacedItem } from './items.ts';
 import { LEAST_CLEAR, LEAST_DEEP } from './shelf.ts';
+import { lengthOf } from '../scene-contract/length.ts';
 
 export const FINE_CELL = 0.005;
 
@@ -77,10 +78,10 @@ function checkSupport(placed: PlacedItem, onto: PlacedItem): readonly Problem[] 
 const meets = (own: readonly Span[], low: number, other: readonly Span[], otherLow: number): boolean =>
   own.some(([from, to]) => other.some(([otherFrom, otherTo]) => Math.min(to + low - otherFrom - otherLow, otherTo + otherLow - from - low) > SLACK));
 
-const reachOf = ({ columns: { outline } }: PlacedItem): number => Math.max(...outline.map((corner) => Math.hypot(...corner)));
+const reachOf = ({ columns: { outline } }: PlacedItem): number => Math.max(...outline.map((corner) => lengthOf(...corner)));
 
 export function overlap(a: PlacedItem, b: PlacedItem): boolean {
-  if (Math.hypot(...minus(a.item.at, b.item.at)) > reachOf(a) + reachOf(b)) return false;
+  if (lengthOf(...minus(a.item.at, b.item.at)) > reachOf(a) + reachOf(b)) return false;
   if (Math.min(a.low + a.columns.top - b.low, b.low + b.columns.top - a.low) <= SLACK) return false;
   const { wide, deep, spans } = a.columns;
   const widths = new Uint8Array(wide);
@@ -136,7 +137,7 @@ function isInPath(placed: PlacedItem, { hinge, closed, into, width, height }: Sw
     if (!own.some(([low, high]) => high + placed.low > SLACK && low + placed.low < height)) return false;
     const from = minus(cellCentre(placed, index % wide, Math.floor(index / wide)), hinge);
     const [across, deep] = [dot(from, closed), dot(from, into)];
-    return across > -LEAF_THICKNESS && deep > 0 && Math.hypot(across, deep) < width;
+    return across > -LEAF_THICKNESS && deep > 0 && lengthOf(across, deep) < width;
   });
 }
 

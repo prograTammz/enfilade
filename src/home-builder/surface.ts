@@ -1,4 +1,5 @@
 import { ShapeUtils, Vector2 } from 'three/webgpu';
+import { lengthOf } from '../scene-contract/length.ts';
 
 export type Vec3 = readonly [x: number, y: number, z: number];
 export type Flat = readonly [across: number, up: number];
@@ -67,11 +68,11 @@ export function fillAround(frame: Frame, { left, right, low, high }: Rectangle, 
 
 function findBetween(from: Vec3, to: Vec3, points: readonly Vec3[]): Vec3 | undefined {
   const way = minus3(to, from);
-  const length = Math.hypot(...way);
+  const length = lengthOf(...way);
   return points.find((point) => {
     const reach = dot3(minus3(point, from), way) / length;
     if (reach <= TINY * 10 || reach >= length - TINY * 10) return false;
-    return Math.hypot(...cross3(minus3(point, from), way)) / length < TINY;
+    return lengthOf(...cross3(minus3(point, from), way)) / length < TINY;
   });
 }
 
