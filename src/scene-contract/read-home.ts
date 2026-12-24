@@ -1,4 +1,4 @@
-import { USUAL_SUN, type Basin, type BookPile, type Books, type Casing, type Curtain, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Toilet, type Window, type WindowFrame } from './home.ts';
+import { USUAL_SUN, type Basin, type BookPile, type Books, type Casing, type Curtain, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Lamp, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Toilet, type Window, type WindowFrame } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -125,8 +125,21 @@ const SKY: Fields<Sky> = {
   sunAt: degrees('where the sun is in the picture, counted from its left edge', 0, 360),
 };
 
+const LAMP: Fields<Lamp> = {
+  id,
+  item: optional(id),
+  room: optional(id),
+  at: optional(point),
+  height: optional(metres(0, 20)),
+  lumens: reader('the light it gives in lumens between 1 and 50000. A reading lamp gives about 800', (value) => isNumber(value, 1, 50000)),
+  kelvin: reader('the colour of its light in kelvin between 1500 and 12000: 2700 is warm, 4000 neutral, 6500 cold', (value) => isNumber(value, 1500, 12000)),
+  switch: optional(id),
+  length: optional(metres(0.05, 10)),
+  beam: optional(degrees('how wide the beam of a spot is', 10, 120)),
+};
+
 const list = reader<readonly unknown[]>('a list', Array.isArray);
-const HOME = { format: exactly(1), rooms: reader<readonly unknown[]>('a list of at least one room', (value) => Array.isArray(value) && value.length > 0), openings: list, items: list, materials: optional(list), sun: optional(thing('sun', '{ "compass": 270, "height": 20 }')), sky: optional(reader('null for a plain sky, or an object such as { "picture": "sky/park.webp", "sunAt": 180 }', (value) => value === null || isObject(value))) };
+const HOME = { format: exactly(1), rooms: reader<readonly unknown[]>('a list of at least one room', (value) => Array.isArray(value) && value.length > 0), openings: list, items: list, materials: optional(list), lamps: optional(list), sun: optional(thing('sun', '{ "compass": 270, "height": 20 }')), sky: optional(reader('null for a plain sky, or an object such as { "picture": "sky/park.webp", "sunAt": 180 }', (value) => value === null || isObject(value))) };
 
 function show(value: unknown): string {
   const text = JSON.stringify(value);
@@ -195,7 +208,7 @@ export function readHome(value: unknown): ReadHome {
     return found.length === 0 ? (entry as T) : null;
   }
 
-  function readAll<T>(field: 'rooms' | 'openings' | 'items' | 'materials', findEntryProblems: (item: string, entry: Loose) => readonly Problem[]): readonly T[] {
+  function readAll<T>(field: 'rooms' | 'openings' | 'items' | 'materials' | 'lamps', findEntryProblems: (item: string, entry: Loose) => readonly Problem[]): readonly T[] {
     const entries: readonly unknown[] = isObject(value) && Array.isArray(value[field]) ? value[field] : [];
     return entries.filter((entry, index): entry is T => {
       const place = `${field}[${index}]`;
@@ -219,6 +232,7 @@ export function readHome(value: unknown): ReadHome {
     materials: readAll<Material>('materials', (item, entry) => findFieldProblems(item, entry, MATERIAL)),
     sun: readOne('sun', SUN) ?? USUAL_SUN,
     sky: readOne('sky', SKY),
+    lamps: readAll<Lamp>('lamps', (item, entry) => findFieldProblems(item, entry, LAMP)),
   };
   return { home, problems, brokenIds };
 }

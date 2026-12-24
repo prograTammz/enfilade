@@ -48,6 +48,19 @@ export interface Sky {
   readonly sunAt: number;
 }
 
+export interface Lamp {
+  readonly id: string;
+  readonly item?: string;
+  readonly room?: string;
+  readonly at?: Point;
+  readonly height?: number;
+  readonly lumens: number;
+  readonly kelvin: number;
+  readonly switch?: string;
+  readonly length?: number;
+  readonly beam?: number;
+}
+
 interface Cut {
   readonly id: string;
   readonly wall: readonly [room: string, side: number];
@@ -203,6 +216,7 @@ export interface Home {
   readonly materials: readonly Material[];
   readonly sun: Sun;
   readonly sky: Sky | null;
+  readonly lamps: readonly Lamp[];
 }
 
 export interface Problem {

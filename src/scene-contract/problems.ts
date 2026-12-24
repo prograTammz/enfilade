@@ -1,5 +1,6 @@
 import { OUTER_WALL, OWN_MATERIALS, THICKEST_WALL, THINNEST_WALL, type Home, type Item, type Opening, type Problem, type Room } from './home.ts';
 import { findDoorClashes } from './door-clashes.ts';
+import { findLampProblems } from './lamps.ts';
 import { findSimilar, quoteAll } from './names.ts';
 import { along, crossesItself, distanceBetween, distanceToSide, findFacing, isInside, overlaps, sidesOf, signedArea, type Facing } from './plan.ts';
 
@@ -12,12 +13,12 @@ const roundDown = (metres: number): number => Math.floor(metres * 100 + 1e-6) / 
 const roundUp = (metres: number): number => Math.ceil(metres * 100 - 1e-6) / 100;
 const round = (metres: number): number => Math.round(metres * 100) / 100;
 
-function checkIds({ rooms, openings, items }: Home): readonly Problem[] {
+function checkIds({ rooms, openings, items, lamps }: Home): readonly Problem[] {
   const counts = new Map<string, number>();
-  for (const { id } of [...rooms, ...openings, ...items]) counts.set(id, (counts.get(id) ?? 0) + 1);
+  for (const { id } of [...rooms, ...openings, ...items, ...lamps]) counts.set(id, (counts.get(id) ?? 0) + 1);
   return [...counts]
     .filter(([, count]) => count > 1)
-    .map(([id, count]) => ({ item: id, problem: `The id "${id}" is used ${count} times.`, fix: 'Give every room, opening and item a different "id".' }));
+    .map(([id, count]) => ({ item: id, problem: `The id "${id}" is used ${count} times.`, fix: 'Give every room, opening, item and lamp a different "id".' }));
 }
 
 function checkOutline({ id, outline }: Room): readonly Problem[] {
@@ -203,5 +204,6 @@ export function findProblems(home: Home, brokenIds: ReadonlySet<string> = new Se
     ...openingProblems,
     ...(planIsSound ? checkReachable(rooms, placed) : []),
     ...items.filter(({ room }) => !isKnownBroken(room)).flatMap((item) => checkPlace(item, usable)),
+    ...findLampProblems(home, isKnownBroken),
   ];
 }
