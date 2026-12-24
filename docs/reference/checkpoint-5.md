@@ -46,12 +46,10 @@ To see the home without the soft shading, add `?contact=off` to the address.
 
 ## Measured
 
-**Not measured again yet:** the first four lines are from before the true mirrors and the light that follows the doors. A mirror in view now means drawing part of the room twice, so these must be repeated on the laptop with nothing else running.
-
-- 120 pictures a second on the laptop at 3840 x 2160, which is more than its own screen has. One of four walks fell to 115. The longest wait was 18.6 ms, and the limit is 25 ms, see [speed](../research/speed.md).
-- With the large mirror filling the view, a picture takes about 13.5 ms at that size, so walking right up to it is probably slower than 120. Task 22 measures it.
-- Sharp 0.13 to 0.25 seconds after stopping. The limit is 0.3 seconds.
-- The page is ready 2.2 to 3 seconds after opening it on the laptop.
+- 115, 118 and 123 pictures a second on the laptop at 3840 x 2160, which is more than its own screen has. **Other programs were running**, and two of the three walks had waits above the limit of 25 ms while they started. The third had none. Task 22 repeats this on a quiet laptop, see [speed](../research/speed.md).
+- Right in front of the large mirror a picture takes 9 ms. It was 13.5 ms before the change, and 8.3 ms is what 120 a second needs. That includes the averaging, which does not run while you walk.
+- Sharp 0.17 to 0.25 seconds after stopping. The limit is 0.3 seconds.
+- The page is ready 2.5 to 3.2 seconds after opening it on the laptop.
 - The saved light grew from 1.9 to 3.4 MB, because it now holds the light for open and for shut doors.
 - Every engine test passes with the apartment taken away.
 - The iPhone is not measured yet. That is task 23, and it needs your yes to share over Tailscale.

@@ -240,7 +240,7 @@ Smooths every edge once you stop moving, then stops drawing to save battery.
 - [x] Your first look, 24 December 2026: not approved. The mirror was off, light stayed in the bathroom behind closed doors, and light crept along the floor
 - [x] Those three are fixed, each with a test that fails on the version before
 - [ ] You have compared the furnished apartment with the photos
-- [ ] Speed measured on the laptop. The numbers from before the true mirrors no longer count
+- [x] Speed measured on the laptop, with other programs running. Task 22 repeats it on a quiet laptop
 - [ ] You approve before phase 6
 
 ## Phase 6: Proof

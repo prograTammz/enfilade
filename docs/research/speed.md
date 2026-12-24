@@ -97,3 +97,27 @@ Standing still, at 3840 x 2160. The page draws 16 pictures and then stops:
 These times include the averaging. They were taken before the smoothing along slanted surfaces. Four similar views measured with it (hallway, close to the mirror, sofa, bookshelves) were sharp after 141, 233, 166 and 150 ms. The first line suggests that walking right up to the large mirror runs below 120 a second at this size. Task 22 measures that.
 
 The page is ready 2.2 to 3 seconds after opening it from the same laptop, reflections included.
+
+## Checkpoint 5 again, 24 December 2026: true mirrors and light that follows the doors
+
+The same laptop, browser and walk, at 3840 x 2160. **The laptop was not quiet.** A Java build ran during all three walks, macOS was analysing photos during the first, and Minecraft started during the second. So these are not clean numbers, and task 22 repeats them.
+
+| Run | Finished a second | Over 12.5 ms after the one before | Longest wait | Our own work, most |
+|---|---|---|---|---|
+| 1 | 115.4 | 27 of 2511 | 645 ms | 9.9 ms |
+| 2 | 118.4 | 32 of 2563 | 53.5 ms | 5.2 ms |
+| 3 | 123.4 | 61 of 2714 | 24.1 ms | 10.5 ms |
+
+- The long waits came around 3 seconds and at the end in run 1, after 22 seconds in run 2, and nowhere in run 3. A slow spot in the home would show up at the same moment each time, so other programs are the likely cause. Our own work stayed under 11 ms.
+- Before this measurement we found a real fault. The picture in the mirror and the main picture threw away each other's drawing programs, so while a mirror was in view hundreds of them were built again. Now none are, and a browser test checks it.
+
+Standing still, at 3840 x 2160, averaging included:
+
+| View | Middle time between finished pictures | Sharp after |
+|---|---|---|
+| Right in front of the large mirror | 9.0 ms, was 13.5 ms | 186 ms |
+| Along the hallway, both doors shut | 10.0 ms | 245 ms |
+| The bathroom mirror | 9.8 ms | 168 ms |
+| Sofa, glass table and curtains | 8.4 ms | 221 ms |
+
+The page was ready after 2.5 to 3.2 seconds.
