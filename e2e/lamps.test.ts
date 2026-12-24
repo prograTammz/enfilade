@@ -56,3 +56,11 @@ test('light leaves a lampshade above and below, and only softly through the clot
   expect(behindCloth!).toBeGreaterThan(0.005);
   expect(Math.min(below!, above!), String(found)).toBeGreaterThan(behindCloth! * 1.2);
 });
+
+test('two lamps together give the sum of what each gives alone', async () => {
+  const places = spread(0.4, 4.6, 8).map((x): Place => [x, 0, 1.2]);
+  const lamps = [{ ...LAMP, room: 'room', at: [1.2, 1], height: 2 }, { ...LAMP, id: 'other', room: 'room', at: [3.8, 3], height: 1.2 }];
+  const white = [{ id: 'black', colour: '#d8d2c8', roughness: 1 }, { id: 'linen', colour: '#e8dcc4', roughness: 1 }];
+  const [first, second, both] = await Promise.all([[lamps[0]], [lamps[1]], lamps].map((own) => lightOn(places, UP, (home) => Object.assign(home, { lamps: own, materials: white }))));
+  both!.forEach((light, index) => expect(Math.abs(light / (first![index]! + second![index]!) - 1), `at ${places[index]}`).toBeLessThan(0.02));
+});
