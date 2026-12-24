@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { Building } from '../home-builder/build-home.ts';
 import { facesOf, layOutLight, LIGHT_SIZE } from '../home-builder/light-layout.ts';
 import { buildShadowShape, type Block } from '../home-builder/shadow-shape.ts';
+import { buildWallSheets } from '../home-builder/wall-sheets.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home } from '../scene-contract/home.ts';
 import type { Daytime } from '../scene-contract/lamps.ts';
@@ -78,7 +79,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
 
   const scene = new THREE.Scene();
   const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, time, load)]);
-  const sun = createSun(time.sun, home.rooms, buildShadowShape(home, blocks));
+  const sun = createSun(time.sun, home.rooms, [...buildShadowShape(home, blocks), ...buildWallSheets(home)]);
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
   const switches = createSwitches(home, time.on);
   const lamps = switches.groups.flatMap(({ group, strength }) => placeLamps(group.lamps, furniture.placed, furniture.made).map((lamp): Shining => ({ lamp, strength })));

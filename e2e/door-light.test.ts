@@ -32,6 +32,21 @@ test('a closed door keeps every trace of the sun out of the room behind it', () 
     }
   }));
 
+test('nothing fixed to a wall is lit by a sun on the other side of it', async () => {
+  const browser = await openHidden();
+  try {
+    const page = await browser.newPage({ viewport: SIZE });
+    await withHome('sunny', addHallway, async (address) => {
+      const [from, at]: readonly [Place, Place] = [[6.4, 1.2, 2.2], [5.12, 0.1, 2.2]];
+      const boardTop = [...spread(1.3, 1.7, 30), ...spread(2.8, 3.2, 30)].map((z): Place => [5.127, 0.08, z]);
+      const seen = (await readPixels(page, await lookAt(page, address, from, at), boardTop.map((place) => findPixel(place, from, at)!))).map(brightness);
+      expect(Math.max(...seen) / Math.min(...seen), String(seen)).toBeLessThan(1.1);
+    });
+  } finally {
+    await browser.close();
+  }
+});
+
 test('no light comes in around a closed front door', async () => {
   const browser = await openHidden();
   try {
