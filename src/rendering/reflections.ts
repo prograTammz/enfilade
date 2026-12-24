@@ -18,7 +18,7 @@ const FARTHEST = 100;
 type Direction = THREE.Node<'vec3'>;
 
 function createCube(settings: THREE.RenderTargetOptions): THREE.CubeRenderTarget {
-  return new THREE.CubeRenderTarget(SIDE, { type: THREE.HalfFloatType, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, ...settings });
+  return new THREE.CubeRenderTarget(SIDE, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, ...settings });
 }
 
 function reachShell({ outline, height }: Room): (place: Direction, towards: Direction) => THREE.Node<'float'> {
