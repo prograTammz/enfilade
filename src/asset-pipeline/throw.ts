@@ -13,12 +13,12 @@ const NOTHING = -1;
 const BEND = 0.025;
 const STEP = 0.005;
 const FARTHEST = 100_000;
-const AROUND = [0, 1 / 3, 2 / 3, 1].flatMap((share) =>
-  Array.from({ length: share === 0 ? 1 : 12 }, (_, index) => {
-    const [distance, angle] = [share * BEND, (index * Math.PI) / 6];
-    return { x: Math.cos(angle) * distance, z: Math.sin(angle) * distance, drop: BEND - Math.sqrt(BEND * BEND - distance * distance) };
-  }),
-);
+const SLANT = Math.sqrt(3) / 2;
+const WAYS = [[1, 0], [SLANT, 0.5], [0.5, SLANT]].flatMap(([x, z]) => [[x!, z!], [-z!, x!], [-x!, -z!], [z!, -x!]] as const);
+const AROUND = [
+  { x: 0, z: 0, drop: 0 },
+  ...[1 / 3, 2 / 3, 1].flatMap((share) => WAYS.map(([x, z]) => ({ x: x * share * BEND, z: z * share * BEND, drop: BEND * (1 - Math.sqrt(1 - share * share)) }))),
+];
 
 function roundEdges(topAt: (x: number, z: number) => number): SpansAt {
   const known = new Map<number, readonly Span[]>();
