@@ -71,7 +71,10 @@ export function createSunlight(sun: Sun, rooms: readonly Room[]): THREE.Directio
   return light;
 }
 
-export function createSun(sun: Sun, rooms: readonly Room[], shape: readonly Vec3[]): SunLight {
+const NO_SUN: SunLight = { towards: [0, 1, 0], blur: 0, parts: [], refreshShadows: () => {} };
+
+export function createSun(sun: Sun | null, rooms: readonly Room[], shape: readonly Vec3[]): SunLight {
+  if (!sun) return NO_SUN;
   const light = createSunlight(sun, rooms);
   light.castShadow = true;
   const { shadow } = light;

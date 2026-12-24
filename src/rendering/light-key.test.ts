@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { checkHome } from '../scene-contract/check-home.ts';
+import { chooseTime } from '../scene-contract/lamps.ts';
 import { findLightKey } from './light-key.ts';
 
 const text = readFileSync(new URL('../../homes/fixtures/sunny/home.json', import.meta.url), 'utf8');
@@ -11,7 +12,7 @@ function keyAfter(change: (home: any) => void, sky = picture, models: ReadonlyMa
   change(value);
   const { home, problems } = checkHome(JSON.stringify(value));
   expect(problems).toEqual([]);
-  return findLightKey(home!, sky, models);
+  return findLightKey(home!, chooseTime(home!), sky, models);
 }
 
 const RUG = { id: 'rug', make: { kind: 'rug', width: 1, depth: 1, thickness: 0.02, material: 'stripes' }, room: 'room', at: [2, 2], turn: 0 };

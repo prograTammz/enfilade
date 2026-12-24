@@ -4,6 +4,7 @@ import { facesOf, layOutLight, LIGHT_SIZE } from '../home-builder/light-layout.t
 import { buildShadowShape, type Block } from '../home-builder/shadow-shape.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home } from '../scene-contract/home.ts';
+import type { Daytime } from '../scene-contract/lamps.ts';
 import { createContactShading } from './contact-shading.ts';
 import { balanceBrightness } from './exposure.ts';
 import { createEye } from './eye.ts';
@@ -52,6 +53,7 @@ function chooseViewAngle(shape: number): number {
 
 export interface Shown {
   readonly home: Home;
+  readonly time: Daytime;
   readonly building: Building;
   readonly blocks: readonly Block[];
   readonly furniture: Furniture;
@@ -59,7 +61,7 @@ export interface Shown {
   readonly hasContactShading?: boolean;
 }
 
-export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, { home, building, blocks, furniture, light, hasContactShading = true }: Shown, size: PictureSize, load: LoadFile): Promise<Drawing> {
+export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, { home, time, building, blocks, furniture, light, hasContactShading = true }: Shown, size: PictureSize, load: LoadFile): Promise<Drawing> {
   const renderer = new THREE.WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: true });
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -70,8 +72,8 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const setGain = balanceBrightness(renderer);
 
   const scene = new THREE.Scene();
-  const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, home.sky, home.sun, load)]);
-  const sun = createSun(home.sun, home.rooms, buildShadowShape(home, blocks));
+  const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, time, load)]);
+  const sun = createSun(time.sun, home.rooms, buildShadowShape(home, blocks));
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
   const roomLight = createRoomLight(home.rooms, building, layout, light);
   const eye = createEye(home.rooms, roomLight.average);

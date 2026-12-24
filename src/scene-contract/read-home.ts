@@ -1,4 +1,4 @@
-import { USUAL_SUN, type Basin, type BookPile, type Books, type Casing, type Curtain, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Lamp, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Toilet, type Window, type WindowFrame } from './home.ts';
+import { USUAL_SUN, USUAL_TIME, type Basin, type BookPile, type Books, type Casing, type Curtain, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Lamp, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Time, type Toilet, type Window, type WindowFrame } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -125,6 +125,12 @@ const SKY: Fields<Sky> = {
   sunAt: degrees('where the sun is in the picture, counted from its left edge', 0, 360),
 };
 
+const TIME: Fields<Time> = {
+  id,
+  sun: objectOrNull('sun', '{ "compass": 270, "height": 20 }', SUN),
+  sky: objectOrNull('picture of the sky', '{ "picture": "sky/park.webp", "sunAt": 180 }', SKY),
+  on: optional(reader<readonly string[]>('a list of the switches that are on, such as ["reading"]', (value) => Array.isArray(value) && value.every((name) => id.accepts(name)))),
+};
 const LAMP: Fields<Lamp> = {
   id,
   item: optional(id),
@@ -139,7 +145,7 @@ const LAMP: Fields<Lamp> = {
 };
 
 const list = reader<readonly unknown[]>('a list', Array.isArray);
-const HOME = { format: exactly(1), rooms: reader<readonly unknown[]>('a list of at least one room', (value) => Array.isArray(value) && value.length > 0), openings: list, items: list, materials: optional(list), lamps: optional(list), sun: optional(thing('sun', '{ "compass": 270, "height": 20 }')), sky: optional(reader('null for a plain sky, or an object such as { "picture": "sky/park.webp", "sunAt": 180 }', (value) => value === null || isObject(value))) };
+const HOME = { format: exactly(1), rooms: reader<readonly unknown[]>('a list of at least one room', (value) => Array.isArray(value) && value.length > 0), openings: list, items: list, materials: optional(list), times: optional(reader<readonly unknown[]>('a list of at least one time of day, such as [{ "id": "night", "sun": null, "sky": null }]', (value) => Array.isArray(value) && value.length > 0)), lamps: optional(list), sun: optional(thing('sun', '{ "compass": 270, "height": 20 }')), sky: optional(reader('null for a plain sky, or an object such as { "picture": "sky/park.webp", "sunAt": 180 }', (value) => value === null || isObject(value))) };
 
 function show(value: unknown): string {
   const text = JSON.stringify(value);
@@ -208,7 +214,7 @@ export function readHome(value: unknown): ReadHome {
     return found.length === 0 ? (entry as T) : null;
   }
 
-  function readAll<T>(field: 'rooms' | 'openings' | 'items' | 'materials' | 'lamps', findEntryProblems: (item: string, entry: Loose) => readonly Problem[]): readonly T[] {
+  function readAll<T>(field: 'rooms' | 'openings' | 'items' | 'materials' | 'times' | 'lamps', findEntryProblems: (item: string, entry: Loose) => readonly Problem[]): readonly T[] {
     const entries: readonly unknown[] = isObject(value) && Array.isArray(value[field]) ? value[field] : [];
     return entries.filter((entry, index): entry is T => {
       const place = `${field}[${index}]`;
@@ -224,14 +230,17 @@ export function readHome(value: unknown): ReadHome {
     });
   }
 
+  const once: Time = { id: USUAL_TIME, sun: readOne('sun', SUN) ?? USUAL_SUN, sky: readOne('sky', SKY) };
+  if (isObject(value) && value['times'] !== undefined && (value['sun'] !== undefined || value['sky'] !== undefined)) problems.push({ item: 'home', problem: 'It has "times" and also its own "sun" or "sky".', fix: 'Move "sun" and "sky" into one of the "times".' });
+  const times = readAll<Time>('times', (item, entry) => findFieldProblems(item, entry, TIME));
+
   const home: Home = {
     format: 1,
     rooms: readAll<Room>('rooms', (item, entry) => findFieldProblems(item, entry, ROOM)),
     openings: readAll<Opening>('openings', findOpeningProblems),
     items: readAll<Item>('items', findItemProblems),
     materials: readAll<Material>('materials', (item, entry) => findFieldProblems(item, entry, MATERIAL)),
-    sun: readOne('sun', SUN) ?? USUAL_SUN,
-    sky: readOne('sky', SKY),
+    times: times.length > 0 ? times : [once],
     lamps: readAll<Lamp>('lamps', (item, entry) => findFieldProblems(item, entry, LAMP)),
   };
   return { home, problems, brokenIds };

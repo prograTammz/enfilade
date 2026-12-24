@@ -12,6 +12,7 @@ import { openPieces } from '../rendering/pieces.ts';
 import { bakeProbes } from '../rendering/probe-light.ts';
 import { layOutProbes } from '../rendering/probes.ts';
 import { loadFurniture } from '../runtime/load-furniture.ts';
+import { chooseTime } from '../scene-contract/lamps.ts';
 import { loadFile, loadHome } from './load.ts';
 
 const CORNERS_TOGETHER = 4;
@@ -27,13 +28,13 @@ async function toText(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
 
 export async function bakeHome(rays: number): Promise<string> {
   const home = await loadHome();
-  const building = buildHome(home);
+  const [time, building] = [chooseTime(home), buildHome(home)];
   const [blocks, probeLayout] = [buildSolids(home, building.holes), layOutProbes(home.rooms)];
   const furniture = await loadFurniture(home, loadFile, () => {});
   const piecesOf = await openPieces(furniture);
   const [shapes, itemLayout] = [listShapes(furniture, piecesOf, home), layOutItemLight(furniture.placed, piecesOf)];
   const trace = async (lighting: Lighting): Promise<LightPair> => {
-    const tracer = await startTracer(home, building, blocks, loadFile, shapes, lighting);
+    const tracer = await startTracer(home, time, building, blocks, loadFile, shapes, lighting);
     const surfaces = packTexels(await tracer.lightSurfaces(rays), 3);
     const probes = await bakeProbes(tracer, probeLayout, rays);
     const items = await lightItems(tracer, furniture.placed, piecesOf, itemLayout, Math.ceil(rays / CORNERS_TOGETHER));
@@ -44,8 +45,8 @@ export async function bakeHome(rays: number): Promise<string> {
   const daylight: LightPair[] = [];
   for (const lighting of sources.length > 0 ? sources.map((through): Lighting => ({ kind: 'daylight', through })) : [{ kind: 'daylight' } as const]) daylight.push(await trace(lighting));
   const layers = listLayers({ daylight, even: canBeShutOut ? await trace({ kind: 'even' }) : null });
-  const sky = home.sky && new Uint8Array(await (await loadFile(home.sky.picture)).arrayBuffer());
-  return toText(await writeLight({ key: findLightKey(home, sky, furniture.files), size: LIGHT_SIZE, layers }));
+  const sky = time.sky && new Uint8Array(await (await loadFile(time.sky.picture)).arrayBuffer());
+  return toText(await writeLight({ key: findLightKey(home, time, sky, furniture.files), size: LIGHT_SIZE, layers }));
 }
 
 Object.assign(globalThis, { bakeHome });

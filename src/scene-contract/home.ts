@@ -48,6 +48,13 @@ export interface Sky {
   readonly sunAt: number;
 }
 
+export interface Time {
+  readonly id: string;
+  readonly sun?: Sun | null;
+  readonly sky?: Sky | null;
+  readonly on?: readonly string[];
+}
+
 export interface Lamp {
   readonly id: string;
   readonly item?: string;
@@ -214,8 +221,7 @@ export interface Home {
   readonly openings: readonly Opening[];
   readonly items: readonly Item[];
   readonly materials: readonly Material[];
-  readonly sun: Sun;
-  readonly sky: Sky | null;
+  readonly times: readonly Time[];
   readonly lamps: readonly Lamp[];
 }
 
@@ -229,6 +235,7 @@ export const THINNEST_WALL = 0.05;
 export const OUTER_WALL = 0.3;
 export const THICKEST_WALL = 0.6;
 
+export const USUAL_TIME = 'day';
 export const USUAL_SUN: Sun = { compass: 225, height: 35 };
 export const PLASTER = 'plaster';
 export const TRIM = 'trim';

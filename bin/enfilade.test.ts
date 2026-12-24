@@ -6,6 +6,7 @@ import { afterAll, expect, test } from 'vitest';
 import { writeLight } from '../src/rendering/light-file.ts';
 import { findLightKey } from '../src/rendering/light-key.ts';
 import { checkHome } from '../src/scene-contract/check-home.ts';
+import { chooseTime } from '../src/scene-contract/lamps.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const PLAIN = join(ROOT, 'homes/fixtures/plain');
@@ -70,7 +71,7 @@ test('says whether the light is baked, and whether the home has changed since', 
   expect(lightOf()).toBe('missing');
   expect(enfilade('check', lit).stdout).toMatch(/not baked yet.*enfilade bake/);
   const { home } = checkHome(readFileSync(join(lit, 'home.json'), 'utf8'));
-  writeFileSync(join(lit, 'light.bin'), await writeLight({ key: findLightKey(home!, null, new Map([['test-table', readFileSync(join(lit, 'models/test-table.glb'))]])), size: 1, layers: [] }));
+  writeFileSync(join(lit, 'light.bin'), await writeLight({ key: findLightKey(home!, chooseTime(home!), null, new Map([['test-table', readFileSync(join(lit, 'models/test-table.glb'))]])), size: 1, layers: [] }));
   expect(lightOf()).toBe('ready');
   writeFileSync(join(lit, 'home.json'), readFileSync(join(lit, 'home.json'), 'utf8').replace('"width": 2,', '"width": 1.9,'));
   expect(lightOf()).toBe('old');

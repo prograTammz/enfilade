@@ -76,7 +76,7 @@ async function start(): Promise<void> {
   const loading = createLoading({ home: 1, engine: 9 }, overlay.tell);
   const home = await loading.run('home', loadHome);
   const query = new URLSearchParams(location.search);
-  const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), loadFile, tell, { hasContactShading: query.get('contact') !== 'off' }));
+  const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), loadFile, tell, { hasContactShading: query.get('contact') !== 'off', ...(query.has('time') ? { time: query.get('time')! } : {}) }));
   const [from, look] = [readPlace(query, 'from'), readPlace(query, 'look')];
   if (query.has('speed')) await showSpeed(engine);
   else if (from && look) await holdStill(engine, lookFrom(from, look), (query.get('open') ?? '').split(','));

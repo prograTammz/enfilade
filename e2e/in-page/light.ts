@@ -14,6 +14,7 @@ import { findPlace, openPieces } from '../../src/rendering/pieces.ts';
 import { bakeProbes, createProbeLight } from '../../src/rendering/probe-light.ts';
 import { layOutProbes } from '../../src/rendering/probes.ts';
 import { loadFurniture } from '../../src/runtime/load-furniture.ts';
+import { chooseTime } from '../../src/scene-contract/lamps.ts';
 import type { Home } from '../../src/scene-contract/home.ts';
 
 export interface Compared {
@@ -24,7 +25,7 @@ export interface Compared {
 async function start(shapes: readonly LightShape[] = []): Promise<{ readonly home: Home; readonly building: Building; readonly tracer: Tracer }> {
   const home = await loadHome();
   const building = buildHome(home);
-  return { home, building, tracer: await startTracer(home, building, buildSolids(home, building.holes), loadFile, shapes) };
+  return { home, building, tracer: await startTracer(home, chooseTime(home), building, buildSolids(home, building.holes), loadFile, shapes) };
 }
 
 export async function comparePaintedWithPoints(asked: readonly (readonly [surface: string, place: Vec3])[], rays: number): Promise<Compared> {

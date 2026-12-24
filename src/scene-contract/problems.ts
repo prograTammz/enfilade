@@ -1,6 +1,6 @@
 import { OUTER_WALL, OWN_MATERIALS, THICKEST_WALL, THINNEST_WALL, type Home, type Item, type Opening, type Problem, type Room } from './home.ts';
 import { findDoorClashes } from './door-clashes.ts';
-import { findLampProblems } from './lamps.ts';
+import { findLampProblems, findTimeProblems } from './lamps.ts';
 import { findSimilar, quoteAll } from './names.ts';
 import { along, crossesItself, distanceBetween, distanceToSide, findFacing, isInside, overlaps, sidesOf, signedArea, type Facing } from './plan.ts';
 
@@ -205,5 +205,6 @@ export function findProblems(home: Home, brokenIds: ReadonlySet<string> = new Se
     ...(planIsSound ? checkReachable(rooms, placed) : []),
     ...items.filter(({ room }) => !isKnownBroken(room)).flatMap((item) => checkPlace(item, usable)),
     ...findLampProblems(home, isKnownBroken),
+    ...findTimeProblems(home, isKnownBroken),
   ];
 }

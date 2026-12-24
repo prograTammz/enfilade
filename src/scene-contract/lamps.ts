@@ -1,6 +1,22 @@
-import type { Home, Item, Problem } from './home.ts';
+import type { Home, Item, Lamp, Problem, Sky, Sun, Time } from './home.ts';
 import { findSimilar, quoteAll } from './names.ts';
 import { isInside } from './plan.ts';
+
+export const switchOf = ({ id, switch: name }: Lamp): string => name ?? id;
+
+export const switchesOf = ({ lamps }: Pick<Home, 'lamps'>): ReadonlyMap<string, readonly Lamp[]> => Map.groupBy(lamps, switchOf);
+
+export interface Daytime {
+  readonly id: string;
+  readonly sun: Sun | null;
+  readonly sky: Sky | null;
+  readonly on: ReadonlySet<string>;
+}
+
+export function chooseTime(home: Pick<Home, 'times' | 'lamps'>, wanted?: string): Daytime {
+  const { id, sun = null, sky = null, on }: Time = home.times.find((time) => time.id === wanted) ?? home.times[0]!;
+  return { id, sun, sky, on: new Set(on ?? (sun ? [] : switchesOf(home).keys())) };
+}
 
 const hasOwnBulb = ({ make }: Item): boolean => make?.kind === 'floor-lamp';
 
@@ -32,4 +48,13 @@ export function findLampProblems({ rooms, items, lamps }: Home, isKnownBroken: (
     if (height! > room.height) return problem(`It hangs at ${height} m, but "${room.id}" is ${room.height} m high.`, `Set "height" to at most ${room.height}.`);
     return [];
   });
+}
+
+export function findTimeProblems(home: Home, isKnownBroken: (name: string) => boolean): readonly Problem[] {
+  const names = [...switchesOf(home).keys()];
+  const repeated = home.times.filter(({ id }, index) => home.times.findIndex((time) => time.id === id) !== index);
+  return [
+    ...repeated.map(({ id }): Problem => ({ item: id, problem: `The time "${id}" is described more than once.`, fix: 'Keep one of them, or give it another "id".' })),
+    ...home.times.flatMap(({ id, on = [] }) => on.filter((name) => !names.includes(name) && !isKnownBroken(name)).map((name) => describeUnknown(id, 'switch', name, names))),
+  ];
 }

@@ -8,6 +8,7 @@ import type { Surface, Vec3 } from '../home-builder/surface.ts';
 import { buildLightSeal, type Block } from '../home-builder/shadow-shape.ts';
 import { facesOf, layOutLight, LIGHT_SIZE, type LightLayout } from '../home-builder/light-layout.ts';
 import { OWN_MATERIALS, type Home } from '../scene-contract/home.ts';
+import type { Daytime } from '../scene-contract/lamps.ts';
 import { BUILDING_SHARE, buildBlockers, shrinkPlaces } from './light-blockers.ts';
 import type { LightShape } from './light-patches.ts';
 import type { LoadFile } from './pictures.ts';
@@ -80,7 +81,7 @@ function createTable(numbers: Float32Array, side: number): THREE.DataTexture {
   return table;
 }
 
-export async function startTracer(home: Home, building: Building, blocks: readonly Block[], load: LoadFile, furniture: readonly LightShape[], lighting: Lighting = { kind: 'daylight' }): Promise<Tracer> {
+export async function startTracer(home: Home, time: Daytime, building: Building, blocks: readonly Block[], load: LoadFile, furniture: readonly LightShape[], lighting: Lighting = { kind: 'daylight' }): Promise<Tracer> {
   const renderer = new THREE.WebGPURenderer();
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -99,10 +100,12 @@ export async function startTracer(home: Home, building: Building, blocks: readon
     scene.add(...inRooms(open), buildCovers(building.holes, []));
     scene.background = createEvenSky();
   } else {
-    const sun = createSunlight(home.sun, home.rooms);
-    scene.add(sun, sun.target);
+    if (time.sun) {
+      const sun = createSunlight(time.sun, home.rooms);
+      scene.add(sun, sun.target);
+    }
     if (lighting.through) scene.add(buildCovers(building.holes, lighting.through));
-    await lightWithSky(scene, home.sky, home.sun, load);
+    await lightWithSky(scene, time, load);
   }
 
   const radiosity = new RayTracedRadiosity({ rays: RAYS_AT_ONCE, cacheSize: LIGHT_SIZE });
