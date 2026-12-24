@@ -13,7 +13,7 @@ import type { LightShape } from './light-patches.ts';
 import type { LoadFile } from './pictures.ts';
 import { buildMeshes } from './meshes.ts';
 import { lightWithSky } from './sky.ts';
-import { smoothLight } from './smooth.ts';
+import { fillBuried, smoothLight } from './smooth.ts';
 import { createSunlight } from './sun.ts';
 
 const RAYS_AT_ONCE = 8;
@@ -114,7 +114,7 @@ export async function startTracer(home: Home, building: Building, blocks: readon
     async lightSurfaces(rays, tell = () => {}) {
       const mapper = new LightMapper(renderer, LIGHT_SIZE, lightAt);
       mapper.addObjects([...buildMeshes(facesOf(building), layout, findMaterial)]);
-      return smoothLight(await trace(renderer, mapper, rays, tell), layout);
+      return fillBuried(smoothLight(await trace(renderer, mapper, rays, tell), layout), layout);
     },
     async lightPoints(places, facings, rays, across = TEXELS_ACROSS) {
       const side = Math.ceil(Math.sqrt(places.length / 3));

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { LightLayout, LightPlace } from '../home-builder/light-layout.ts';
-import { smoothLight } from './smooth.ts';
+import { fillBuried, smoothLight } from './smooth.ts';
 
 const SIZE = 64;
 const place = (x: number): LightPlace => ({ x, y: 0, width: 30, height: 64, texelsPerMetre: 40, from: [0, 0] });
@@ -40,5 +40,19 @@ describe('smoothing baked light', () => {
     expect(at(smooth, 30, 20)).toBeCloseTo(1.05, 6);
     expect(at(smooth, 59, 20)).toBeCloseTo(1.05, 6);
     expect(at(smooth, 62, 20)).toBe(0);
+  });
+});
+
+describe('light behind things that touch the wall', () => {
+  test('is taken from the wall beside them, so no dark line shows along their edge', () => {
+    const filled = fillBuried(paint((x, y) => (x < 30 ? (y < 20 ? 0 : 0.8) : x < 60 ? 0.3 : 0)), LAYOUT);
+    expect([at(filled, 10, 17), at(filled, 10, 18), at(filled, 10, 19), at(filled, 10, 20)].map((light) => Number(light.toFixed(4)))).toEqual([0, 0.8, 0.8, 0.8]);
+    expect(at(filled, 29, 10)).toBe(0);
+  });
+
+  test('stays dark in a dark room, and a real shadow keeps its light', () => {
+    expect(Math.max(...fillBuried(paint(() => 0), LAYOUT))).toBe(0);
+    const shaded = paint((_, y) => (y < 32 ? 1 : 0.05));
+    expect(fillBuried(shaded, LAYOUT)).toEqual(shaded);
   });
 });
