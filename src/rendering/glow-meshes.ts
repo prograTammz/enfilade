@@ -5,14 +5,21 @@ import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import { OWN_MATERIALS, type Home, type Lamp } from '../scene-contract/home.ts';
 import type { Colour } from './eye.ts';
 import { findGlows, type Glow } from './glow.ts';
+import type { LightShape } from './light-patches.ts';
 
 const STEP = 0.03;
+const OWN_FITTING = 0.15;
 
 const roundLight = (part: number): number => (part > 0 ? Math.exp(Math.round(Math.log(part) / STEP) * STEP) : 0);
 
 export function listGlows(lamps: readonly Lamp[], { materials }: Pick<Home, 'materials'>, placed: readonly PlacedItem[], made: ReadonlyMap<string, readonly MadePart[]>): readonly Glow[] {
   const colours = new Map([...OWN_MATERIALS, ...materials].map(({ id, colour }) => [id, new THREE.Color(colour).toArray() as unknown as Colour]));
   return placeLamps(lamps, placed, made).flatMap((lamp) => findGlows(lamp, (material) => colours.get(material)!));
+}
+
+export function darkenNear(shapes: readonly LightShape[], glows: readonly Glow[]): readonly LightShape[] {
+  const isNear = (positions: Float32Array, first: number): boolean => glows.some(({ at }) => Math.hypot(...at.map((part, axis) => (positions[first + axis]! + positions[first + 3 + axis]! + positions[first + 6 + axis]!) / 3 - part)) < OWN_FITTING);
+  return shapes.map((shape) => ({ ...shape, colours: shape.colours.map((part, index) => (isNear(shape.positions, Math.floor(index / 3) * 9) ? 0 : part)) }));
 }
 
 function buildMesh(corners: Float32Array, side: THREE.Side, light: Colour): THREE.Mesh {

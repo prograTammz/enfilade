@@ -3,6 +3,7 @@ import { cross3, dot3, minus3, type Vec3 } from '../home-builder/surface.ts';
 import type { Colour } from './eye.ts';
 
 export interface Glow {
+  readonly at: Vec3;
   readonly triangles: Float32Array;
   readonly light: Float32Array;
   readonly dark: Float32Array;
@@ -19,7 +20,7 @@ type Triangle = readonly [Vec3, Vec3, Vec3];
 const LUMENS = 1000;
 const LUX = 1000;
 const FLUX = LUMENS / LUX;
-const THROUGH_CLOTH = 0.5;
+const EACH_SIDE = 0.5;
 const CLEAR = 0.0015;
 const [AROUND, UPWARDS, ROUND] = [12, 6, 32];
 const [STEPS, HALVINGS] = [400, 40];
@@ -33,9 +34,9 @@ const areaOf = ([a, b, c]: Triangle): number => lengthOf(cross3(minus3(b, a), mi
 const cornerOf = (numbers: Float32Array, corner: number): Vec3 => [numbers[corner * 3]!, numbers[corner * 3 + 1]!, numbers[corner * 3 + 2]!];
 const flatten = (triangles: readonly Triangle[]): Float32Array => Float32Array.from(triangles.flat(2));
 
-const glowEvenly = (triangles: readonly Triangle[], share: number, dark: readonly Triangle[] = []): Glow => {
+const glowEvenly = (at: Vec3, triangles: readonly Triangle[], share: number, dark: readonly Triangle[] = []): Glow => {
   const radiance = (FLUX / share) / triangles.reduce((sum, triangle) => sum + areaOf(triangle), 0);
-  return { triangles: flatten(triangles), light: new Float32Array(triangles.length * 3).fill(radiance), dark: flatten(dark) };
+  return { at, triangles: flatten(triangles), light: new Float32Array(triangles.length * 3).fill(radiance), dark: flatten(dark) };
 };
 
 function buildBall(at: Vec3, radius: number): readonly Triangle[] {
@@ -85,20 +86,20 @@ function buildSpot([x, y, z]: Vec3, radius: number, degrees: number): Glow {
     disc.push([middle, ring(top, index, radius * DISC), ring(top, index + 1, radius * DISC)]);
     if (depth > 0) tube.push([a, b, c], [a, c, d]);
   }
-  return glowEvenly(disc, share, tube);
+  return glowEvenly([x, y, z], disc, share, tube);
 }
 
 function buildStrip([x, y, z]: Vec3, length: number, degrees: number): Glow {
   const turn = (degrees * Math.PI) / 180;
   const [along, across] = [[Math.cos(turn) * length / 2, Math.sin(turn) * length / 2], [-Math.sin(turn) * STRIP_WIDTH / 2, Math.cos(turn) * STRIP_WIDTH / 2]] as const;
   const [a, b, c, d] = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([far, side]): Vec3 => [x + along[0]! * far + across[0]! * side, y - HIDDEN, z + along[1]! * far + across[1]! * side]) as [Vec3, Vec3, Vec3, Vec3];
-  return glowEvenly([[a, b, c], [a, c, d]], Math.PI);
+  return glowEvenly([x, y, z], [[a, b, c], [a, c, d]], Math.PI);
 }
 
-export const lightThrough = (bulb: Vec3, place: Vec3, facing: Vec3): number => {
+export const clothLight = (bulb: Vec3, place: Vec3, facing: Vec3): number => {
   const way = minus3(place, bulb);
   const far = lengthOf(way);
-  return (Math.max(dot3(way, facing) / far, 0) * FLUX * THROUGH_CLOTH) / (4 * Math.PI * far ** 2 * Math.PI);
+  return (Math.abs(dot3(way, facing) / far) * FLUX * EACH_SIDE) / (4 * Math.PI * far ** 2 * Math.PI);
 };
 
 function buildShade({ positions, normals, indices, material }: Shade, bulb: Vec3, colourOf: FindColour): Glow {
@@ -107,16 +108,15 @@ function buildShade({ positions, normals, indices, material }: Shade, bulb: Vec3
   for (let first = 0; first < indices.length; first += 3) {
     const corners = [0, 1, 2].map((step) => indices[first + step]!) as [number, number, number];
     const triangle = corners.map((corner) => add(cornerOf(positions, corner), cornerOf(normals, corner), CLEAR)) as unknown as Triangle;
-    const through = corners.reduce((sum, corner) => sum + lightThrough(bulb, cornerOf(positions, corner), cornerOf(normals, corner)), 0) / 3;
-    if (through === 0) continue;
+    const cloth = corners.reduce((sum, corner) => sum + clothLight(bulb, cornerOf(positions, corner), cornerOf(normals, corner)), 0) / 3;
     triangles.push(triangle);
-    light.push(...colour.map((part) => part * through));
+    light.push(...colour.map((part) => part * cloth));
   }
-  return { triangles: flatten(triangles), light: Float32Array.from(light), dark: new Float32Array() };
+  return { at: bulb, triangles: flatten(triangles), light: Float32Array.from(light), dark: new Float32Array() };
 }
 
 export function findGlows({ lamp: { beam, length, turn = 0 }, at, radius, shades }: PlacedLamp, colourOf: FindColour): readonly Glow[] {
   if (beam !== undefined) return [buildSpot(at, radius, beam)];
   if (length !== undefined) return [buildStrip(at, length, turn)];
-  return [glowEvenly(buildBall(at, radius), Math.PI), ...shades.map((shade) => buildShade(shade, at, colourOf))];
+  return [glowEvenly(at, buildBall(at, radius), Math.PI), ...shades.map((shade) => buildShade(shade, at, colourOf))];
 }

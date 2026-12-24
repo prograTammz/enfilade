@@ -17,6 +17,9 @@ import { createMirrors } from './mirrors.ts';
 import type { LoadFile } from './pictures.ts';
 import { createReflections } from './reflections.ts';
 import { createRoomLight } from './room-light.ts';
+import { createSwitches } from './switches.ts';
+import { buildFreeLamps, type Shining } from './lamp-shine.ts';
+import { placeLamps } from '../home-builder/lamps.ts';
 import { createSharpener } from './sharpen.ts';
 import { showSky } from './sky.ts';
 import { createStill } from './still.ts';
@@ -75,8 +78,10 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, time, load)]);
   const sun = createSun(time.sun, home.rooms, buildShadowShape(home, blocks));
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
-  const roomLight = createRoomLight(home.rooms, building, layout, light);
-  const eye = createEye(home.rooms, roomLight.average);
+  const switches = createSwitches(home, time.on);
+  const lamps = switches.groups.flatMap(({ group, strength }) => placeLamps(group.lamps, furniture.placed, furniture.made).map((lamp): Shining => ({ lamp, strength })));
+  const roomLight = createRoomLight(home.rooms, building, layout, light, switches);
+  const eye = createEye(home.rooms, roomLight.averageIn);
   const reflections = createReflections(home.rooms, (room) => chooseViewpoint(room, furniture.placed));
   const shiny = new Map<string, THREE.MeshStandardNodeMaterial>();
   const findRoomMaterial = (id: string, room: string, isOutside: boolean): THREE.Material => {
@@ -87,8 +92,8 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findRoomMaterial));
   const stops = building.swings.map((swing, index) => buildStop(swing, building.leaves[index]!, layout, findRoomMaterial));
   const mirrors = createMirrors(renderer, scene, home.rooms, building);
-  const pieces = await buildFurniture(furniture, roomLight, sun, reflections, mirrors, findMaterial);
-  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findRoomMaterial), ...doors, ...stops, ...pieces);
+  const pieces = await buildFurniture(furniture, roomLight, sun, reflections, mirrors, findMaterial, lamps);
+  scene.add(...buildFreeLamps(lamps), ...sun.parts, ...buildMeshes(building.surfaces, layout, findRoomMaterial), ...doors, ...stops, ...pieces);
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
     const asked = turns.join();

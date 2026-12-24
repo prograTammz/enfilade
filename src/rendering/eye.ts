@@ -13,7 +13,7 @@ export interface Eye {
 const USUAL_LIGHT = 3;
 const BRIGHTNESS_SHARE = 0.7;
 const COLOUR_SHARE = 0.7;
-const [DIMMEST, BRIGHTEST] = [0.25, 12];
+const [DIMMEST, BRIGHTEST] = [0.25, 40];
 const SECONDS_TO_HALF = 0.35;
 const WITHOUT_LIGHT: Colour = [2, 2, 2];
 
@@ -47,14 +47,14 @@ export function chooseGain(light: Colour): Colour {
   return each(towardsWhite, (part) => part * kept * exposure);
 }
 
-export function createEye(rooms: readonly Room[], lightIn: ReadonlyMap<string, Colour>): Eye {
-  const gains = new Map([...lightIn].map(([id, light]) => [id, chooseGain(light)]));
+export function createEye(rooms: readonly Room[], lightIn: (room: string) => Colour | null): Eye {
   let wanted = WITHOUT_LIGHT;
   let now: Colour | null = null;
   return {
     adapt([x, , z], seconds) {
       const room = rooms.find(({ outline }) => isInside([x, z], outline));
-      wanted = (room && gains.get(room.id)) ?? wanted;
+      const light = room && lightIn(room.id);
+      wanted = light ? chooseGain(light) : wanted;
       const left = 0.5 ** (seconds / SECONDS_TO_HALF);
       const before = now ?? wanted;
       now = each(wanted, (part, channel) => part * (before[channel] / part) ** left);

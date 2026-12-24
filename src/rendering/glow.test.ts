@@ -45,7 +45,7 @@ test.each([15, 38, 60, 110, 120])('a spot of %i degrees is half as bright at the
   for (const { across } of trianglesOf(glow!)) expect(across[1]).toBeLessThan(0);
 });
 
-test('the bulb of a floor lamp sits inside its shade, and the shade glows outwards with less light than it gets', () => {
+test('the bulb of a floor lamp sits inside its shade, and the shade glows on both sides with less light than it gets', () => {
   const { room, at, height: _, ...own } = BULB;
   const lamp = placeLamps([{ ...own, item: 'lamp' }], [holder], new Map([['lamp', parts]]))[0]!;
   expect(lamp.radius).toBeCloseTo(0.03, 4);
@@ -54,7 +54,10 @@ test('the bulb of a floor lamp sits inside its shade, and the shade glows outwar
   expect(lamp.at[1]).toBeGreaterThan(1.3);
   const [bulb, shade] = findGlows(lamp, white);
   expect(lumensOf(bulb!)).toBeCloseTo(1000, 1);
-  expect(lumensOf(shade!)).toBeGreaterThan(150);
-  expect(lumensOf(shade!)).toBeLessThan(400);
-  for (const { middle, across } of trianglesOf(shade!)) expect(dot3(across, minus3(middle, lamp.at))).toBeGreaterThan(0);
+  const sides = Map.groupBy(trianglesOf(shade!), ({ middle, across }) => dot3(across, minus3(middle, lamp.at)) > 0);
+  const [outside, inside] = [true, false].map((side) => sides.get(side)!.reduce((sum, { area, light }) => sum + area * light * Math.PI, 0) * 1000) as [number, number];
+  expect(outside).toBeGreaterThan(200);
+  expect(outside / inside).toBeGreaterThan(0.95);
+  expect(outside / inside).toBeLessThan(1.05);
+  expect(outside + inside).toBeLessThan(700);
 });

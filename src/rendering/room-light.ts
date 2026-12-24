@@ -10,11 +10,12 @@ import { createItemLight } from './item-light.ts';
 import { createPlainLight } from './plain-light.ts';
 import { createProbeLight } from './probe-light.ts';
 import { layOutProbes } from './probes.ts';
+import type { Switches } from './switches.ts';
 
 type Light = THREE.Node<'vec3'>;
 
 export interface RoomLight {
-  readonly average: ReadonlyMap<string, Colour>;
+  averageIn(room: string): Colour | null;
   readonly outside: Light;
   onSurfaces(room: string): Light;
   onFurniture(room: string): Light;
@@ -31,6 +32,7 @@ export interface Share {
 type Kind = 'onSurfaces' | 'onFurniture' | 'inCorners' | 'reliefOneSided' | 'reliefTwoSided';
 
 const HARDLY = 0.002;
+const UNSEEN = 0.00002;
 const FAINT = 1e-5;
 const LEAST_AND_MOST = [0.3, 2.5] as const;
 const DARK: Colour = [0, 0, 0];
@@ -44,43 +46,54 @@ export function findMissing(parts: readonly Share[], even: Colour): Colour {
 
 function createPlainRoomLight(): RoomLight {
   const plain = createPlainLight();
-  return { average: new Map(), outside: plain, onSurfaces: () => plain, onFurniture: () => plain, onLargeItems: () => plain, numberOf: () => 0, turnDoors: () => {} };
+  return { averageIn: () => null, outside: plain, onSurfaces: () => plain, onFurniture: () => plain, onLargeItems: () => plain, numberOf: () => 0, turnDoors: () => {} };
 }
 
-export function createRoomLight(rooms: readonly Room[], building: Building, layout: LightLayout, saved: SavedLight | null): RoomLight {
+export function createRoomLight(rooms: readonly Room[], building: Building, layout: LightLayout, saved: SavedLight | null, { groups }: Switches): RoomLight {
   if (!saved) return createPlainRoomLight();
   const { sources, reachFrom } = findDaylight(rooms, building);
   const probeLayout = layOutProbes(rooms);
   const open = ({ surfaces, probes, items }: LightPair) => {
-    const { onFurniture, reliefOneSided, reliefTwoSided, numberOf } = createProbeLight(probeLayout, probes);
+    const { onFurniture, reliefOneSided, reliefTwoSided } = createProbeLight(probeLayout, probes);
     const map = createLightMap(surfaces);
-    return { onSurfaces: texture(map, uv(1)).level(int(0)).rgb as Light, onFurniture, inCorners: createItemLight(items), reliefOneSided, reliefTwoSided, numberOf, averageIn: (room: string): Colour => averageLight(room, building.surfaces, layout, surfaces) };
+    return { onSurfaces: texture(map, uv(1)).level(int(0)).rgb as Light, onFurniture, inCorners: createItemLight(items), reliefOneSided, reliefTwoSided, averageIn: (room: string): Colour => averageLight(room, building.surfaces, layout, surfaces) };
   };
-  const [daylight, even] = [saved.daylight.map(open), saved.even && open(saved.even)];
+  const daylight = saved.daylight.map((pair, index) => ({ layer: open(pair), from: sources[index] ?? [], strength: null }));
+  const lamps = saved.lamps.map((pair, index) => ({ layer: open(pair), from: [...reachFrom(groups[index]!.rooms, [])].filter(([, share]) => share > 0).map(([room]) => room), strength: groups[index]!.strength }));
+  const even = saved.even && open(saved.even);
 
   const lit = new Map(rooms.map(({ id }) => {
-    const all = sources.map((source, index) => ({ layer: daylight[index]!, source, average: daylight[index]!.averageIn(id), share: uniform(source.includes(id) ? 1 : 0) }));
-    const average = sumOf(all.map((part) => part.average));
-    const parts = all.filter((part) => brightnessOf(part.average) > brightnessOf(average) * HARDLY);
-    return [id, { average, evenAverage: even?.averageIn(id) ?? DARK, parts, missing: uniform(new THREE.Vector3()) }] as const;
+    const all = [...daylight, ...lamps].map(({ layer, from, strength }) => ({ layer, from, strength, average: layer.averageIn(id), reach: uniform(from.includes(id) ? 1 : 0) }));
+    const [byDay, byLamp] = [all.filter(({ strength }) => !strength), all.filter(({ strength }) => strength)];
+    const most = brightnessOf(sumOf(byDay.map(({ average }) => average)));
+    const parts = [...byDay.filter(({ average }) => brightnessOf(average) > most * HARDLY), ...byLamp.filter(({ average }) => brightnessOf(average) > UNSEEN)];
+    return [id, { evenAverage: even?.averageIn(id) ?? DARK, parts, missing: uniform(new THREE.Vector3()) }] as const;
   }));
 
   const turnDoors: RoomLight['turnDoors'] = (turns) => {
-    const reached = new Map(sources.map((source) => [source, reachFrom(source, turns)]));
+    const reached = new Map([...daylight, ...lamps].map(({ from }) => [from, reachFrom(from, turns)]));
     for (const [id, { evenAverage, parts, missing }] of lit) {
-      for (const { source, share } of parts) share.value = reached.get(source)!.get(id) ?? 0;
-      missing.value.set(...findMissing(parts.map((part) => ({ average: part.average, share: part.share.value })), evenAverage));
+      for (const { from, reach } of parts) reach.value = reached.get(from)!.get(id) ?? 0;
+      const byDay = parts.filter(({ strength }) => !strength);
+      missing.value.set(...findMissing(byDay.map(({ average, reach }) => ({ average, share: reach.value })), evenAverage));
     }
   };
   turnDoors([]);
 
   const addIn = (room: string, kind: Kind): Light => {
     const { parts, missing } = lit.get(room)!;
-    if (!even || parts.every(({ source }) => source.includes(room))) return parts.length > 0 ? parts.map(({ layer }) => layer[kind]).reduce((sum, light) => sum.add(light)) : vec3(0);
+    const isSteady = ({ from, strength }: (typeof parts)[number]): boolean => !strength && from.includes(room);
+    const steady = parts.filter(isSteady).map(({ layer }) => layer[kind]);
+    const changing = parts.filter((part) => !isSteady(part));
+    if (changing.length === 0 && (!even || steady.length > 0)) return steady.length > 0 ? steady.reduce((sum, light) => sum.add(light)) : vec3(0);
     return Fn(() => {
       const sum = vec3(0).toVar();
-      for (const { layer, share } of parts) If(share.greaterThan(0), () => void sum.addAssign(layer[kind].mul(share)));
-      If(missing.y.greaterThan(0), () => void sum.addAssign(even[kind].mul(missing)));
+      for (const light of steady) sum.addAssign(light);
+      for (const { layer, reach, strength } of changing) {
+        const share = strength ? strength.mul(reach) : vec3(reach);
+        If(share.y.greaterThan(0), () => void sum.addAssign(layer[kind].mul(share)));
+      }
+      if (even) If(missing.y.greaterThan(0), () => void sum.addAssign(even[kind].mul(missing)));
       return sum;
     })();
   };
@@ -91,12 +104,12 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
     return vertexStage(addIn(room, 'inCorners')).mul(relief.x.div(relief.y.max(FAINT)).clamp(...LEAST_AND_MOST));
   };
   return {
-    average: new Map([...lit].map(([id, { average }]) => [id, average])),
-    outside: daylight[0]!.onSurfaces,
+    averageIn: (room) => sumOf((lit.get(room)?.parts ?? []).map(({ average: [red, green, blue], strength }): Colour => (strength ? [red * strength.value.x, green * strength.value.y, blue * strength.value.z] : [red, green, blue]))),
+    outside: daylight[0]?.layer.onSurfaces ?? vec3(0),
     onSurfaces: (room) => surfaces.get(room)!,
     onFurniture: (room) => furniture.get(room)!,
     onLargeItems: lightLargeItems,
-    numberOf: daylight[0]!.numberOf,
+    numberOf: (room) => rooms.findIndex(({ id }) => id === room),
     turnDoors,
   };
 }

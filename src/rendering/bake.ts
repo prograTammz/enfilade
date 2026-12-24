@@ -11,7 +11,7 @@ import { OWN_MATERIALS, type Home } from '../scene-contract/home.ts';
 import type { Daytime } from '../scene-contract/lamps.ts';
 import { BUILDING_SHARE, buildBlockers, shrinkPlaces } from './light-blockers.ts';
 import type { Glow } from './glow.ts';
-import { buildGlows } from './glow-meshes.ts';
+import { buildGlows, darkenNear } from './glow-meshes.ts';
 import type { LightShape } from './light-patches.ts';
 import type { LoadFile } from './pictures.ts';
 import { buildMeshes } from './meshes.ts';
@@ -97,7 +97,7 @@ export async function startTracer(home: Home, building: Building, blocks: readon
   const [seen, shut, open] = [building.surfaces.filter((surface) => !isUnseen(surface)), leavesThat(false), leavesThat(true)];
   const roughLayout = layOutLight(facesOf(building), LIGHT_SIZE * BUILDING_SHARE);
   const inRooms = (surfaces: readonly Surface[]): readonly THREE.Mesh[] => buildMeshes(surfaces, roughLayout, findMaterial).map(shrinkPlaces);
-  scene.add(...inRooms([...seen, ...shut]), ...buildBlockers(furniture, LIGHT_SIZE), buildBlack(buildLightSeal(home, blocks, !isEven)));
+  scene.add(...inRooms([...seen, ...shut]), ...buildBlockers(lighting.kind === 'lamps' ? darkenNear(furniture, lighting.glows) : furniture, LIGHT_SIZE), buildBlack(buildLightSeal(home, blocks, !isEven)));
   if (lighting.kind === 'even') {
     scene.add(...inRooms(open), buildCovers(building.holes, []));
     scene.background = createEvenSky();

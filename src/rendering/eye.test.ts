@@ -32,7 +32,7 @@ describe('the eye', () => {
 
   test('is used to the first room at once, then adapts the same at any speed', () => {
     const after = (pictures: number): Colour => {
-      const eye = createEye(ROOMS, LIGHT);
+      const eye = createEye(ROOMS, (id) => LIGHT.get(id)!);
       expect(eye.adapt(BRIGHT, 0)).toEqual(chooseGain(LIGHT.get('bright')!));
       eye.adapt(DOORWAY, 0.1);
       let now: Colour = [0, 0, 0];
@@ -46,7 +46,7 @@ describe('the eye', () => {
   });
 
   test('is used to a room at once when time does not matter', () => {
-    const eye = createEye(ROOMS, LIGHT);
+    const eye = createEye(ROOMS, (id) => LIGHT.get(id)!);
     eye.adapt(BRIGHT, 0);
     eye.adapt(DARK, Infinity).forEach((part, channel) => expect(part).toBeCloseTo(chooseGain(LIGHT.get('dark')!)[channel]!));
   });
