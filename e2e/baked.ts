@@ -1,9 +1,10 @@
-import { bake } from '../src/agent-tools/bake.ts';
+import { readFile } from 'node:fs/promises';
 import { check } from '../src/agent-tools/check.ts';
 import { buildHome } from '../src/home-builder/build-home.ts';
 import { facesOf, layOutLight, lightCoordinates } from '../src/home-builder/light-layout.ts';
 import type { Vec3 } from '../src/home-builder/surface.ts';
 import { readLight, unpackColour } from '../src/rendering/light-file.ts';
+import { bakeInto } from './homes.ts';
 
 export type Lights = ReadonlyMap<string, readonly number[]>;
 
@@ -15,7 +16,8 @@ export interface Baked {
 export const average = (lights: readonly number[] = []): number => lights.reduce((sum, light) => sum + light, 0) / Math.max(lights.length, 1);
 
 export async function bakeAndRead(folder: string, rays: number): Promise<Baked> {
-  const [{ layers, size }, { home }] = await Promise.all([bake(folder, rays).then(readLight), check(folder)]);
+  const [[file], { home }] = await Promise.all([bakeInto(folder, rays), check(folder)]);
+  const { layers, size } = await readLight(await readFile(file!));
   const faces = facesOf(buildHome(home!));
   const layout = layOutLight(faces, size);
   const { texels } = layers[0]!;

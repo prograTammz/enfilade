@@ -2,7 +2,10 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
+import { bake } from '../src/agent-tools/bake.ts';
 import { serveHome } from '../src/agent-tools/serve.ts';
+import { listLightParts } from '../src/rendering/light-parts.ts';
+import { checkHome } from '../src/scene-contract/check-home.ts';
 import type { Place } from './places.ts';
 
 export async function copyHome<T>(name: string, change: Change, use: (folder: string) => Promise<T>): Promise<T> {
@@ -17,6 +20,12 @@ export async function copyHome<T>(name: string, change: Change, use: (folder: st
   } finally {
     await rm(folder, { recursive: true });
   }
+}
+
+export async function bakeInto(folder: string, rays: number): Promise<readonly string[]> {
+  const { home } = checkHome(await readFile(join(folder, 'home.json'), 'utf8'));
+  const files = listLightParts(home!).map(({ file }) => file);
+  return (await bake(folder, folder, files, rays)).map(({ out }) => out);
 }
 
 type Change = (home: Record<string, unknown>) => void;

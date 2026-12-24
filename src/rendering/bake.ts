@@ -23,7 +23,7 @@ const CHANNELS = 4;
 const TEXELS_ACROSS = 2;
 const COVER = 0.001;
 
-export type Lighting = { readonly kind: 'daylight'; readonly through?: readonly string[] } | { readonly kind: 'even' };
+export type Lighting = { readonly kind: 'daylight'; readonly time: Daytime; readonly through?: readonly string[] } | { readonly kind: 'even' };
 
 export interface Tracer {
   readonly layout: LightLayout;
@@ -81,7 +81,7 @@ function createTable(numbers: Float32Array, side: number): THREE.DataTexture {
   return table;
 }
 
-export async function startTracer(home: Home, time: Daytime, building: Building, blocks: readonly Block[], load: LoadFile, furniture: readonly LightShape[], lighting: Lighting = { kind: 'daylight' }): Promise<Tracer> {
+export async function startTracer(home: Home, building: Building, blocks: readonly Block[], load: LoadFile, furniture: readonly LightShape[], lighting: Lighting): Promise<Tracer> {
   const renderer = new THREE.WebGPURenderer();
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -96,15 +96,16 @@ export async function startTracer(home: Home, time: Daytime, building: Building,
   const roughLayout = layOutLight(facesOf(building), LIGHT_SIZE * BUILDING_SHARE);
   const inRooms = (surfaces: readonly Surface[]): readonly THREE.Mesh[] => buildMeshes(surfaces, roughLayout, findMaterial).map(shrinkPlaces);
   scene.add(...inRooms([...seen, ...shut]), ...buildBlockers(furniture, LIGHT_SIZE), buildBlack(buildLightSeal(home, blocks, !isEven)));
-  if (isEven) {
+  if (lighting.kind === 'even') {
     scene.add(...inRooms(open), buildCovers(building.holes, []));
     scene.background = createEvenSky();
   } else {
+    const { time, through } = lighting;
     if (time.sun) {
       const sun = createSunlight(time.sun, home.rooms);
       scene.add(sun, sun.target);
     }
-    if (lighting.through) scene.add(buildCovers(building.holes, lighting.through));
+    if (through) scene.add(buildCovers(building.holes, through));
     await lightWithSky(scene, time, load);
   }
 

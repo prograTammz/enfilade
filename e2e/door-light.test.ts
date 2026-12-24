@@ -1,10 +1,7 @@
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { bake } from '../src/agent-tools/bake.ts';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
-import { copyHome, lookAt, withHome } from './homes.ts';
+import { bakeInto, copyHome, lookAt, withHome } from './homes.ts';
 import { readPixels } from './pictures.ts';
 import { brightness, findPixel, SIZE, spread, type Place } from './places.ts';
 
@@ -19,7 +16,7 @@ function addHallway(home: Record<string, unknown>): void {
 
 test('a closed door keeps every trace of the sun out of the room behind it', () =>
   copyHome('sunny', addHallway, async (folder) => {
-    await writeFile(join(folder, 'light.bin'), await bake(folder, 128));
+    await bakeInto(folder, 128);
     const [served, browser] = await Promise.all([serveHome(folder), openHidden()]);
     try {
       const page = await browser.newPage({ viewport: SIZE });

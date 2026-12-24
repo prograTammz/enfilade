@@ -1,11 +1,10 @@
 import { cp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { bake } from '../src/agent-tools/bake.ts';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import type { Compared, Spot } from './in-page/light.ts';
-import { changeMaterials, copyHome, lookAt, withoutTrim } from './homes.ts';
+import { bakeInto, changeMaterials, copyHome, lookAt, withoutTrim } from './homes.ts';
 import { readPixels } from './pictures.ts';
 import { brightness, findPixel, SIZE, type Place } from './places.ts';
 import { runInPage } from './run-in-page.ts';
@@ -73,7 +72,7 @@ test('the same table is brighter by the window than across the room, and darkest
     await cp('homes/fixtures/plain/models', join(folder, 'models'), { recursive: true });
     const table = join(folder, 'models/test-table.glb');
     await writeFile(table, changeMaterials(await readFile(table), makeMatt));
-    await writeFile(join(folder, 'light.bin'), await bake(folder, 128));
+    await bakeInto(folder, 128);
     const [served, browser] = await Promise.all([serveHome(folder), openHidden()]);
     try {
       const page = await browser.newPage({ viewport: SIZE });

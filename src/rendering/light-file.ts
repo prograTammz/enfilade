@@ -15,8 +15,6 @@ interface Header {
   readonly layers: readonly { readonly name: string; readonly bytes: number }[];
 }
 
-export const LIGHT_FILE = 'light.bin';
-
 const MARK = 'ENFILADE LIGHT 1';
 const PLANES = 4;
 const MANTISSA = 512;

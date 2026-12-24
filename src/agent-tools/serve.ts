@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { createServer, type Plugin } from 'vite';
-import { LIGHT_FILE } from '../rendering/light-file.ts';
+import { LIGHT_FOLDER } from '../rendering/light-parts.ts';
 
 const ENGINE = resolve(import.meta.dirname, '../..');
 const TYPES: Readonly<Record<string, string>> = { '.json': 'application/json', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream' };
@@ -20,7 +20,7 @@ export function homeFiles(home: string): Plugin {
         const file = join(folder, wanted === 'home.json' ? main : wanted);
         const type = TYPES[file.slice(file.lastIndexOf('.'))];
         const content = relative(folder, file).startsWith('..') || !type ? null : await readFile(file).catch(() => null);
-        const missing = wanted === LIGHT_FILE ? 204 : 404;
+        const missing = wanted.startsWith(LIGHT_FOLDER) ? 204 : 404;
         response.statusCode = content ? 200 : missing;
         response.setHeader('content-type', type ?? 'text/plain');
         response.setHeader('cache-control', 'no-store');

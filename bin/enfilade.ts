@@ -2,7 +2,7 @@
 import { parseArgs } from 'node:util';
 import { existsSync, statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { basename, dirname, extname, join } from 'node:path';
+import { basename, dirname, extname } from 'node:path';
 import { check, describeCheck, type CheckResult } from '../src/agent-tools/check.ts';
 
 const USAGE = `Usage:
@@ -11,7 +11,8 @@ const USAGE = `Usage:
                            Saves one picture. Places are x,z or x,z,height in metres.
                            Also: --out picture.png, --size 1920x1080
   enfilade bake <home>     Calculates how light bounces through the home, and saves it with the home.
-                           Takes about half a minute. Also: --rays 4096 for a finer result
+                           Only does what changed since the last time. Also: --rays 4096 for a finer
+                           result, --again to do all of it
   enfilade import <model.glb> <home> --source https://... --licence CC0-1.0
                            Saves a smaller copy of a 3D file with the home, at its real size.
                            Also: --name dining-chair, --height 0.9 (its real height in metres),
@@ -33,6 +34,7 @@ const OPTIONS = {
   out: { type: 'string', default: 'shot.png' },
   size: { type: 'string', default: '1920x1080' },
   rays: { type: 'string', default: '1024' },
+  again: { type: 'boolean', default: false },
   source: { type: 'string' },
   licence: { type: 'string' },
   name: { type: 'string' },
@@ -49,6 +51,7 @@ interface Options {
   readonly out: string;
   readonly size: string;
   readonly rays: string;
+  readonly again: boolean;
   readonly source?: string;
   readonly licence?: string;
   readonly name?: string;
@@ -88,18 +91,18 @@ async function runShot([path]: readonly string[], { json, from, look, out, size 
   return 0;
 }
 
-async function runBake([path]: readonly string[], { json, rays }: Options): Promise<number> {
+async function runBake([path]: readonly string[], { json, rays, again }: Options): Promise<number> {
   const result = await checkFile(path, 'bake');
   if (!result.ok) {
     console.log(describeCheck(result));
     return 1;
   }
   if (!/^\d{1,5}$/.test(rays) || Number(rays) === 0) throw new Misused('Give the number of rays for each point, such as --rays 1024.');
-  const [{ bake }, { LIGHT_FILE }] = await Promise.all([import('../src/agent-tools/bake.ts'), import('../src/rendering/light-file.ts')]);
-  const light = await bake(path!, Number(rays));
-  const out = join(dirname(result.file), LIGHT_FILE);
-  await writeFile(out, light);
-  console.log(json ? JSON.stringify({ ok: true, out, bytes: light.length }) : `Saved ${out}, ${(light.length / 1e6).toFixed(1)} MB.`);
+  const { bake } = await import('../src/agent-tools/bake.ts');
+  const wanted = [...result.lightFiles].filter(([, state]) => again || state !== 'ready').map(([file]) => file);
+  const saved = wanted.length > 0 ? await bake(path!, dirname(result.file), wanted, Number(rays)) : [];
+  const described = saved.map(({ out, bytes }) => `Saved ${out}, ${(bytes / 1e6).toFixed(1)} MB.`);
+  console.log(json ? JSON.stringify({ ok: true, saved }) : described.join('\n') || 'Its light is baked, and nothing has changed since. Add --again to bake it anew.');
   return 0;
 }
 
