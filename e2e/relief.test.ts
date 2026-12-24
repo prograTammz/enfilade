@@ -7,13 +7,14 @@ import { openHidden } from '../src/agent-tools/shot.ts';
 import { TEXTURE_FILES } from '../src/rendering/texture-files.ts';
 import { bakeInto, copyHome, lookAt, withoutTrim } from './homes.ts';
 import { readPixels } from './pictures.ts';
-import { brightness, findPixel, SIZE, type Place } from './places.ts';
+import { brightness, findPixel, SIZE, spread, type Place } from './places.ts';
 
 test.describe.configure({ timeout: 120_000 });
 
 const RAYS = 64;
 const PIXELS = 256;
 const RIDGES = 4;
+const COVERS = 0.8;
 const GREY = '#b0b0b0';
 
 type Change = (home: any) => void;
@@ -55,6 +56,41 @@ async function photograph(change: Change, from: Place, at: Place, places: readon
 function setTime(home: any, time: object): void {
   Object.assign(home, { sun: undefined, sky: undefined, times: [time] });
 }
+
+const inTheShade = (windowSide: 1 | 3, texture: object | null): Change => (home) => {
+  home.rooms[0].walls = 'ridged';
+  home.materials.push({ id: 'ridged', colour: GREY, roughness: 1, ...(texture ? { texture } : {}) });
+  setTime(home, { id: 'cloudy', sky: home.sky });
+  home.openings = [
+    { id: 'window', kind: 'window', wall: ['room', windowSide], at: 1.2, width: 1.6, height: 2, sill: 0.4 },
+    { id: 'front-door', kind: 'door', wall: ['room', 2], at: 0.5, width: 0.9, height: 2.1, hinge: 'start', swing: 'in' },
+  ];
+};
+
+const RIDGED = { folder: 'textures/ridges', covers: COVERS };
+const [EYE, WALL]: readonly [Place, Place] = [[2.5, 1.35, 2], [2.5, 1.35, 0]];
+const COLUMNS = 120;
+const LINES = spread(1.15, 1.55, 9).flatMap((y) => spread(2.1, 2.9, COLUMNS).map((x): Place => [x, y, 0]));
+
+const mean = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
+const findDetail = (all: readonly number[]): readonly number[] => {
+  const half = COLUMNS / RIDGES / 2;
+  const lights = Array.from({ length: COLUMNS }, (_, column) => mean(all.filter((_, index) => index % COLUMNS === column)));
+  return lights.slice(half, -half).map((light, index) => light - mean(lights.slice(index, index + half * 2)));
+};
+const multiply = (first: readonly number[], second: readonly number[]): number => mean(first.map((part, index) => part * second[index]!));
+
+test('ridges in the shade are brighter on the side the light comes from', async () => {
+  const [left, right] = (await Promise.all([3, 1].map((side) => photograph(inTheShade(side as 1 | 3, RIDGED), EYE, WALL, LINES, 0.5)))).map(findDetail) as [readonly number[], readonly number[]];
+  const [ofLeft, ofRight] = [left, right].map((detail) => Math.sqrt(multiply(detail, detail))) as [number, number];
+  expect(Math.min(ofLeft, ofRight), 'strength of the relief').toBeGreaterThan(8);
+  expect(multiply(left, right) / (ofLeft * ofRight), 'turned around').toBeLessThan(-0.8);
+});
+
+test('a smooth wall looks the same with and without a relief picture', async () => {
+  const [flat, plain] = await Promise.all([RIDGED, null].map((texture) => photograph(inTheShade(3, texture), EYE, WALL, LINES)));
+  flat!.forEach((light, index) => expect(Math.abs(light - plain![index]!)).toBeLessThanOrEqual(6));
+});
 
 test('large furniture and walls get equally much light from a warm lamp and from a neutral one', async () => {
   const [from, at]: readonly [Place, Place] = [[2.5, 1.5, 3.4], [2.5, 0.6, 0.6]];

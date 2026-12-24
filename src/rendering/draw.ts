@@ -91,7 +91,8 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const shiny = new Map<string, THREE.MeshStandardNodeMaterial>();
   const findRoomMaterial = (id: string, room: string, isOutside: boolean): THREE.Material => {
     const key = `${id} ${room} ${isOutside}`;
-    if (!shiny.has(key)) shiny.set(key, Object.assign(findMaterial(id).clone(), { envNode: reflections.in(room), lightMapNode: isOutside ? roomLight.outside : roomLight.onSurfaces(room) }));
+    const plain = findMaterial(id);
+    if (!shiny.has(key)) shiny.set(key, Object.assign(plain.clone(), { envNode: reflections.in(room), lightMapNode: isOutside ? roomLight.outside : roomLight.onSurfaces(room, plain.normalNode !== null) }));
     return shiny.get(key)!;
   };
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findRoomMaterial));

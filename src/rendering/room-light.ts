@@ -18,7 +18,7 @@ type Light = THREE.Node<'vec3'>;
 export interface RoomLight {
   lookIn(room: string): Look | null;
   readonly outside: Light;
-  onSurfaces(room: string): Light;
+  onSurfaces(room: string, hasRelief: boolean): Light;
   onFurniture(room: string): Light;
   onLargeItems(room: string, isTwoSided: boolean): Light;
   numberOf(room: string): number;
@@ -30,7 +30,6 @@ export interface Share {
   readonly share: number;
 }
 
-type Kind = 'onSurfaces' | 'onFurniture' | 'inCorners' | 'reliefOneSided' | 'reliefTwoSided';
 
 const HARDLY = 0.002;
 const UNSEEN = 0.00002;
@@ -62,9 +61,9 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
   const probeLayout = layOutProbes(rooms);
   const sights = new Map(rooms.map(({ id }) => [id, listSights(id, building, layout)] as const));
   const open = ({ surfaces, probes, items }: LightPair) => {
-    const { onFurniture, reliefOneSided, reliefTwoSided } = createProbeLight(probeLayout, probes);
+    const { onFurniture, reliefOneSided, reliefTwoSided, reliefIn } = createProbeLight(probeLayout, probes);
     const map = createLightMap(surfaces);
-    return { onSurfaces: texture(map, uv(1)).level(int(0)).rgb as Light, onFurniture, inCorners: createItemLight(items), reliefOneSided, reliefTwoSided, lightsIn: (room: string): readonly Colour[] => sights.get(room)!.lightFrom(surfaces) };
+    return { onSurfaces: texture(map, uv(1)).level(int(0)).rgb as Light, onFurniture, inCorners: createItemLight(items), reliefOneSided, reliefTwoSided, reliefIn, lightsIn: (room: string): readonly Colour[] => sights.get(room)!.lightFrom(surfaces) };
   };
   const daylight = saved.daylight.map((pair, index) => ({ layer: open(pair), from: sources[index] ?? [], strength: null }));
   const lamps = saved.lamps.map((pair, index) => ({ layer: open(pair), from: [...reachFrom(groups[index]!.rooms, [])].filter(([, share]) => share > 0).map(([room]) => room), strength: groups[index]!.strength }));
@@ -93,11 +92,11 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
   };
   turnDoors([]);
 
-  const addIn = (room: string, kind: Kind): Light => {
+  type Layer = ReturnType<typeof open>;
+  const addIn = (room: string, pick: (layer: Layer) => Light, isRelief = false): Light => {
     const { parts, missing } = lit.get(room)!;
-    const isRelief = kind === 'reliefOneSided' || kind === 'reliefTwoSided';
     const isSteady = ({ from, strength }: (typeof parts)[number]): boolean => !strength && from.includes(room);
-    const steady = parts.filter(isSteady).map(({ layer }) => layer[kind]);
+    const steady = parts.filter(isSteady).map(({ layer }) => pick(layer));
     const changing = parts.filter((part) => !isSteady(part));
     if (changing.length === 0 && (!even || steady.length > 0)) return steady.length > 0 ? steady.reduce((sum, light) => sum.add(light)) : vec3(0);
     return Fn(() => {
@@ -105,17 +104,18 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
       for (const light of steady) sum.addAssign(light);
       for (const { layer, reach, strength } of changing) {
         const share = strength ? (isRelief ? vec3(luminance(strength)) : strength).mul(reach) : vec3(reach);
-        If(share.y.greaterThan(0), () => void sum.addAssign(layer[kind].mul(share)));
+        If(share.y.greaterThan(0), () => void sum.addAssign(pick(layer).mul(share)));
       }
-      if (even) If(missing.y.greaterThan(0), () => void sum.addAssign(even[kind].mul(isRelief ? vec3(luminance(missing)) : missing)));
+      if (even) If(missing.y.greaterThan(0), () => void sum.addAssign(pick(even).mul(isRelief ? vec3(luminance(missing)) : missing)));
       return sum;
     })();
   };
-  const addInRooms = (kind: Kind): ReadonlyMap<string, Light> => new Map(rooms.map(({ id }) => [id, addIn(id, kind)]));
-  const [surfaces, furniture] = [addInRooms('onSurfaces'), addInRooms('onFurniture')];
+  const addInRooms = (pick: (layer: Layer) => Light): ReadonlyMap<string, Light> => new Map(rooms.map(({ id }) => [id, addIn(id, pick)]));
+  const [surfaces, furniture] = [addInRooms(({ onSurfaces }) => onSurfaces), addInRooms(({ onFurniture }) => onFurniture)];
+  const compareFacings = (relief: Light): THREE.Node<'float'> => relief.x.div(relief.y.max(FAINT)).clamp(...LEAST_AND_MOST);
   const lightLargeItems = (room: string, isTwoSided: boolean): Light => {
-    const relief = addIn(room, isTwoSided ? 'reliefTwoSided' : 'reliefOneSided').toVar();
-    return vertexStage(addIn(room, 'inCorners')).mul(relief.x.div(relief.y.max(FAINT)).clamp(...LEAST_AND_MOST));
+    const relief = addIn(room, ({ reliefTwoSided, reliefOneSided }) => (isTwoSided ? reliefTwoSided : reliefOneSided), true).toVar();
+    return vertexStage(addIn(room, ({ inCorners }) => inCorners)).mul(compareFacings(relief));
   };
   return {
     lookIn: (room) => {
@@ -126,7 +126,7 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
       return { average: add(({ average }) => average, evenAverage), sights: sights.get(room)!.all, lights: evenLights.map((own, index) => add(({ lights }) => lights[index]!, own)) };
     },
     outside: daylight[0]?.layer.onSurfaces ?? vec3(0),
-    onSurfaces: (room) => surfaces.get(room)!,
+    onSurfaces: (room, hasRelief) => (hasRelief ? surfaces.get(room)!.mul(compareFacings(addIn(room, ({ reliefIn }) => reliefIn(room), true).toVar())) : surfaces.get(room)!),
     onFurniture: (room) => furniture.get(room)!,
     onLargeItems: lightLargeItems,
     numberOf: (room) => rooms.findIndex(({ id }) => id === room),
