@@ -12,7 +12,6 @@ import { createOverlay } from './overlay.ts';
 
 const EYE_HEIGHT = 1.6;
 const SHARPEST_SCALE = 2;
-const FRAMES_BEFORE_A_PICTURE = 3;
 
 const canvas = document.querySelector('canvas')!;
 const overlay = createOverlay();
@@ -26,14 +25,15 @@ const measurePage = (): PictureSize => ({ width: canvas.clientWidth, height: can
 const nextFrame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
 
 async function holdStill(engine: Engine, view: View): Promise<void> {
+  const drawUntilSharp = async (): Promise<void> => {
+    do await nextFrame();
+    while (engine.draw(view));
+  };
   addEventListener('resize', () => {
     engine.resize(measurePage());
-    engine.draw(view);
+    void drawUntilSharp();
   });
-  for (let frame = 0; frame < FRAMES_BEFORE_A_PICTURE; frame += 1) {
-    await nextFrame();
-    engine.draw(view);
-  }
+  await drawUntilSharp();
   document.querySelector('#cover')!.remove();
 }
 

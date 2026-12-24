@@ -15,7 +15,9 @@ import type { LoadFile } from './pictures.ts';
 import { createProbeLight } from './probe-light.ts';
 import { layOutProbes } from './probes.ts';
 import { createReflections } from './reflections.ts';
+import { createSharpener } from './sharpen.ts';
 import { showSky } from './sky.ts';
+import { createStill } from './still.ts';
 import { createSun } from './sun.ts';
 import { chooseViewpoint } from './viewpoints.ts';
 
@@ -32,7 +34,7 @@ export interface PictureSize {
 }
 
 export interface Drawing {
-  draw(view: View, doorTurns?: readonly number[], seconds?: number): void;
+  draw(view: View, doorTurns?: readonly number[], seconds?: number): boolean;
   aimAt(across: number, up: number): Vec3;
   resize(size: PictureSize): void;
   getReady(view: View): Promise<void>;
@@ -100,7 +102,13 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     camera.position.set(...position);
     camera.rotation.set(pitch, yaw, 0);
   };
+  const drawScene = (): void => {
+    shading.prepare();
+    renderer.render(scene, camera);
+  };
+  const [still, sharpener] = [createStill(), createSharpener(renderer, camera)];
   const resize = ({ width, height, scale }: PictureSize): void => {
+    still.restart();
     renderer.setPixelRatio(scale);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -116,11 +124,16 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       return [x, y, z];
     },
     draw(view, doorTurns = [], seconds = Infinity) {
+      const gain = eye.adapt(view.position, seconds);
+      const step = still.next({ view, doorTurns, gain });
+      if (step.kind === 'rest') return false;
       aim(view);
-      setGain(eye.adapt(view.position, seconds));
+      setGain(gain);
       turnDoors(doorTurns);
-      shading.prepare();
-      renderer.render(scene, camera);
+      if (step.kind === 'move') drawScene();
+      if (step.kind === 'sharpen') sharpener.add(step.shift, step.share, gain, drawScene);
+      if (step.kind !== 'move') sharpener.show();
+      return true;
     },
     async getReady(view) {
       aim(view);
@@ -129,8 +142,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       shading.strength.value = 0;
       reflections.capture(renderer, scene, pieces.filter(({ material }) => !(material as THREE.Material).depthWrite));
       shading.strength.value = chosen;
-      shading.prepare();
-      renderer.render(scene, camera);
+      drawScene();
       await device.queue.onSubmittedWorkDone();
     },
   };
