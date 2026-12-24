@@ -9,13 +9,13 @@ type Colours = readonly (readonly [number, number, number])[];
 const SILVER = { id: 'silver', colour: '#f0f0f0', roughness: 0.02, metal: true };
 const RED = { id: 'red', colour: '#d01818', roughness: 0.9 };
 
-async function seePixels(change: (home: any) => void, from: Place, at: Place, pixels: readonly Pixel[]): Promise<Colours> {
+async function seePixels(change: (home: any) => void, from: Place, at: Place, pixels: readonly Pixel[], openDoors: readonly string[] = []): Promise<Colours> {
   const browser = await openHidden();
   let colours: Colours = [];
   try {
     const page = await browser.newPage({ viewport: SIZE });
     await withHome('plain', change, async (address) => {
-      const picture = await lookAt(page, address, from, at);
+      const picture = await lookAt(page, address, from, at, openDoors);
       colours = await readPixels(page, picture, pixels);
     });
   } finally {
@@ -54,6 +54,19 @@ test('a mirror shows edges sharp, straight and in their place', async () => {
   });
   const seen = (await seePixels(furnish, from!, at!, edges)).map(isRed);
   expect(seen).toEqual(edges.map((_, index) => index % 4 === 1 || index % 4 === 2));
+});
+
+test('a mirror shows the next room as soon as its door opens', async () => {
+  const [from, at]: readonly Place[] = [[2.5, 1.5, 1], [0, 1.25, 1.25]];
+  const change = (home: any): void => {
+    furnish(home);
+    home.openings = home.openings.map((opening: any) => (opening.id === 'between' ? { ...opening, kind: 'door', hinge: 'end', swing: 'out' } : opening));
+    home.items = [{ ...MIRROR, at: [0.015, 1.1], turn: -90, make: { ...MIRROR.make, width: 1.5 } }, { ...CUPBOARD, room: 'side', at: [7.88, 2], turn: 90 }];
+  };
+  const places = [0.35, 0.6].flatMap((y) => [1.9, 2.1].map((z) => findPixel([-7.65, y, z], from!, at!)!));
+  const [shut, open] = [await seePixels(change, from!, at!, places), await seePixels(change, from!, at!, places, ['between'])];
+  expect(shut.map(isRed)).toEqual(places.map(() => false));
+  expect(open.map(isRed)).toEqual(places.map(() => true));
 });
 
 test('a window is reflected in a shiny floor below the real one', async () => {
