@@ -26,6 +26,10 @@ export interface Engine {
   resize(size: PictureSize): void;
 }
 
+export interface Choices {
+  readonly hasContactShading?: boolean;
+}
+
 const FARTHEST_TAP = 4;
 
 export function lookFrom(position: Vec3, target: Vec3): View {
@@ -33,14 +37,14 @@ export function lookFrom(position: Vec3, target: Vec3): View {
   return { position, yaw: Math.atan2(-x, -z), pitch: Math.atan2(y, Math.hypot(x, z)) };
 }
 
-export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, size: PictureSize, load: LoadFile, tell: Tell = () => {}): Promise<Engine> {
+export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, size: PictureSize, load: LoadFile, tell: Tell = () => {}, choices: Choices = {}): Promise<Engine> {
   const loading = createLoading({ building: 1, furniture: 3, physics: 2, drawing: 3, picture: 4 }, tell);
   const building = await loading.run('building', () => buildHome(home));
   const furniture = await loading.run('furniture', (tellShare) => loadFurniture(home, load, tellShare));
   const blocks = buildSolids(home, building.holes);
   const [world, drawing] = await Promise.all([
     loading.run('physics', () => createWorld([...blocks, ...furniture.placed.flatMap(buildItemBlocks)], building.swings)),
-    loading.run('drawing', () => loadLight(home, load).then((light) => createDrawing(canvas, { home, building, blocks, furniture, light }, size, load))),
+    loading.run('drawing', () => loadLight(home, load).then((light) => createDrawing(canvas, { home, building, blocks, furniture, light, ...choices }, size, load))),
   ]);
   const walker = createWalker(world, chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));

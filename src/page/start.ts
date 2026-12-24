@@ -75,8 +75,8 @@ async function start(): Promise<void> {
   if (!navigator.gpu) throw new Error('This browser cannot show the home, because it has no WebGPU. Try a current version of Chrome, Edge or Safari.');
   const loading = createLoading({ home: 1, engine: 9 }, overlay.tell);
   const home = await loading.run('home', loadHome);
-  const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), loadFile, tell));
   const query = new URLSearchParams(location.search);
+  const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), loadFile, tell, { hasContactShading: query.get('contact') !== 'off' }));
   const [from, look] = [readPlace(query, 'from'), readPlace(query, 'look')];
   if (query.has('speed')) await showSpeed(engine);
   else if (from && look) await holdStill(engine, lookFrom(from, look));
