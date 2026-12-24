@@ -40,9 +40,15 @@ const DARK: Colour = [0, 0, 0];
 const sumOf = (colours: readonly Colour[]): Colour => colours.reduce(([r, g, b], [red, green, blue]) => [r + red, g + green, b + blue], DARK);
 
 export function findMissing(parts: readonly Share[], even: Colour): Colour {
-  const lost = sumOf(parts.map(({ average: [red, green, blue], share }): Colour => [red * (1 - share), green * (1 - share), blue * (1 - share)]));
+  const lost = sumOf(parts.map(({ average, share }) => scale(average, 1 - share)));
   return lost.map((part, channel) => (even[channel]! > 0 ? part / even[channel]! : 0)) as unknown as Colour;
 }
+
+const scale = ([red, green, blue]: Colour, by: number): Colour => [red * by, green * by, blue * by];
+
+export type Scaled = readonly [average: Colour, share: Colour];
+
+export const addLight = (parts: readonly Scaled[]): Colour => sumOf(parts.map(([average, share]): Colour => [average[0] * share[0], average[1] * share[1], average[2] * share[2]]));
 
 function createPlainRoomLight(): RoomLight {
   const plain = createPlainLight();
@@ -104,7 +110,10 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
     return vertexStage(addIn(room, 'inCorners')).mul(relief.x.div(relief.y.max(FAINT)).clamp(...LEAST_AND_MOST));
   };
   return {
-    averageIn: (room) => sumOf((lit.get(room)?.parts ?? []).map(({ average: [red, green, blue], strength }): Colour => (strength ? [red * strength.value.x, green * strength.value.y, blue * strength.value.z] : [red, green, blue]))),
+    averageIn: (room) => {
+      const { parts, evenAverage, missing } = lit.get(room)!;
+      return addLight([...parts.map(({ average, reach, strength }): Scaled => [average, strength ? scale(strength.value.toArray(), reach.value) : [reach.value, reach.value, reach.value]]), [evenAverage, missing.value.toArray()]]);
+    },
     outside: daylight[0]?.layer.onSurfaces ?? vec3(0),
     onSurfaces: (room) => surfaces.get(room)!,
     onFurniture: (room) => furniture.get(room)!,
