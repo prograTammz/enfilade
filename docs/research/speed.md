@@ -124,3 +124,25 @@ Standing still, at 3840 x 2160, averaging included:
 | Sofa, glass table and curtains | 8.1 ms, was 9.8 ms | 10.4 ms | 135 ms |
 
 The page was ready after 2.2 to 2.4 seconds.
+
+## Checkpoint A, 24 December 2026: lamps, wear, relief and light through curtains
+
+The same laptop and browser, on battery, with the same 20 second walk. These numbers count when the graphics chip finished each picture. They were taken before the last two changes of colour, which add almost no work.
+
+| Time of day | Drawn at | Finished a second | Over 12.5 ms after the one before | Longest wait | Our own work, most |
+|---|---|---|---|---|---|
+| Late afternoon | 1920 x 1080 | 120 | 22 of 2639 | 20.3 ms | 3.1 ms |
+| Late afternoon | 1920 x 1080 | 120 | 10 of 2619 | 15.3 ms | 5.1 ms |
+| Late afternoon | 1920 x 1080 | 120 | 8 of 2639 | 16.4 ms | 2.7 ms |
+| Night, one lamp | 1920 x 1080 | 119.2 | 18 of 2621 | **78.3 ms** | 7 ms |
+| Night, one lamp | 1920 x 1080 | 119.7 | 14 of 2632 | **79 ms** | 5.6 ms |
+| Night, one lamp | 1920 x 1080 | 120.1 | 12 of 2640 | 18.9 ms | 2.7 ms |
+| Night, one lamp | 1920 x 1080 | 120 | 5 of 2562 | 17.3 ms | 2.7 ms |
+| Late afternoon | 3840 x 2160 | 118.4 | 7 of 2606 | 17.7 ms | 3.1 ms |
+| Late afternoon | 3840 x 2160 | 118.7 | 2 of 2611 | 16.5 ms | 2.8 ms |
+| Late afternoon | 3840 x 2160 | 118.5 | 2 of 2609 | 13.8 ms | 2.9 ms |
+| Night, one lamp | 3840 x 2160 | 120 | 5 of 2639 | 23.9 ms | 2.8 ms |
+
+- By day all three runs pass: at least 118 pictures a second at 1080p, and no wait over 25 ms.
+- **At night two of four runs stopped once for about 78 ms.** That is over the limit. It happened at different moments of the walk, with our own work under 2 ms, while the laptop was also busy with its own tasks. We have not proven the cause.
+- By day at 3840 x 2160 the chip is close to its limit. Checkpoint 5 still reached 120 there.
