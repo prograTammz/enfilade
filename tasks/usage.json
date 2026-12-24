@@ -6,5 +6,6 @@
   { "work": "Phase 3: tasks 12, 13 and 15, importing, placing and making furniture", "date": "2026-12-23", "fiveHourPercent": { "before": 49, "after": 83 }, "weeklyPercent": { "before": 27, "after": 31 } },
   { "work": "Phase 3: tasks 16 and 17, books and bathroom fittings", "date": "2026-12-24", "fiveHourPercent": { "before": 0, "after": 13 }, "weeklyPercent": { "before": 32, "after": 34 } },
   { "work": "Glass table, floor lamp and large mirror, for task 18", "date": "2026-12-24", "fiveHourPercent": { "before": 13, "after": 15 }, "weeklyPercent": { "before": 34, "after": 34 } },
-  { "work": "Phase 4: task 14, light on furniture. The 5-hour window reset during it", "date": "2026-12-24", "fiveHourPercent": { "before": 17, "after": 3 }, "weeklyPercent": { "before": 35, "after": 38 } }
+  { "work": "Phase 4: task 14, light on furniture. The 5-hour window reset during it", "date": "2026-12-24", "fiveHourPercent": { "before": 17, "after": 3 }, "weeklyPercent": { "before": 35, "after": 38 } },
+  { "work": "Phase 4: task 18, the whole apartment, and checkpoint 4", "date": "2026-12-24", "fiveHourPercent": { "before": 3, "after": 21 }, "weeklyPercent": { "before": 38, "after": 40 } }
 ]

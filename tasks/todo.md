@@ -188,11 +188,12 @@ Basin, toilet, tap and glass shower screen, generated at standard sizes.
 
 ### Task 18: The whole apartment
 The scene file for the test home, with everything in the spec's table.
-- [ ] `enfilade check homes/apartment` finds no problems
-- [ ] Every room is reachable, with at least one gap 70 cm wide
-- [ ] Engine tests still pass with the apartment deleted
+- [x] `enfilade check homes/apartment` finds no problems
+- [x] Every room is reachable, with at least one gap 70 cm wide
+- [x] Engine tests still pass with the apartment deleted
 
 **Verify:** scripted walk through every room, and a picture of each.
+**Result:** 40 items and 215 books, see [checkpoint 4](../docs/reference/checkpoint-4.md). The scripted visitor got stuck behind the dining chairs at first, so the table was moved.
 **Needs:** 8, 11, 14, 15, 16, 17. **Files:** `homes/apartment/home.json`, its light files, `e2e/apartment.test.ts`. **Size:** M
 
 ### Checkpoint 4
