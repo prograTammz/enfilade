@@ -48,8 +48,8 @@ function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: ProbeL
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(places, 2));
     if (colours) geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
     geometry.setIndex([...indices]);
-    const mesh = new THREE.InstancedMesh(geometry, findMaterial(name, look, colours !== undefined, placed.item.room), 1);
-    mesh.setMatrixAt(0, findPlace(placed));
+    const mesh = new THREE.Mesh(geometry, findMaterial(name, look, colours !== undefined, placed.item.room));
+    mesh.applyMatrix4(findPlace(placed));
     mesh.name = placed.item.id;
     shade(mesh, [placed], light);
     if (look !== undefined) mesh.layers.disable(SHADOW_LAYER);
