@@ -1,13 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { cameraViewMatrix, float, materialColor, normalView, normalViewGeometry, normalWorldGeometry, output, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import { drawLetters, LETTERS_SIZE } from '../asset-pipeline/letters.ts';
 import type { Corners } from './flat-mirror.ts';
 import type { FindMaterial } from './materials.ts';
 import { findFacesOf, type Mirrors } from './mirrors.ts';
+import { openModel } from './models.ts';
 import { ROOM_NUMBER } from './probe-light.ts';
 import type { Reflections } from './reflections.ts';
 import type { RoomLight } from './room-light.ts';
@@ -31,7 +30,7 @@ const INK_ROUGHNESS = 0.55;
 const GLASS_SHINE = 0.04;
 const ABOVE = 0.002;
 
-function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Matrix4 {
+export function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Matrix4 {
   return new THREE.Matrix4().set(cos, 0, -sin, at[0], 0, 1, 0, low, sin, 0, cos, at[1], 0, 0, 0, 1);
 }
 
@@ -110,7 +109,6 @@ function createPrint(): THREE.MeshStandardNodeMaterial {
 }
 
 export async function buildFurniture({ placed, files, made }: Furniture, light: RoomLight, sun: SunLight, reflections: Reflections, mirrors: Pick<Mirrors, 'add'>, findOwn: FindMaterial): Promise<readonly THREE.Mesh[]> {
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => `${item.model} ${item.room}`)];
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
   const findMaterial: FindMadeMaterial = (name, look, isColoured, room) => {
@@ -130,13 +128,9 @@ export async function buildFurniture({ placed, files, made }: Furniture, light: 
   const built = await Promise.all(
     groups.map(async ([, group]) => {
       const { model, room } = group[0]!.item as { readonly model: string; readonly room: string };
-      const { scene } = await loader.parseAsync(files.get(model)!.buffer, '');
-      scene.updateMatrixWorld(true);
       const parts: THREE.Mesh[] = [];
-      scene.traverse((part) => {
-        if (!(part instanceof THREE.Mesh)) return;
+      for (const part of await openModel(files.get(model)!)) {
         const geometry = part.geometry as THREE.BufferGeometry;
-
         const material = takeMaterial(part.material as THREE.MeshStandardMaterial, light.onFurniture(room), sun, reflections.in(room));
         const glass = findFacesOf(geometry, material, part.matrixWorld);
         const isMirror = glass.length > 0;
@@ -147,7 +141,7 @@ export async function buildFurniture({ placed, files, made }: Furniture, light: 
           if (isMirror) mirrors.add(mesh, glass.map((corners) => moveCorners(corners, findPlace(some[0]!))), room);
           parts.push(shade(mesh, some, light));
         }
-      });
+      }
       return parts;
     }),
   );
