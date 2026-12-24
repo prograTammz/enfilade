@@ -8,7 +8,7 @@ import { liftOntoCurve } from './lift.ts';
 import { findPlace, type FindPieces, type Piece } from './pieces.ts';
 
 export interface ItemLightLayout {
-  readonly starts: ReadonlyMap<string, readonly number[]>;
+  readonly starts: ReadonlyMap<string, readonly (number | undefined)[]>;
   readonly count: number;
 }
 
@@ -28,7 +28,8 @@ const isLarge = ({ columns: { cell, wide, deep, top } }: PlacedItem): boolean =>
 
 export function layOutItemLight(placed: readonly PlacedItem[], piecesOf: FindPieces): ItemLightLayout {
   let count = 0;
-  const starts = new Map(placed.filter(isLarge).map((one) => [one.item.id, piecesOf(one).map(({ geometry }) => {
+  const starts = new Map(placed.filter(isLarge).map((one) => [one.item.id, piecesOf(one).map(({ geometry, part }) => {
+    if (part?.isInside) return undefined;
     count += geometry.getAttribute('position').count;
     return count - geometry.getAttribute('position').count;
   })] as const));
