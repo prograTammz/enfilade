@@ -71,9 +71,10 @@ Bulbs, spots and strips with real strength and colour, through a shade or bare.
 
 ### Task 2.8: Skirting boards, frames and window handles
 The building gets the parts every real room has.
-- [ ] Skirting boards follow every wall and stop at doors, without gaps in corners
-- [ ] Doors and windows have frames, windows have sills and handles
-- [ ] Sizes and materials come from the home file, with sensible values when it says nothing
+- [x] Skirting boards follow every wall and stop at doors, without gaps in corners
+- [x] Doors and windows have frames, windows have sills and handles
+- [x] Sizes and materials come from the home file, with sensible values when it says nothing
+- [ ] `enfilade check` says when furniture stands in a skirting board. The bookshelves and the hallway table are about 4 mm inside one
 
 **Verify:** unit tests for corners and openings, `enfilade check`, and pictures.
 **Needs:** nothing. **Files:** `src/home-builder/trim.ts`, `src/home-builder/frames.ts`, `src/home-builder/build-home.ts`, `src/scene-contract/home.ts`, tests. **Size:** M
@@ -89,19 +90,19 @@ Small things at the right height, and no edge that is perfectly sharp.
 
 ### Task 2.10: Hard surfaces up close
 Paint, wood, tiles, metal and leather look used, near and far.
-- [ ] A floor or wall shows no repeating pattern across a room
-- [ ] At 30 cm a surface is still sharp
-- [ ] Shine varies with wear and smudges, and the amount is one number in the home file
+- [x] A floor or wall shows no repeating pattern across a room
+- [x] At 30 cm a surface is still sharp
+- [x] Shine varies with wear and smudges, and the amount is one number in the home file
 
 **Verify:** a repeat test on a large floor, close-up pictures, and speed before and after.
 **Needs:** 2.5. **Files:** `src/rendering/materials.ts`, `src/rendering/wear.ts`, `src/scene-contract/home.ts`, tests. **Size:** M
 
 ### Task 2.11: Cloth and thin things
 Fuzz on fabric, and light through curtains, lampshades and leaves.
-- [ ] Fabric is lighter at its outline, as real cloth is
-- [ ] A leaf or curtain with light behind it glows in its own colour
-- [ ] Wood, metal and plaster do not change
-- [ ] A throw bends over an edge in one soft curve, without small steep creases (seen in the night pictures of 24 December)
+- [x] Fabric is lighter at its outline, as real cloth is
+- [x] A leaf or curtain with light behind it glows in its own colour
+- [x] Wood, metal and plaster do not change
+- [x] A throw bends over an edge in one soft curve, without small steep creases (seen in the night pictures of 24 December)
 
 **Verify:** browser tests on fixtures, and before and after pictures.
 **Needs:** 2.10. **Files:** `src/rendering/cloth-look.ts`, `src/rendering/thin.ts`, `src/rendering/furniture.ts`, tests. **Size:** M
