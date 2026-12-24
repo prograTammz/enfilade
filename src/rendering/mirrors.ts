@@ -65,7 +65,7 @@ export function findFacesOf(geometry: THREE.BufferGeometry, material: Finish, pl
 
 export function createMirrors(renderer: THREE.WebGPURenderer, scene: THREE.Scene, rooms: readonly Room[], { holes, swings }: Building): Mirrors {
   const mirrors: Mirror[] = [];
-  const picture = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, samples: SHARP_SAMPLES });
+  const picture = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, samples: SHARP_SAMPLES });
   picture.scissorTest = true;
   const [mirrored, eye, buffer, toScreen] = [new THREE.Camera(), new THREE.Vector3(), new THREE.Vector2(), new THREE.Matrix4()];
   mirrored.matrixWorldAutoUpdate = false;
