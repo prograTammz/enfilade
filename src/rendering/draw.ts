@@ -98,7 +98,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
 
   const camera = new THREE.PerspectiveCamera(USUAL_VIEW, 1, 0.03, 100);
   camera.rotation.order = 'YXZ';
-  const shading = createContactShading(renderer, scene, camera, pieces.map(({ material }) => material as THREE.Material).filter(({ alphaTest }) => alphaTest > 0));
+  const shading = createContactShading(renderer, scene, camera, pieces);
   const chosen = hasContactShading ? 1 : 0;
 
   const aim = ({ position, yaw, pitch }: View): void => {

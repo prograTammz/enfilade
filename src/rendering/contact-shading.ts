@@ -35,7 +35,15 @@ class SmallShade extends GTAONode {
   }
 }
 
-export function createContactShading(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, cutOut: readonly THREE.Material[]): ContactShading {
+function cutOutPlainly({ map, alphaMap, alphaTest, opacity }: THREE.MeshStandardMaterial): THREE.Material {
+  return Object.assign(new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, map, alphaMap, alphaTest, opacity }), { allowOverride: false });
+}
+
+export function createContactShading(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, pieces: readonly THREE.Mesh[]): ContactShading {
+  const cutOut = pieces.flatMap((mesh) => {
+    const own = mesh.material as THREE.MeshStandardMaterial;
+    return own.alphaTest > 0 ? [{ mesh, own, plainly: cutOutPlainly(own) }] : [];
+  });
   const depth = new THREE.DepthTexture(1, 1);
   const distances = new THREE.RenderTarget(1, 1, { count: 0, depthTexture: depth });
   const plain = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
@@ -98,9 +106,9 @@ export function createContactShading(renderer: THREE.WebGPURenderer, scene: THRE
       smooth.setSize(...rough.size);
       renderer.transparent = false;
       renderer.setRenderTarget(distances);
-      for (const material of cutOut) material.allowOverride = false;
+      for (const { mesh, plainly } of cutOut) mesh.material = plainly;
       drawPlainly(scene, plain, () => renderer.render(scene, camera));
-      for (const material of cutOut) material.allowOverride = true;
+      for (const { mesh, own } of cutOut) mesh.material = own;
       renderer.transparent = true;
       renderer.setRenderTarget(smooth);
       sheet.render(renderer);
