@@ -43,10 +43,10 @@ test('patches grow until they fit', () => {
   expect(Math.max(...patches[0]!)).toBe(count - 1);
 });
 
-test('a few triangles speak for each patch', () => {
+test('two triangles share the halves of a patch, and a lone one takes both', () => {
   const crowd = shapeOf(Array.from({ length: 50 }, (_, index) => [corner(index * 0.001, 0.01), corner(index * 0.001 + 0.001, 0.01), corner(index * 0.001, 0.02)] as const));
   const lonely = shapeOf([[corner(3, 3), corner(3.01, 3), corner(3, 3.01)]]);
   const { speakers, count } = layOutPatches([crowd, lonely], 300, 100);
   expect(count).toBe(2);
-  expect(speakers.map((all) => all.reduce((sum, one) => sum + one, 0))).toEqual([2, 1]);
+  expect(speakers.map((all) => [...all].filter((halves) => halves > 0))).toEqual([[1, 2], [3]]);
 });

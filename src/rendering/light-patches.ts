@@ -51,7 +51,7 @@ function chooseSpeakers(patches: readonly Uint32Array[], count: number): readonl
     const place = passed[patch]!;
     passed[patch] = place + 1;
     const turn = (step: number): number => Math.floor(((step + 0.5) * sizes[patch]!) / SPEAKERS);
-    return Array.from({ length: SPEAKERS }, (_, step) => turn(step)).includes(place) ? 1 : 0;
+    return Array.from({ length: SPEAKERS }, (_, step) => (turn(step) === place ? 1 << step : 0)).reduce((sum, half) => sum + half);
   }));
 }
 
