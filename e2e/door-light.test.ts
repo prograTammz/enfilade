@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { bake } from '../src/agent-tools/bake.ts';
 import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
-import { copyHome, lookAt } from './homes.ts';
+import { copyHome, lookAt, withHome } from './homes.ts';
 import { readPixels } from './pictures.ts';
 import { brightness, findPixel, SIZE, spread, type Place } from './places.ts';
 
@@ -34,3 +34,23 @@ test('a closed door keeps every trace of the sun out of the room behind it', () 
       await Promise.all([browser.close(), served.close()]);
     }
   }));
+
+test('no light comes in around a closed front door', async () => {
+  const browser = await openHidden();
+  try {
+    const page = await browser.newPage({ viewport: SIZE });
+    await withHome('sunny', (home) => Object.assign(home, { items: [] }), async (address) => {
+      const [end, top] = [1.4, 2.1];
+      for (const [from, at, places] of [
+        [[4.2, 1.2, end - 0.002], [5, 1.2, end - 0.002], spread(end - 0.03, end + 0.03, 60).map((z): Place => [5, 1.2, z])],
+        [[4.2, 0.3, 1], [5, 0.02, 1], spread(0.001, 0.03, 40).map((y): Place => [5, y, 1])],
+        [[4.2, top - 0.002, 1], [5, top - 0.002, 1], spread(top - 0.03, top + 0.03, 60).map((y): Place => [5, y, 1])],
+      ] as const) {
+        const seen = (await readPixels(page, await lookAt(page, address, from, at), places.map((place) => findPixel(place, from, at)!))).map(brightness);
+        expect(Math.max(...seen) / seen.toSorted((a, b) => a - b)[seen.length >> 1]!).toBeLessThan(1.1);
+      }
+    });
+  } finally {
+    await browser.close();
+  }
+});
