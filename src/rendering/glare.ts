@@ -22,8 +22,6 @@ const TAN = Math.tan((WIDEST * Math.PI) / 180);
 
 type Number = THREE.Node<'float'>;
 
-export const veilAt = (degreesAway: number, light: number, size: number): number => Math.max(SPREAD * light * (1 / (degreesAway ** 2 + size ** 2) - 1 / (WIDEST ** 2 + size ** 2)), 0);
-
 export function createGlares(lamps: readonly Shining[], colourOf: (material: string) => Colour, distances: THREE.Texture): Glares {
   const glares = lamps.map(({ lamp, strength }) => {
     const { at, radius, shades } = lamp;
