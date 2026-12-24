@@ -4,6 +4,7 @@ import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import type { Item } from '../scene-contract/home.ts';
 import { drawLetters, LETTERS_SIZE } from '../asset-pipeline/letters.ts';
+import { addFuzz } from './cloth-look.ts';
 import type { Corners } from './flat-mirror.ts';
 import type { FindMaterial } from './materials.ts';
 import { findFacesOf, type Mirrors } from './mirrors.ts';
@@ -91,9 +92,9 @@ export async function buildFurniture(furniture: Furniture, light: RoomLight, sun
   const { starts } = layOutItemLight(placed, piecesOf);
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
   const lightFor = (room: string, hasOwnLight: boolean, seen: Seen): THREE.Node<'vec3'> => (hasOwnLight ? light.onLargeItems(room, seen) : light.onFurniture(room));
-  const findMaterial: FindMadeMaterial = ({ material: name, look, glow, colours }, { id, room }, hasOwnLight) => {
+  const findMaterial: FindMadeMaterial = ({ material: name, look, glow, feel, colours }, { id, room }, hasOwnLight) => {
     const shining = glow && lamps.find(({ lamp }) => lamp.lamp.item === id);
-    const key = `${look === 'print' ? '' : name} ${look} ${colours !== undefined} ${room} ${hasOwnLight} ${shining ? `${glow} ${id}` : ''}`;
+    const key = `${look === 'print' ? '' : name} ${look} ${feel} ${colours !== undefined} ${room} ${hasOwnLight} ${shining ? `${glow} ${id}` : ''}`;
     const known = lit.get(key);
     if (known) return known;
     const material = look === 'print' ? createPrint() : findOwn(name).clone();
@@ -103,6 +104,7 @@ export async function buildFurniture(furniture: Furniture, light: RoomLight, sun
     keepSunnySidesLit(material, sun);
     if (look === 'sheer') letLightThrough(material);
     if (look === 'glass') makeClear(material);
+    if (feel === 'cloth') addFuzz(material);
     if (shining) (glow === 'bulb' ? shineAsBulb : shineAsCloth)(material, shining);
     lit.set(key, material);
     return material;

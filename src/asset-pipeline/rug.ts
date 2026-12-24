@@ -47,5 +47,5 @@ export function makeRug({ width, depth, thickness, material }: Rug, seed: string
   );
   const [x, z] = [width / 2 - CORNER / 2, depth / 2 - CORNER / 2];
   const below = [-x, 0, -z, x, 0, -z, x, 0, z, -x, 0, z];
-  return [top, { material, positions: below, normals: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], places: [0, 0, width, 0, width, depth, 0, depth], indices: [0, 1, 2, 0, 2, 3] }];
+  return [{ ...top, feel: 'cloth' }, { material, positions: below, normals: [0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0], places: [0, 0, width, 0, width, depth, 0, depth], indices: [0, 1, 2, 0, 2, 3] }];
 }

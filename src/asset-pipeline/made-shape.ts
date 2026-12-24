@@ -5,6 +5,7 @@ export interface MadePart {
   readonly material: string;
   readonly look?: 'sheer' | 'hidden' | 'print' | 'glass';
   readonly glow?: 'bulb' | 'shade';
+  readonly feel?: 'cloth';
   readonly positions: readonly number[];
   readonly normals: readonly number[];
   readonly places: readonly number[];

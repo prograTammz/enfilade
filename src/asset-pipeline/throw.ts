@@ -60,5 +60,5 @@ export function makeThrow({ width, depth, material }: Throw, { id, at, turn }: I
     ...Array.from({ length: rows - 1 }, (_, row) => [0, rows - 2 - row] as const),
   ];
   const hem = buildSheet(material, rim.length, 2, (index, side) => pointAt(...rim[index]!, side * THICKNESS), (index, side) => [index * SPACING, side * THICKNESS]);
-  return [outer, under, hem];
+  return [outer, under, hem].map((part) => ({ ...part, feel: 'cloth' }));
 }
