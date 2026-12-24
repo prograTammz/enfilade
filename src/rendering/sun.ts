@@ -7,7 +7,7 @@ import { towardsSun } from '../scene-contract/sun.ts';
 export const SHADOW_LAYER = 1;
 
 const STRENGTH = 20;
-const HAZE = [0.06, 0.076, 0.168] as const;
+const HAZE = [0.06, 0.099, 0.197] as const;
 const SHADOW_TEXEL = 0.007;
 const LARGEST_SHADOW = 4096;
 const SMALLEST_SHADOW = 256;
