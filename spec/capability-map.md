@@ -1,12 +1,16 @@
 # Capability map: Enfilade V1
 
-Status: **approved 23 December 2026,** and updated the same day after the [slice 0 results](../docs/research/slice-0-results.md). Each slice gets one spec before it is built, covering its part of each module. Intent: [v1-interiors.md](../docs/intent/v1-interiors.md).
+Status: **approved 23 December 2026,** and updated the same day after the [slice 0 results](../docs/research/slice-0-results.md). Widened on 24 December 2026 by the approved [plan for specs, films and huge detail](proposal-films-and-detail.md). Each slice gets one spec before it is built, covering its part of each module. Intent: [v1-interiors.md](../docs/intent/v1-interiors.md).
 
 ## Position
 
 Pascal Editor already lets agents model buildings. This engine does not rebuild that editor. It is what turns a described home into a place that looks real, behaves physically and is easy to move through, and it lets an agent prove that all three are true.
 
 It keeps its own small scene format, so an agent can start from a brief alone. It can also import Pascal scenes.
+
+## Main rule
+
+The agent writes a spec, the engine does the rest. Agents only write data. Everything the engine prepares can be deleted and made again. The [wider plan](proposal-films-and-detail.md) says how the engine decides what to prepare and what to do live.
 
 ## Modules
 
@@ -20,7 +24,8 @@ It keeps its own small scene format, so an agent can start from a brief alone. I
 | `physics` | Resting, colliding and moving furniture, working doors, and overlap checks | `runtime`, `home-builder` |
 | `controls` | Turns keyboard, mouse, trackpad and touch into the same few actions | `runtime` |
 | `navigation` | Walking, tap to go, room jumps and the whole-home overview | `controls`, `physics` |
-| `agent-tools` | Command line for agents: run without a window, replay input, take screenshots, read state, measure speed, check every room | all of the above |
+| `direction` | Reads film files, plans camera paths, runs actions on time and waits for the visitor | `scene-contract`, `navigation`, `physics` |
+| `agent-tools` | Command line for agents: run without a window, replay input, take screenshots, write video, read state, measure speed, check every room | all of the above |
 
 Dependencies point one way, with no cycles.
 
@@ -31,12 +36,14 @@ Modules grow in thin slices, not one at a time. `agent-tools` starts in the firs
 | Slice | What you can try at the end | Modules it grows |
 |---|---|---|
 | 0. Risk checks (done) | Measurements only, code thrown away: baked light, phone, headless screenshots, one ThreeRT run | none |
-| 1. The apartment, rough | A whole furnished apartment in afternoon sun, to walk through on laptop and phone. It gets everything ready before you walk in | all nine |
-| 2. Real light | The same apartment from day to lamplight, with light through curtains and opening doors, and a true mirror. Starts by timing a change from day to evening | `rendering` |
-| 3. Things that move | The same apartment, where you can move the sofa and chairs, and light and shadows follow | `physics`, `rendering` |
-| 4. Getting around | Tap to go, room jumps and a whole-home overview | `controls`, `navigation` |
-| 5. Phone quality | The same apartment at full quality and 120 fps on an iPhone 17, on a first visit too | `rendering`, `asset-pipeline` |
-| 6. From a brief | A home built by a fresh agent from one paragraph, then the full blind test | `agent-tools`, `home-builder` |
+| 1. The apartment, rough (built, its proof moved to the end of slice 2) | A whole furnished apartment in afternoon sun, to walk through on laptop and phone. It gets everything ready before you walk in | all but `direction` |
+| 2. [Real light](SPEC-slice-2-real-light.md) | A home that looks real by day and by lamplight, with curtains, a gap under a door and a kitchen built from a spec. New specs light up live, heavy models can be imported, and hidden parts are skipped | all but `direction` |
+| 3. Films and showcases | A product commercial, a walkthrough and a tutorial, each written by an agent and saved as video | `direction`, `agent-tools` |
+| 4. Huge detail | Detail that arrives bit by bit, at full speed | `rendering`, `asset-pipeline` |
+| 5. Things that move | The same apartment, where you can move the sofa and chairs, and light and shadows follow | `physics`, `rendering` |
+| 6. Getting around | Tap to go, room jumps and a whole-home overview | `controls`, `navigation` |
+| 7. Phone quality | The same apartment at full quality and 120 fps on an iPhone 17, on a first visit too | `rendering`, `asset-pipeline` |
+| 8. From a brief | Homes and films made by fresh agents from one paragraph, then the full blind test | `agent-tools`, `home-builder`, `direction` |
 
 ## Success test
 
@@ -46,7 +53,7 @@ That is 30 agent runs, saved for the end of V1. Each slice before that uses the 
 
 ## Test homes
 
-Slices 1 to 5 all use the same complex apartment, so progress is visible and weak spots can't hide. Four rules keep it honest:
+Slices 1 to 7 all use the same complex apartment, so progress is visible and weak spots can't hide. Four rules keep it honest:
 
 1. After each slice, the user writes a surprise home. A fresh agent builds it with the engine frozen.
 2. The engine contains nothing about the apartment. Everything specific lives in its scene file.
@@ -59,4 +66,4 @@ Slices 1 to 5 all use the same complex apartment, so progress is visible and wea
 2. **Physics is shared by walking and furniture,** so what stops a person and what stops a sofa can never disagree.
 3. **Controls know nothing about homes.** That keeps them reusable for ecommerce later.
 4. **Agents only use public tools.** Our own tests go through `agent-tools` too, so a gap there shows up in our work first.
-5. **The building's light is baked once, and furniture is lit by probes.** Furniture can then move with no new bake. The cost is that furniture casts no soft shading by itself, and anything that changes the building's light needs a new bake.
+5. **Light is prepared with the furniture in place, one layer for each source.** This replaces the first decision, which lit the building empty and made rooms look flat. The cost is that the light around a piece must be worked out again when someone moves it, in slice 5.
