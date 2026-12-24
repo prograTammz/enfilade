@@ -122,6 +122,31 @@ for (const one of CASES) {
   });
 }
 
+test('a low sun draws no line below the ceiling', async () => {
+  const browser = await openHidden();
+  try {
+    await Promise.all([[15, 10], [345, 7], [30, 12]].map(async ([compass, height]) => {
+      const page = await browser.newPage({ viewport: SIZE });
+      await withHome('plain', (home) => Object.assign(home, { sun: { compass, height }, items: [] }), async (address) => {
+        const walls: readonly (readonly [string, Place, Place, (along: number, y: number) => Place])[] = [
+          ['west', [1, 2.2, 2.5], [0, 2.69, 2.5], (along, y) => [0, y, along]],
+          ['east', [4, 2.2, 2.5], [5, 2.69, 2.5], (along, y) => [5, y, along]],
+          ['south', [2.5, 2.2, 3], [2.5, 2.69, 4], (along, y) => [along, y, 4]],
+        ];
+        for (const [name, from, at, place] of walls) {
+          const picture = await lookAt(page, address, from, at);
+          const rows = await Promise.all([spread(2.688, 2.699, 6), [2.64]].map((ups) => readPixels(page, picture, ups.flatMap((y) => spread(1.9, 3.1, 120).map((along) => findPixel(place(along, y), from, at)!)))));
+          const [strip, below] = rows.map((colours) => colours.map(brightness)) as [number[], number[]];
+          expect(Math.max(...strip), `sun ${compass}, ${height}, ${name} wall`).toBeLessThan(Math.max(...below) + 12);
+        }
+      });
+      await page.close();
+    }));
+  } finally {
+    await browser.close();
+  }
+});
+
 test('opening a door lets the sun into the room behind it', async () => {
   const browser = await openHidden();
   try {
