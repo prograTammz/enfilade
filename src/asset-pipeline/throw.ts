@@ -3,19 +3,41 @@ import { cellCentre, spansAt, type PlacedItem } from '../home-builder/items.ts';
 import { createNoise } from '../home-builder/seeded.ts';
 import type { Item, Throw } from '../scene-contract/home.ts';
 import { wayOf } from '../scene-contract/turn.ts';
-import { dropCloth } from './cloth.ts';
+import { dropCloth, type SpansAt } from './cloth.ts';
 import { buildSheet, type MadePart } from './made-shape.ts';
 
 const SPACING = 0.025;
 const GAP = 0.009;
 const THICKNESS = 0.006;
+const NOTHING = -1;
+const BEND = 0.025;
+const STEP = 0.005;
+const FARTHEST = 100_000;
+const AROUND = [0, 1 / 3, 2 / 3, 1].flatMap((share) =>
+  Array.from({ length: share === 0 ? 1 : 12 }, (_, index) => {
+    const [distance, angle] = [share * BEND, (index * Math.PI) / 6];
+    return { x: Math.cos(angle) * distance, z: Math.sin(angle) * distance, drop: BEND - Math.sqrt(BEND * BEND - distance * distance) };
+  }),
+);
+
+function roundEdges(topAt: (x: number, z: number) => number): SpansAt {
+  const known = new Map<number, readonly Span[]>();
+  return (x, z) => {
+    const [column, row] = [Math.round(x / STEP), Math.round(z / STEP)];
+    const key = column * FARTHEST + row;
+    const before = known.get(key);
+    if (before) return before;
+    const top = AROUND.reduce((most, way) => Math.max(most, topAt(column * STEP + way.x, row * STEP + way.z) - way.drop), NOTHING);
+    const spans: readonly Span[] = top > 0 ? [[NOTHING, top]] : [];
+    known.set(key, spans);
+    return spans;
+  };
+}
 
 export function makeThrow({ width, depth, material }: Throw, { id, at, turn }: Item, onto: PlacedItem): readonly MadePart[] {
   const [cos, sin] = wayOf(turn);
-  const solidBelow = (x: number, z: number): readonly Span[] => {
-    const top = spansAt(onto, [at[0] + cos * x - sin * z, at[1] + sin * x + cos * z]).at(-1);
-    return top ? [[-1, top[1]]] : [];
-  };
+  const topAt = (x: number, z: number): number => spansAt(onto, [at[0] + cos * x - sin * z, at[1] + sin * x + cos * z]).at(-1)?.[1] ?? NOTHING;
+  const solidBelow = roundEdges(topAt);
   const reach = Math.sqrt(width * width + depth * depth) / 2;
   const { wide, spans: all } = onto.columns;
   const highest = all.reduce((most, own, index) => {

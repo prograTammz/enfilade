@@ -68,5 +68,22 @@ describe('a throw on a sofa', () => {
     expect(Math.abs(lengths.reduce((sum, length) => sum + length, 0) / lengths.length / 0.025 - 1)).toBeLessThan(0.1);
   });
 
+  test('bends softly: hardly any thread turns sharply into the next', () => {
+    const points = corners(parts[0]!);
+    const columns = Math.round(1.1 / 0.025) + 1;
+    const turnAt = (index: number, step: number): number => {
+      const [before, here, after] = [points[index - step]!, points[index]!, points[index + step]!];
+      const [into, out] = [here.map((part, axis) => part - before[axis]!), after.map((part, axis) => part - here[axis]!)] as const;
+      return (Math.acos(Math.min(into.reduce((sum, part, axis) => sum + part * out[axis]!, 0) / (Math.hypot(...into) * Math.hypot(...out)), 1)) * 180) / Math.PI;
+    };
+    const turns = points.flatMap((_, index) => [
+      ...(index % columns > 0 && index % columns < columns - 1 ? [turnAt(index, 1)] : []),
+      ...(index >= columns && index < points.length - columns ? [turnAt(index, columns)] : []),
+    ]);
+    const sorted = turns.toSorted((a, b) => a - b);
+    expect(sorted[Math.floor(sorted.length * 0.95)]!).toBeLessThan(40);
+    expect(sorted[Math.floor(sorted.length * 0.99)]!).toBeLessThan(60);
+  });
+
   test('falls the same way every time', () => expect(drape().parts).toEqual(parts));
 });

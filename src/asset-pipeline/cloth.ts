@@ -16,8 +16,10 @@ const DRAG = 0.965;
 const GRIP = 0.55;
 const FLOOR = 0.012;
 const FARTHEST_ESCAPE = 0.2;
-const ESCAPE_STEP = 0.01;
+const ESCAPE_STEP = 0.004;
 const LAST_PASSES = 6;
+const SMOOTHING = 12;
+const SOFTNESS = 0.5;
 const WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]] as const;
 
 const findBlock = (spans: readonly Span[], y: number, gap: number): Span | undefined => spans.find(([low, high]) => y > low - gap && y < high + gap);
@@ -57,7 +59,7 @@ export function dropCloth(width: number, depth: number, spacing: number, gap: nu
   };
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      for (const [right, down, stiffness] of [[1, 0, 0.5], [0, 1, 0.5], [1, 1, 0.25], [-1, 1, 0.25], [2, 0, 0.08], [0, 2, 0.08]] as const) tie(column, row, right, down, stiffness);
+      for (const [right, down, stiffness] of [[1, 0, 0.5], [0, 1, 0.5], [1, 1, 0.25], [-1, 1, 0.25], [2, 0, 0.3], [0, 2, 0.3], [4, 0, 0.06], [0, 4, 0.06]] as const) tie(column, row, right, down, stiffness);
     }
   }
   const before = positions.slice();
@@ -87,6 +89,20 @@ export function dropCloth(width: number, depth: number, spacing: number, gap: nu
       for (const axis of [0, 2]) positions[at + axis]! += (before[at + axis]! - positions[at + axis]!) * GRIP * (Math.abs(before[at + axis]! - positions[at + axis]!) < 0.01 ? 1 : 0);
       before[at + 1] = positions[at + 1]!;
     }
+  }
+  for (let pass = 0; pass < SMOOTHING; pass += 1) {
+    const rough = positions.slice();
+    for (let index = 0; index < count; index += 1) {
+      const [column, row] = [index % columns, Math.floor(index / columns)];
+      const [isInRow, isInColumn] = [column > 0 && column < columns - 1, row > 0 && row < rows - 1];
+      const around = [...(isInRow ? [index - 1, index + 1] : []), ...(isInColumn && (isInRow || column === 0 || column === columns - 1) ? [index - columns, index + columns] : [])];
+      if (around.length === 0) continue;
+      for (let axis = 0; axis < 3; axis += 1) {
+        const mean = around.reduce((sum, other) => sum + rough[other * 3 + axis]!, 0) / around.length;
+        positions[index * 3 + axis] = rough[index * 3 + axis]! + (mean - rough[index * 3 + axis]!) * SOFTNESS;
+      }
+    }
+    for (let at = 0; at < positions.length; at += 3) escape(positions, at, gap, spansAt);
   }
   const middle = new Float64Array(3);
   for (let pass = 0; pass < LAST_PASSES; pass += 1) {
