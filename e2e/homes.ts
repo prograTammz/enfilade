@@ -32,7 +32,7 @@ type Change = (home: Record<string, unknown>) => void;
 
 export const withoutTrim = (change: Change = () => {}): Change => (home) => {
   change(home);
-  for (const room of home['rooms'] as object[]) Object.assign(room, { skirting: null });
+  for (const room of home['rooms'] as object[]) Object.assign(room, { skirting: null, fittings: null });
   for (const opening of home['openings'] as { readonly kind: string }[]) Object.assign(opening, opening.kind === 'window' ? { frame: null } : { casing: null });
 };
 
@@ -54,9 +54,9 @@ export function changeMaterials(model: Buffer, change: (material: Record<string,
   return changed;
 }
 
-export async function lookAt(page: Page, address: string, from: Place, at: Place, openDoors: readonly string[] = []): Promise<Buffer> {
+export async function lookAt(page: Page, address: string, from: Place, at: Place, openDoors: readonly string[] = [], time?: string): Promise<Buffer> {
   const write = ([x, y, z]: Place): string => [x, z, y].join();
-  await page.goto(`${address}/?${new URLSearchParams({ from: write(from), look: write(at), open: openDoors.join() })}`);
+  await page.goto(`${address}/?${new URLSearchParams({ from: write(from), look: write(at), open: openDoors.join(), ...(time ? { time } : {}) })}`);
   const state = await page.waitForFunction(() => document.documentElement.dataset['state'], null, { timeout: 30_000 });
   expect(await state.jsonValue()).toBe('ready');
   return page.screenshot();

@@ -1,4 +1,4 @@
-import { USUAL_SUN, USUAL_TIME, type Basin, type BookPile, type Books, type Casing, type Curtain, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Lamp, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Time, type Toilet, type Window, type WindowFrame } from './home.ts';
+import { USUAL_SUN, USUAL_TIME, type Basin, type BookPile, type Books, type Casing, type Curtain, type Fittings, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Lamp, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Time, type Toilet, type Window, type WindowFrame } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
@@ -37,6 +37,7 @@ const objectOrNull = <T>(meaning: string, example: string, fields: Fields<T>): R
 });
 const point = reader<Point>('a place in metres, such as [3.1, 2.4]', isPoint);
 
+const FITTINGS: Fields<Fittings> = { material: optional(material) };
 const SKIRTING: Fields<Skirting> = { height: optional(metres(0.02, 0.4)), material: optional(material) };
 const CASING: Fields<Casing> = { width: optional(metres(0.02, 0.3)), material: optional(material) };
 const FRAME: Fields<WindowFrame> = { panes: optional(reader('a whole number of panes side by side between 1 and 12', isWhole(1, 12))), material: optional(material) };
@@ -49,6 +50,7 @@ const ROOM: Fields<Room> = {
   walls: optional(material),
   ceiling: optional(material),
   skirting: objectOrNull('skirting boards', '{ "height": 0.08, "material": "trim" }', SKIRTING),
+  fittings: objectOrNull('sockets and switches', '{ "material": "trim" }', FITTINGS),
 };
 
 const CUT = {

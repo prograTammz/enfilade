@@ -5,6 +5,10 @@ export interface Skirting {
   readonly material?: string;
 }
 
+export interface Fittings {
+  readonly material?: string;
+}
+
 export interface Casing {
   readonly width?: number;
   readonly material?: string;
@@ -23,6 +27,7 @@ export interface Room {
   readonly walls?: string;
   readonly ceiling?: string;
   readonly skirting?: Skirting | null;
+  readonly fittings?: Fittings | null;
 }
 
 export interface Texture {
