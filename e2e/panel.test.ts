@@ -3,7 +3,7 @@ import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import { bakeInto, copyHome } from './homes.ts';
 import { photographStill, readPixels, type Pixel } from './pictures.ts';
-import { brightness, SIZE, spread } from './places.ts';
+import { brightness, SIZE, spread, type Place } from './places.ts';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -83,6 +83,39 @@ test('lamps turn on and off in the page, and look as if they had been on from th
         await page.keyboard.press('Space');
         await expect(lamp).toHaveAttribute('aria-checked', 'false');
         expect(difference(off, await measureLight(page)), 'as if off from the start').toBeLessThan(2);
+      } finally {
+        await served.close();
+      }
+    });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a switch on the wall and a tap on a lamp work too, and the panel shows it', async () => {
+  const browser = await openHidden();
+  try {
+    await copyHome('sunny', hangLamps, async (folder) => {
+      const served = await serveHome(folder);
+      try {
+        const page = await browser.newPage({ viewport: SIZE });
+        const [place, plate, bulb]: readonly Place[] = [[4, 1.6, 1.6], [5, 1.05, 1.57], [1.4, 1.47, 2.8]];
+        const stand = (target: Place): string => [place![0], place![2], Math.atan2(place![0] - target[0], place![2] - target[2]), Math.atan2(target[1] - place![1], Math.hypot(target[0] - place![0], target[2] - place![2]))].join();
+        const [use, lamp] = [page.locator('#use'), page.getByRole('switch', { name: 'Reading lamp' })];
+        await page.goto(`${served.address}/?${new URLSearchParams({ time: 'dark', stand: stand(plate!) })}`);
+        await isReady(page);
+        await expect(use).toHaveText('Turn the light on (E)');
+        await page.keyboard.press('e');
+        await expect(use).toHaveText('Turn the light off (E)');
+        await expect(lamp).toHaveAttribute('aria-checked', 'true');
+        await page.mouse.click(SIZE.width / 2, SIZE.height / 2);
+        await expect(lamp).toHaveAttribute('aria-checked', 'false');
+
+        await page.goto(`${served.address}/?${new URLSearchParams({ time: 'dark', stand: stand(bulb!) })}`);
+        await isReady(page);
+        await expect(use).toBeHidden();
+        await page.mouse.click(SIZE.width / 2, SIZE.height / 2);
+        await expect(lamp).toHaveAttribute('aria-checked', 'true');
       } finally {
         await served.close();
       }

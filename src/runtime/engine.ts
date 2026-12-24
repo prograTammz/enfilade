@@ -1,7 +1,9 @@
 import type { Intent } from '../controls/intent.ts';
 import { buildHome } from '../home-builder/build-home.ts';
+import { placeLamps } from '../home-builder/lamps.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import { findDoorAhead } from '../navigation/door-ahead.ts';
+import { findControlAhead, findControlAt, listLightControls, type LightControl } from '../navigation/light-controls.ts';
 import { chooseStart, createWalker, type Start } from '../navigation/walker.ts';
 import { buildItemBlocks, buildSolids } from '../physics/solids.ts';
 import { createWorld } from '../physics/world.ts';
@@ -13,10 +15,7 @@ import { chooseTime, switchesOf } from '../scene-contract/lamps.ts';
 import { loadFurniture } from './load-furniture.ts';
 import { createLoading, type Tell } from './loading.ts';
 
-export interface DoorAhead {
-  readonly id: string;
-  readonly isOpen: boolean;
-}
+export type Ahead = { readonly kind: 'door'; readonly isOpen: boolean } | { readonly kind: 'switch'; readonly isOn: boolean };
 
 export interface LightSwitch {
   readonly id: string;
@@ -26,9 +25,9 @@ export interface LightSwitch {
 export interface Engine {
   walk(intent: Intent, seconds: number): void;
   draw(view: View, openDoors?: readonly string[]): boolean;
-  readonly doorAhead: DoorAhead | null;
-  useDoorAhead(): void;
-  useDoorAt(across: number, up: number): void;
+  readonly ahead: Ahead | null;
+  useAhead(): void;
+  useAt(across: number, up: number): void;
   readonly time: string;
   readonly switches: readonly LightSwitch[];
   turnSwitch(id: string): void;
@@ -62,28 +61,46 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
   const walker = createWalker(world, stand ?? chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));
   const on = new Set(time.on);
+  const controls = listLightControls(furniture.fittings, placeLamps(home.lamps, furniture.placed, furniture.made));
+  const isLit = ({ switches }: LightControl): boolean => switches.some((id) => on.has(id));
+  const turn = (switches: readonly string[], isOn: boolean): void => {
+    for (const id of switches) {
+      if (isOn) on.add(id);
+      else on.delete(id);
+    }
+    drawing.turnSwitches(on);
+  };
+  const press = (control: LightControl): void => turn(control.switches, !isLit(control));
   return {
     time: time.id,
     get switches() {
       return [...switchesOf(home).keys()].map((id) => ({ id, isOn: on.has(id) }));
     },
-    turnSwitch(id) {
-      if (!on.delete(id)) on.add(id);
-      drawing.turnSwitches(on);
-    },
+    turnSwitch: (id) => turn([id], !on.has(id)),
     get stand(): Start {
       const { position, yaw, pitch } = walker.view;
       return { place: [position[0], position[2]], yaw, pitch };
     },
     walk: (intent, seconds) => void drawing.draw(walker.update(intent, seconds), walker.doorTurns, seconds),
-    get doorAhead() {
+    get ahead() {
+      const control = findControlAhead(world, controls, walker.view);
+      if (control) return { kind: 'switch', isOn: isLit(control) } as const;
       const door = findDoorAhead(world, walker.view);
-      return door && { id: door.swing.id, isOpen: door.isOpening };
+      return door && ({ kind: 'door', isOpen: door.isOpening } as const);
     },
-    useDoorAhead: () => findDoorAhead(world, walker.view)?.use(),
-    useDoorAt(across, up) {
-      const hit = world.findHit(walker.view.position, drawing.aimAt(across, up), FARTHEST_TAP);
-      world.doors.find(({ swing }) => swing.id === hit?.id)?.use();
+    useAhead() {
+      const control = findControlAhead(world, controls, walker.view);
+      if (control) press(control);
+      else findDoorAhead(world, walker.view)?.use();
+    },
+    useAt(across, up) {
+      const [from, direction] = [walker.view.position, drawing.aimAt(across, up)];
+      const control = findControlAt(world, controls, from, direction);
+      if (control) press(control);
+      else {
+        const hit = world.findHit(from, direction, FARTHEST_TAP);
+        world.doors.find(({ swing }) => swing.id === hit?.id)?.use();
+      }
     },
     draw: (view, openDoors = []) => drawing.draw(view, building.swings.map(({ id, opens }) => (opens && openDoors.includes(id) ? 1 : 0))),
     resize: drawing.resize,

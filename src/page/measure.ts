@@ -25,8 +25,8 @@ export function measureSpeed(engine: Engine): Promise<Speed> {
         return;
       }
       const start = performance.now();
-      if (time > doorAt && engine.doorAhead) {
-        engine.useDoorAhead();
+      if (time > doorAt && engine.ahead?.kind === 'door') {
+        engine.useAhead();
         doorAt = time + DOOR_EVERY_SECONDS;
       }
       const { turn, tilt, ...walk } = wander(time);

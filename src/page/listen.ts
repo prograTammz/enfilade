@@ -60,7 +60,7 @@ const USE_KEYS = ['KeyE', 'Enter', 'Space'];
 const LONGEST_TAP_MS = 350;
 const TAP_REACH = 10;
 
-export function listenForDoors(canvas: HTMLCanvasElement, button: HTMLElement, useAhead: () => void, useAt: (across: number, up: number) => void): void {
+export function listenForUse(canvas: HTMLCanvasElement, button: HTMLElement, useAhead: () => void, useAt: (across: number, up: number) => void): void {
   addEventListener('keydown', (event) => {
     const isForPage = event.metaKey || event.ctrlKey || event.altKey || event.repeat || event.target instanceof HTMLButtonElement;
     if (isForPage || !USE_KEYS.includes(event.code)) return;

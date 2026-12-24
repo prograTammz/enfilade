@@ -54,7 +54,7 @@ for (const [name, items] of CASES) test(`with ${name}, everything is built befor
         await expect(page.locator('html')).toHaveAttribute('data-state', 'ready');
         await photographStill(page);
         await page.keyboard.press('e');
-        await expect(page.locator('#door')).toHaveText('Close the door (E)');
+        await expect(page.locator('#use')).toHaveText('Close the door (E)');
         await photographStill(page);
         for (let turn = 0; turn < 6; turn += 1) {
           await page.mouse.move(200, 360);

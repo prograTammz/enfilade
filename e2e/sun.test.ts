@@ -175,7 +175,7 @@ test('opening a door lets the sun into the room behind it', async () => {
       const sunnyShare = (lights: readonly number[]): number => lights.filter((light) => light > usual + 60).length / lights.length;
       expect(sunnyShare(closed)).toBeLessThan(0.02);
       await page.keyboard.press('e');
-      await expect(page.locator('#door')).toHaveText('Close the door (E)');
+      await expect(page.locator('#use')).toHaveText('Close the door (E)');
       await expect.poll(async () => sunnyShare(await lookDown())).toBeGreaterThan(0.15);
     });
   } finally {

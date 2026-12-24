@@ -6,7 +6,7 @@ import type { Vec3 } from '../home-builder/surface.ts';
 import type { PictureSize, View } from '../rendering/draw.ts';
 import { lookFrom, startEngine, type Engine } from '../runtime/engine.ts';
 import { createLoading } from '../runtime/loading.ts';
-import { listenForDoors, listenToDesktop, listenToTouch } from './listen.ts';
+import { listenForUse, listenToDesktop, listenToTouch } from './listen.ts';
 import { loadFile, loadHome } from './load.ts';
 import { measureSpeed } from './measure.ts';
 import { createOverlay } from './overlay.ts';
@@ -50,7 +50,6 @@ function walkAround(engine: Engine, times: readonly string[], isBack: boolean): 
   const [desktop, touch] = [createDesktopControls(), createTouchControls()];
   listenToDesktop(canvas, desktop);
   listenToTouch(canvas, touch);
-  listenForDoors(canvas, document.querySelector<HTMLElement>('#door')!, engine.useDoorAhead, engine.useDoorAt);
   addEventListener('resize', () => engine.resize(measurePage()));
   const panel = createPanel({
     times,
@@ -65,6 +64,11 @@ function walkAround(engine: Engine, times: readonly string[], isBack: boolean): 
   });
   overlay.offerHelp(panel.isNeeded, () => panel.show(false));
   if (isBack) panel.show(true);
+  const thenRefresh = <Given extends readonly number[]>(use: (...given: Given) => void) => (...given: Given): void => {
+    use(...given);
+    panel.refresh();
+  };
+  listenForUse(canvas, document.querySelector<HTMLElement>('#use')!, thenRefresh(engine.useAhead), thenRefresh(engine.useAt));
   overlay.lift();
   let hasMoved = false;
   let before = performance.now();
@@ -74,7 +78,7 @@ function walkAround(engine: Engine, times: readonly string[], isBack: boolean): 
     const intent = joinIntents(desktop.read(seconds), touch.read(seconds));
     engine.walk(intent, seconds);
     overlay.drawStick(touch.stick);
-    overlay.offerDoor(engine.doorAhead);
+    overlay.offerUse(engine.ahead);
     if (!hasMoved && (intent.forward || intent.right)) {
       hasMoved = true;
       overlay.hideGuide();

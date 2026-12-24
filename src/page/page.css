@@ -160,7 +160,7 @@ button:focus-visible {
   box-shadow: none;
 }
 
-#door {
+#use {
   bottom: calc(var(--bottom) + 8px);
   left: 50%;
   transform: translateX(-50%);

@@ -16,7 +16,7 @@ async function atTheDoor(options: BrowserContextOptions, use: (page: Page) => Pr
   }
 }
 
-const button = (page: Page) => page.locator('#door');
+const button = (page: Page) => page.locator('#use');
 const middle = (page: Page): readonly [number, number] => [page.viewportSize()!.width / 2, page.viewportSize()!.height / 2];
 
 test('a door opens and closes with a key, a click and its button', () =>
