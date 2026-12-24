@@ -51,12 +51,13 @@ function buildReveal({ opening, room, low, high, near, far, beyond }: Hole): rea
   const deep = Math.hypot(...minus(far[0], near[0]));
   const wide = Math.hypot(...minus(near[1], near[0]));
   const isBehindLeaf = opening.kind === 'door' && opening.swing === 'in';
-  const shared = { part: 'reveal', room: (isBehindLeaf && beyond ? beyond.room : room).id } as const;
+  const seenFrom = isBehindLeaf && beyond ? beyond.room : room;
+  const shared = { part: 'reveal', room: seenFrom.id } as const;
   const flat = { left: 0, right: wide, low: 0, high: deep };
   const upright = { left: 0, right: deep, low: 0, high: high - low };
   const build = (name: string, finish: string, frame: Surface['frame'], shape: Rectangle): Surface => ({ ...shared, id: `${opening.id}/${name}`, finish, frame, corners: fillAround(frame, shape, []) });
   return [
-    build('bottom', opening.kind === 'window' ? 'plaster' : room.floor, { origin: lift(near[0], low), across: width, up: depth, normal: [0, 1, 0] }, flat),
+    build('bottom', opening.kind === 'window' ? 'plaster' : seenFrom.floor, { origin: lift(near[0], low), across: width, up: depth, normal: [0, 1, 0] }, flat),
     build('top', 'plaster', { origin: lift(near[0], high), across: width, up: depth, normal: [0, -1, 0] }, flat),
     build('start', 'plaster', { origin: lift(near[0], low), across: depth, up: [0, 1, 0], normal: width }, upright),
     build('end', 'plaster', { origin: lift(near[1], low), across: depth, up: [0, 1, 0], normal: back }, upright),

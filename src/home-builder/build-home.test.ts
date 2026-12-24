@@ -41,6 +41,12 @@ const add = (surfaces: readonly Surface[], part: Surface['part']): number => sur
 const key = (point: Vec3): string => point.map((value) => (Math.round(value * 1e4) / 1e4 + 0).toFixed(4)).join();
 const isInRoom = ([x, , z]: Vec3, { outline }: Room): boolean => isInside([x, z], outline);
 
+test('a doorway has the floor of the room that sees it when the door is shut', () => {
+  const { surfaces } = buildHome(corner);
+  expect(surfaces.find(({ id }) => id === 'bath-door/bottom')).toMatchObject({ room: 'bend', finish: 'oak' });
+  expect(surfaces.find(({ id }) => id === 'front/bottom')).toMatchObject({ room: 'bend', finish: 'oak' });
+});
+
 describe.each(homes)('the %s home', (_name, home) => {
   const building = buildHome(home);
   const { surfaces, holes, swings, leaves } = building;
