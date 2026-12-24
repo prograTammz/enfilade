@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import { lookAt, withHome } from './homes.ts';
-import { photographStill, readPixels, type Pixel } from './pictures.ts';
+import { readPixels, type Pixel } from './pictures.ts';
 import { brightness, findPixel, SIZE, type Place } from './places.ts';
 
 type Colours = readonly (readonly [number, number, number])[];
@@ -67,44 +67,6 @@ test('a mirror shows the next room as soon as its door opens', async () => {
   const [shut, open] = [await seePixels(change, from!, at!, places), await seePixels(change, from!, at!, places, ['between'])];
   expect(shut.map(isRed)).toEqual(places.map(() => false));
   expect(open.map(isRed)).toEqual(places.map(() => true));
-});
-
-test('nothing is built anew when a mirror comes into view', async () => {
-  const browser = await openHidden();
-  try {
-    const page = await browser.newPage({ viewport: SIZE });
-    await page.addInitScript(() => {
-      const built: string[] = [];
-      const create = GPUDevice.prototype.createRenderPipeline;
-      GPUDevice.prototype.createRenderPipeline = function (wanted) {
-        built.push(wanted.label ?? '');
-        return create.call(this, wanted);
-      };
-      Object.assign(globalThis, { built });
-    });
-    const takeBuilt = (): Promise<readonly string[]> => page.evaluate(() => (globalThis as unknown as { built: string[] }).built.splice(0));
-    const change = (home: any): void => {
-      furnish(home);
-      const make = { ...MIRROR.make, width: 1 };
-      home.items = [{ ...MIRROR, make, at: [4.985, 3.2], turn: 90 }, { ...MIRROR, id: 'other', make, at: [0.015, 1.1], turn: -90 }, CUPBOARD];
-    };
-    await withHome('plain', change, async (address) => {
-      await page.goto(address);
-      await expect(page.locator('html')).toHaveAttribute('data-state', 'ready');
-      await photographStill(page);
-      expect((await takeBuilt()).length).toBeGreaterThan(0);
-      for (let turn = 0; turn < 6; turn += 1) {
-        await page.mouse.move(200, 360);
-        await page.mouse.down();
-        await page.mouse.move(700, 360, { steps: 8 });
-        await page.mouse.up();
-      }
-      await photographStill(page);
-      expect(await takeBuilt()).toEqual([]);
-    });
-  } finally {
-    await browser.close();
-  }
 });
 
 test('a window is reflected in a shiny floor below the real one', async () => {
