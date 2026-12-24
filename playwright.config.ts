@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const BAKES = ['bake.test.ts', 'furniture-light.test.ts', 'item-light.test.ts', 'probes.test.ts'];
+const BAKES = ['bake.test.ts', 'cloth.test.ts', 'furniture-light.test.ts', 'item-light.test.ts', 'probes.test.ts', 'relief.test.ts'];
 
 export default defineConfig({
   testDir: 'e2e',
