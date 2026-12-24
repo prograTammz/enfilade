@@ -5,6 +5,7 @@ import { drawPlainly } from './plain-pass.ts';
 
 export interface ContactShading {
   readonly strength: { value: number };
+  readonly distances: THREE.Texture;
   prepare(): void;
 }
 
@@ -98,6 +99,7 @@ export function createContactShading(renderer: THREE.WebGPURenderer, scene: THRE
   const size = new THREE.Vector2();
   return {
     strength,
+    distances: smooth.texture,
     prepare() {
       if (strength.value === 0) return;
       const { x: width, y: height } = renderer.getDrawingBufferSize(size);
