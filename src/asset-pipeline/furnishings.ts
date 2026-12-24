@@ -10,6 +10,7 @@ const FOOT = { radius: 0.14, tall: 0.018 };
 const POLE = 0.0095;
 const CLOTH = 0.0015;
 const BULB = 0.03;
+const BANDS = 8;
 const HOLDERS = [0, 120, 240];
 const FINE = 16;
 
@@ -39,7 +40,8 @@ export function makeFloorLamp({ tall, wide, material, shade }: FloorLamp): reado
   const reach = radius + (narrow - radius) * 0.72 - CLOTH;
   const bulb = ring - 2 * BULB;
   const edge = roundEdge(BULB, 8);
-  const sides = [[0, 0], [0, 1], [CLOTH, 1], [CLOTH, 0]].flatMap(([inset, share]) => [0, 1].map(() => ringAt(cone(inset!, share!), low + high * share!, FINE)));
+  const rising = Array.from({ length: BANDS + 1 }, (_, band) => band / BANDS);
+  const sides = ([[0, rising], [CLOTH, rising.toReversed()]] as const).flatMap(([inset, shares]) => shares.flatMap((share, index) => Array.from({ length: index % BANDS === 0 ? 2 : 1 }, () => ringAt(cone(inset, share), low + high * share, FINE))));
   return [
     buildSlab(material, disc(FOOT.radius), 0, FOOT.tall, 0.004),
     buildTube(material, [[0, FOOT.tall - 0.001, 0], [0, ring + 0.004, 0]], POLE, [1, 0, 0]),
@@ -47,8 +49,8 @@ export function makeFloorLamp({ tall, wide, material, shade }: FloorLamp): reado
       const [x, z] = wayOf(turn);
       return buildTube(material, [[0, ring, 0], [x * reach, ring, z * reach]], 0.0025, [0, 1, 0], 8);
     }),
-    buildLoft(material, [pointAt([0, 0], bulb), ...edge.toReversed().map(([inset, drop]) => ringAt(disc(BULB - inset), bulb + drop)), ...edge.map(([inset, drop]) => ringAt(disc(BULB - inset), ring - drop)), pointAt([0, 0], ring)]),
-    buildLoft(shade, [...sides, sides[0]!]),
+    { ...buildLoft(material, [pointAt([0, 0], bulb), ...edge.toReversed().map(([inset, drop]) => ringAt(disc(BULB - inset), bulb + drop)), ...edge.map(([inset, drop]) => ringAt(disc(BULB - inset), ring - drop)), pointAt([0, 0], ring)]), glow: 'bulb' },
+    { ...buildLoft(shade, [...sides, sides[0]!]), glow: 'shade' },
   ];
 }
 
