@@ -9,7 +9,8 @@ const USAGE = `Usage:
   enfilade check <home>    Is the scene file valid, and does everything fit?
   enfilade shot <home> --from 1.2,3.4 --look 4,2
                            Saves one picture. Places are x,z or x,z,height in metres.
-                           Also: --out picture.png, --size 1920x1080
+                           Also: --time night (one of the times in the scene file),
+                           --out picture.png, --size 1920x1080
   enfilade bake <home>     Calculates how light bounces through the home, and saves it with the home.
                            Only does what changed since the last time. Also: --rays 4096 for a finer
                            result, --again to do all of it
@@ -31,6 +32,7 @@ const OPTIONS = {
   help: { type: 'boolean', default: false },
   from: { type: 'string' },
   look: { type: 'string' },
+  time: { type: 'string' },
   out: { type: 'string', default: 'shot.png' },
   size: { type: 'string', default: '1920x1080' },
   rays: { type: 'string', default: '1024' },
@@ -48,6 +50,7 @@ interface Options {
   readonly json: boolean;
   readonly from?: string;
   readonly look?: string;
+  readonly time?: string;
   readonly out: string;
   readonly size: string;
   readonly rays: string;
@@ -75,7 +78,7 @@ async function runCheck([path]: readonly string[], { json }: Options): Promise<n
   return ok ? 0 : 1;
 }
 
-async function runShot([path]: readonly string[], { json, from, look, out, size }: Options): Promise<number> {
+async function runShot([path]: readonly string[], { json, from, look, time, out, size }: Options): Promise<number> {
   const result = await checkFile(path, 'photograph');
   if (!result.ok) {
     console.log(describeCheck(result));
@@ -85,8 +88,10 @@ async function runShot([path]: readonly string[], { json, from, look, out, size 
   if (!isPlace(from) || !isPlace(look)) throw new Misused('Give two places in metres, such as --from 1.2,3.4 --look 4,2.');
   const [, width, height] = /^(\d{2,4})x(\d{2,4})$/.exec(size) ?? [];
   if (!width || !height) throw new Misused('Give the size in pixels, such as --size 1920x1080.');
+  const times = result.home!.times.map(({ id }) => id);
+  if (time !== undefined && !times.includes(time)) throw new Misused(`There is no time called "${time}" in this home. Use one of: ${times.join(', ')}.`);
   const { takeShot } = await import('../src/agent-tools/shot.ts');
-  await writeFile(out, await takeShot(path!, { from, look, width: Number(width), height: Number(height) }));
+  await writeFile(out, await takeShot(path!, { from, look, width: Number(width), height: Number(height), ...(time === undefined ? {} : { time }) }));
   console.log(json ? JSON.stringify({ ok: true, out }) : `Saved ${out}.`);
   return 0;
 }

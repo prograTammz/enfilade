@@ -102,6 +102,7 @@ test('refuses a model or texture without its source or licence, and imports noth
 test('explains how to use it', () => {
   expect(enfilade()).toMatchObject({ status: 2, stderr: expect.stringMatching(/enfilade check/) });
   expect(enfilade('chekc')).toMatchObject({ status: 2, stderr: expect.stringMatching(/"chekc"/) });
+  expect(enfilade('shot', PLAIN, '--from', '1,1', '--look', '2,2', '--time', 'midnight')).toMatchObject({ status: 2, stderr: expect.stringMatching(/no time called "midnight".*Use one of: day/) });
   expect(enfilade('shot', PLAIN, '--from', 'here')).toMatchObject({ status: 2, stderr: expect.stringMatching(/--from 1\.2,3\.4/) });
   expect(enfilade('bake', PLAIN, '--rays', 'many')).toMatchObject({ status: 2, stderr: expect.stringMatching(/--rays 1024/) });
   expect(enfilade('check')).toMatchObject({ status: 2, stderr: expect.stringMatching(/which home/) });
