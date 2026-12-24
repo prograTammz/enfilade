@@ -18,6 +18,18 @@ const EDGES: readonly (readonly [number, number, number, number])[] = [[0, 0, 0,
 
 export const normalOf = ([a, b, , d]: Corners): Vec3 => unit(cross(minus(b, a), minus(d, a)));
 
+function measureRoomAhead(corners: Corners, { outline, height }: Room): number {
+  const [x, y, z] = normalOf(corners);
+  const middle = corners[0].map((part, axis) => (part + corners[2][axis]!) / 2) as unknown as Vec3;
+  const walls = sidesOf(outline).flatMap(({ from, outward }) => {
+    const gone = x * outward[0] + z * outward[1];
+    return gone > TINY ? [((from[0] - middle[0]) * outward[0] + (from[1] - middle[2]) * outward[1]) / gone] : [];
+  });
+  return Math.min(...walls, ...(Math.abs(y) > TINY ? [((y > 0 ? height : 0) - middle[1]) / y] : []));
+}
+
+export const chooseFront = (faces: readonly Corners[], room: Room): Corners => faces.reduce((best, face) => (measureRoomAhead(face, room) > measureRoomAhead(best, room) ? face : best));
+
 export function findBounds(corners: readonly Vec3[], toScreen: THREE.Matrix4): Bounds | null {
   let shape = corners.map((corner) => new THREE.Vector4(...corner, 1).applyMatrix4(toScreen));
   for (const edge of EDGES) {

@@ -3,11 +3,11 @@ import { Fn, If, int, normalWorld, normalWorldGeometry, positionWorld, texture, 
 import type { Building } from '../home-builder/build-home.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Room } from '../scene-contract/home.ts';
-import { dot, findFlatMirror, type Corners, type Triangle } from './flat-mirror.ts';
-import { aimThroughMirror, findBounds, findRoomsInView, normalOf, overlap, WHOLE, type Bounds } from './mirror-view.ts';
+import { dot, findFlatMirrors, type Corners, type Triangle } from './flat-mirror.ts';
+import { aimThroughMirror, chooseFront, findBounds, findRoomsInView, normalOf, overlap, WHOLE, type Bounds } from './mirror-view.ts';
 
 export interface Mirrors {
-  add(mesh: THREE.Mesh, corners: Corners, room: string): void;
+  add(mesh: THREE.Mesh, faces: readonly Corners[], room: string): void;
   draw(camera: THREE.Camera, doorTurns: readonly number[]): void;
   getReady(camera: THREE.Camera): void;
 }
@@ -48,8 +48,8 @@ function lookAtMaterial({ roughness, metalness, roughnessMap: picture }: Finish)
   };
 }
 
-export function findMirrorOf(geometry: THREE.BufferGeometry, material: Finish, place: THREE.Matrix4): Corners | null {
-  if (material.metalness === 0 || material.transparent) return null;
+export function findFacesOf(geometry: THREE.BufferGeometry, material: Finish, place: THREE.Matrix4): readonly Corners[] {
+  if (material.metalness === 0 || material.transparent) return [];
   const { position, uv } = geometry.attributes as Record<string, THREE.BufferAttribute>;
   const look = lookAtMaterial(material);
   const count = geometry.index?.count ?? position!.count;
@@ -60,7 +60,7 @@ export function findMirrorOf(geometry: THREE.BufferGeometry, material: Finish, p
     const [roughness, metalness] = look(middle('getX'), middle('getY'));
     return { corners: own.map((index) => corner.fromBufferAttribute(position!, index).applyMatrix4(place).toArray()) as unknown as Triangle['corners'], roughness, metalness };
   });
-  return findFlatMirror(triangles);
+  return findFlatMirrors(triangles);
 }
 
 export function createMirrors(renderer: THREE.WebGPURenderer, scene: THREE.Scene, rooms: readonly Room[], { holes, swings }: Building): Mirrors {
@@ -137,7 +137,8 @@ export function createMirrors(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   };
 
   return {
-    add(mesh, corners, room) {
+    add(mesh, faces, room) {
+      const corners = chooseFront(faces, rooms.find(({ id }) => id === room)!);
       const plain = mesh.material as THREE.MeshStandardNodeMaterial;
       const own = { corners, toPicture: uniform(new THREE.Matrix4()), edges: uniform(new THREE.Vector4()) };
       const clear = Object.assign(plain.clone(), { envNode: seeThrough(own, plain.envNode!) });

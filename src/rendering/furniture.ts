@@ -7,7 +7,7 @@ import type { MadePart } from '../asset-pipeline/made-shape.ts';
 import { drawLetters, LETTERS_SIZE } from '../asset-pipeline/letters.ts';
 import type { Corners } from './flat-mirror.ts';
 import type { FindMaterial } from './materials.ts';
-import { findMirrorOf, type Mirrors } from './mirrors.ts';
+import { findFacesOf, type Mirrors } from './mirrors.ts';
 import { ROOM_NUMBER } from './probe-light.ts';
 import type { Reflections } from './reflections.ts';
 import type { RoomLight } from './room-light.ts';
@@ -58,8 +58,8 @@ function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: RoomLi
     mesh.name = placed.item.id;
     shade(mesh, [placed], light);
     if (look !== undefined) mesh.layers.disable(SHADOW_LAYER);
-    const glass = look === undefined ? findMirrorOf(geometry, mesh.material as THREE.MeshStandardNodeMaterial, mesh.matrix) : null;
-    if (glass) mirrors.add(mesh, glass, placed.item.room);
+    const glass = look === undefined ? findFacesOf(geometry, mesh.material as THREE.MeshStandardNodeMaterial, mesh.matrix) : [];
+    if (glass.length > 0) mirrors.add(mesh, glass, placed.item.room);
     return mesh;
   });
 }
@@ -138,12 +138,13 @@ export async function buildFurniture({ placed, files, made }: Furniture, light: 
         const geometry = part.geometry as THREE.BufferGeometry;
 
         const material = takeMaterial(part.material as THREE.MeshStandardMaterial, light.onFurniture(room), sun, reflections.in(room));
-        const glass = findMirrorOf(geometry, material, part.matrixWorld);
-        for (const some of glass ? group.map((one) => [one]) : [group]) {
-          const mesh = new THREE.InstancedMesh(glass ? geometry.clone() : geometry, material, some.length);
+        const glass = findFacesOf(geometry, material, part.matrixWorld);
+        const isMirror = glass.length > 0;
+        for (const some of isMirror ? group.map((one) => [one]) : [group]) {
+          const mesh = new THREE.InstancedMesh(isMirror ? geometry.clone() : geometry, material, some.length);
           some.forEach((one, index) => mesh.setMatrixAt(index, findPlace(one).multiply(part.matrixWorld)));
           mesh.name = model;
-          if (glass) mirrors.add(mesh, moveCorners(glass, findPlace(some[0]!)), room);
+          if (isMirror) mirrors.add(mesh, glass.map((corners) => moveCorners(corners, findPlace(some[0]!))), room);
           parts.push(shade(mesh, some, light));
         }
       });

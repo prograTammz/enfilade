@@ -4,7 +4,7 @@ import { buildHome } from '../home-builder/build-home.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home, Opening, Room } from '../scene-contract/home.ts';
 import type { Corners } from './flat-mirror.ts';
-import { aimThroughMirror, findBounds, findRoomsInView, overlap, WHOLE, type Bounds } from './mirror-view.ts';
+import { aimThroughMirror, chooseFront, findBounds, findRoomsInView, overlap, WHOLE, type Bounds } from './mirror-view.ts';
 
 function createCamera(from: Vec3, at: Vec3): THREE.PerspectiveCamera {
   const camera = new THREE.PerspectiveCamera(62, 16 / 9, 0.03, 100);
@@ -24,6 +24,17 @@ const project = (place: Vec3, camera: THREE.Camera): THREE.Vector3 => {
 
 const MIRROR: Corners = [[1, 0.5, 0], [2, 0.5, 0], [2, 2, 0], [1, 2, 0]];
 const CAMERA = createCamera([0.4, 1.6, 2], [1.6, 1.2, 0]);
+
+test('the front of a mirror is the side with more room before it', () => {
+  const room = { id: 'room', outline: [[0, 0], [5, 0], [5, 4], [0, 4]], height: 2.7, floor: 'oak' } as Room;
+  const toEast: Corners = [[0.02, 0.3, 2], [0.02, 0.3, 1], [0.02, 2, 1], [0.02, 2, 2]];
+  const toWest: Corners = [[0.01, 0.3, 1], [0.01, 0.3, 2], [0.01, 2, 2], [0.01, 2, 1]];
+  const [toFloor, toCeiling]: readonly Corners[] = [[[1, 2.6, 1], [2, 2.6, 1], [2, 2.6, 2], [1, 2.6, 2]], [[1, 2.61, 2], [2, 2.61, 2], [2, 2.61, 1], [1, 2.61, 1]]];
+  for (const [front, back] of [[toEast, toWest], [toFloor, toCeiling]]) {
+    expect(chooseFront([front!, back!], room)).toBe(front);
+    expect(chooseFront([back!, front!], room)).toBe(front);
+  }
+});
 
 describe('what a mirror shows', () => {
   const aim = (bounds: Bounds): THREE.Camera => {
