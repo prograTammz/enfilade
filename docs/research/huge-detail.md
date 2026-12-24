@@ -23,7 +23,7 @@ So billions are possible on a web page only when things repeat: a thousand chair
 | **Several versions of each thing** | A simple shape to bump into, a medium one for calculating light, a detailed one to look at | Bumping already uses boxes and hulls. Light uses the building only |
 | **Detail in pictures** | Fine relief from a very detailed model is stored in a texture on a simpler one | Textures have relief. Import does not make it from a detailed model yet |
 | **Skip what is hidden** | Contents of shut drawers, rooms behind walls, things behind other things or outside the picture | Only things outside the picture are skipped |
-| **Detail by size on screen** | Each thing is cut into small patches. Near patches are fine, far ones coarse | Nothing yet. Import cuts large models down to about 20,000 triangles for good |
+| **Detail by size on screen** | Each thing is cut into small patches. Near patches are fine, far ones coarse | Nothing yet. Import cuts larger models down for good, to 20,000 triangles unless told otherwise |
 
 Unreal works like this too: its detailed models are only for looks, while [physics and light baking use a simpler copy](https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-technical-details). This is common practice in games. We found nothing from Rockstar about how GTA VI does it.
 
