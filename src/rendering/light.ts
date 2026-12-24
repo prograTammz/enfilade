@@ -29,9 +29,9 @@ function pairLayers(layers: readonly LightLayer[]): SavedLight {
 
 const readBytes = async (file: Promise<Blob>): Promise<Uint8Array> => new Uint8Array(await (await file).arrayBuffer());
 
-export async function loadLight(home: Home, load: LoadFile): Promise<SavedLight | null> {
+export async function loadLight(home: Home, load: LoadFile, models: ReadonlyMap<string, Uint8Array>): Promise<SavedLight | null> {
   const [file, picture] = await Promise.all([readBytes(load(LIGHT_FILE)).then(readLight).catch(() => null), home.sky && readBytes(load(home.sky.picture))]);
-  if (!file || file.size !== LIGHT_SIZE || file.key !== findLightKey(home, picture)) return null;
+  if (!file || file.size !== LIGHT_SIZE || file.key !== findLightKey(home, picture, models)) return null;
   return pairLayers(file.layers);
 }
 

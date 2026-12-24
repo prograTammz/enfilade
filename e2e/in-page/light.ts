@@ -18,7 +18,7 @@ export interface Compared {
 async function start(): Promise<{ readonly home: Home; readonly building: Building; readonly tracer: Tracer }> {
   const home = await loadHome();
   const building = buildHome(home);
-  return { home, building, tracer: await startTracer(home, building, buildSolids(home, building.holes), loadFile) };
+  return { home, building, tracer: await startTracer(home, building, buildSolids(home, building.holes), loadFile, []) };
 }
 
 export async function comparePaintedWithPoints(asked: readonly (readonly [surface: string, place: Vec3])[], rays: number): Promise<Compared> {

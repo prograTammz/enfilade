@@ -70,7 +70,7 @@ test('says whether the light is baked, and whether the home has changed since', 
   expect(lightOf()).toBe('missing');
   expect(enfilade('check', lit).stdout).toMatch(/not baked yet.*enfilade bake/);
   const { home } = checkHome(readFileSync(join(lit, 'home.json'), 'utf8'));
-  writeFileSync(join(lit, 'light.bin'), await writeLight({ key: findLightKey(home!, null), size: 1, layers: [] }));
+  writeFileSync(join(lit, 'light.bin'), await writeLight({ key: findLightKey(home!, null, new Map([['test-table', readFileSync(join(lit, 'models/test-table.glb'))]])), size: 1, layers: [] }));
   expect(lightOf()).toBe('ready');
   writeFileSync(join(lit, 'home.json'), readFileSync(join(lit, 'home.json'), 'utf8').replace('"width": 2,', '"width": 1.9,'));
   expect(lightOf()).toBe('old');

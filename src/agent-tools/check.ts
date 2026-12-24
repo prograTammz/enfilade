@@ -5,6 +5,7 @@ import { LIGHT_FILE, readLightKey } from '../rendering/light-file.ts';
 import { findLightKey } from '../rendering/light-key.ts';
 import { TEXTURE_FILES } from '../rendering/texture-files.ts';
 import { checkHome } from '../scene-contract/check-home.ts';
+import { modelFile } from '../scene-contract/model-file.ts';
 import { checkFurniture } from './check-furniture.ts';
 
 export interface CheckResult {
@@ -31,10 +32,11 @@ async function findMissingFiles({ materials, sky }: Home, folder: string): Promi
 
 async function findLightState(home: Home, folder: string): Promise<CheckResult['light']> {
   const read = (name: string): Promise<Uint8Array | null> => readFile(join(folder, name)).catch(() => null);
-  const [light, sky] = await Promise.all([read(LIGHT_FILE), home.sky && read(home.sky.picture)]);
+  const names = [...new Set(home.items.flatMap(({ model }) => model ?? []))];
+  const [light, sky, models] = await Promise.all([read(LIGHT_FILE), home.sky && read(home.sky.picture), Promise.all(names.map(async (name) => [name, await readFile(join(folder, modelFile(name)))] as const))]);
   if (!light) return 'missing';
   try {
-    return readLightKey(light) === findLightKey(home, sky) ? 'ready' : 'old';
+    return readLightKey(light) === findLightKey(home, sky, new Map(models)) ? 'ready' : 'old';
   } catch {
     return 'old';
   }

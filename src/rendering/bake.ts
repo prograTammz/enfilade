@@ -4,10 +4,12 @@ import { LightMapper } from 'three/addons/lighting/LightMapper.js';
 import { RayTracedRadiosity, rayTracedRadiosityIrradiance } from 'three/addons/lighting/RayTracedRadiosity.js';
 import type { Building } from '../home-builder/build-home.ts';
 import type { Hole } from '../home-builder/openings.ts';
-import type { Vec3 } from '../home-builder/surface.ts';
+import type { Surface, Vec3 } from '../home-builder/surface.ts';
 import { buildLightSeal, type Block } from '../home-builder/shadow-shape.ts';
 import { facesOf, layOutLight, LIGHT_SIZE, type LightLayout } from '../home-builder/light-layout.ts';
 import { OWN_MATERIALS, type Home } from '../scene-contract/home.ts';
+import { BUILDING_SHARE, buildBlockers, shrinkPlaces } from './light-blockers.ts';
+import type { LightShape } from './light-patches.ts';
 import type { LoadFile } from './pictures.ts';
 import { buildMeshes } from './meshes.ts';
 import { lightWithSky } from './sky.ts';
@@ -78,7 +80,7 @@ function createTable(numbers: Float32Array, side: number): THREE.DataTexture {
   return table;
 }
 
-export async function startTracer(home: Home, building: Building, blocks: readonly Block[], load: LoadFile, lighting: Lighting = { kind: 'daylight' }): Promise<Tracer> {
+export async function startTracer(home: Home, building: Building, blocks: readonly Block[], load: LoadFile, furniture: readonly LightShape[], lighting: Lighting = { kind: 'daylight' }): Promise<Tracer> {
   const renderer = new THREE.WebGPURenderer();
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -87,11 +89,14 @@ export async function startTracer(home: Home, building: Building, blocks: readon
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
   const findMaterial = createPlainMaterials(home);
   const isEven = lighting.kind === 'even';
-  const [meshes, unseen] = [false, true].map((isUnseen) => buildMeshes(building.surfaces.filter(({ part }) => (isEven && part === 'ceiling') === isUnseen), layout, findMaterial)) as [readonly THREE.Mesh[], readonly THREE.Mesh[]];
-  const [open, shut] = [true, false].map((opens) => buildMeshes(building.leaves.filter((_, index) => building.swings[index]!.opens === opens).flatMap(({ front, back }) => [front, back]), layout, findMaterial)) as [readonly THREE.Mesh[], readonly THREE.Mesh[]];
-  scene.add(...meshes, ...shut, buildBlack(buildLightSeal(home, blocks, !isEven)));
+  const isUnseen = ({ part }: Surface): boolean => isEven && part === 'ceiling';
+  const leavesThat = (opens: boolean): readonly Surface[] => building.leaves.filter((_, index) => building.swings[index]!.opens === opens).flatMap(({ front, back }) => [front, back]);
+  const [seen, shut, open] = [building.surfaces.filter((surface) => !isUnseen(surface)), leavesThat(false), leavesThat(true)];
+  const roughLayout = layOutLight(facesOf(building), LIGHT_SIZE * BUILDING_SHARE);
+  const inRooms = (surfaces: readonly Surface[]): readonly THREE.Mesh[] => buildMeshes(surfaces, roughLayout, findMaterial).map(shrinkPlaces);
+  scene.add(...inRooms([...seen, ...shut]), ...buildBlockers(furniture, LIGHT_SIZE), buildBlack(buildLightSeal(home, blocks, !isEven)));
   if (isEven) {
-    scene.add(...open, buildCovers(building.holes, []));
+    scene.add(...inRooms(open), buildCovers(building.holes, []));
     scene.background = createEvenSky();
   } else {
     const sun = createSunlight(home.sun, home.rooms);
@@ -108,7 +113,7 @@ export async function startTracer(home: Home, building: Building, blocks: readon
     layout,
     async lightSurfaces(rays, tell = () => {}) {
       const mapper = new LightMapper(renderer, LIGHT_SIZE, lightAt);
-      mapper.addObjects([...meshes, ...unseen, ...shut, ...open]);
+      mapper.addObjects([...buildMeshes(facesOf(building), layout, findMaterial)]);
       return smoothLight(await trace(renderer, mapper, rays, tell), layout);
     },
     async lightPoints(places, facings, rays) {
