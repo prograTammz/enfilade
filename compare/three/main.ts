@@ -71,7 +71,7 @@ if (time.sky) {
   scene.backgroundRotation.y = ((time.sky.sunAt - time.sun!.compass) / 360 - 0.25) * Math.PI * 2;
 }
 if (time.sun) {
-  const sun = new THREE.DirectionalLight(new THREE.Color(0.73, 0.67, 0.41), 20);
+  const sun = new THREE.DirectionalLight(new THREE.Color(0.73, 0.59, 0.35), 20);
   sun.position.set(...towardsSun(time.sun)).multiplyScalar(20).add(new THREE.Vector3(3.6, 1, 2.7));
   sun.target.position.set(3.6, 1, 2.7);
   sun.castShadow = true;

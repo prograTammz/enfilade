@@ -72,7 +72,7 @@ if (time.sun) {
   const [x, y, z] = towardsSun(time.sun);
   const sun = new B.DirectionalLight('sun', new B.Vector3(-x, -y, -z), scene);
   sun.position = new B.Vector3(x, y, z).scale(20).add(MIDDLE);
-  sun.diffuse = sun.specular = new B.Color3(0.73 * BALANCE.r, 0.67, 0.41 * BALANCE.b);
+  sun.diffuse = sun.specular = new B.Color3(0.73 * BALANCE.r, 0.59, 0.35 * BALANCE.b);
   sun.intensity = 20;
   sun.shadowMinZ = 5;
   sun.shadowMaxZ = 35;
