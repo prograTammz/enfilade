@@ -1,10 +1,11 @@
-import { USUAL_SUN, type Basin, type BookPile, type Books, type Curtain, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Sky, type Sun, type Tap, type Texture, type Throw, type Toilet, type Window } from './home.ts';
+import { USUAL_SUN, type Basin, type BookPile, type Books, type Casing, type Curtain, type FloorLamp, type GlassTable, type Mirror, type Door, type Home, type Item, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Toilet, type Window, type WindowFrame } from './home.ts';
 import { findSimilar } from './names.ts';
 
 interface Reader<T> {
   readonly wanted: string;
   readonly accepts: (value: unknown) => value is T;
   readonly isOptional?: true;
+  readonly inside?: Readonly<Record<string, Reader<unknown>>>;
 }
 
 type Fields<T> = { readonly [Name in keyof T]-?: Reader<T[Name]> };
@@ -29,7 +30,16 @@ const oneOf = <T extends string>(meaning: string, ...values: readonly T[]): Read
 const id = reader<string>('a short name in small letters, numbers and dashes, such as "west-window"', (value) => typeof value === 'string' && /^[a-z][a-z0-9-]*$/.test(value));
 const name = reader<string>('a name in letters, numbers, dashes and underscores', (value) => typeof value === 'string' && /^\w[\w-]*$/.test(value));
 const material = reader<string>('the "id" of one of the "materials"', (value) => id.accepts(value));
+const isWhole = (least: number, most: number) => (value: unknown): boolean => Number.isInteger(value) && isNumber(value, least, most);
+const objectOrNull = <T>(meaning: string, example: string, fields: Fields<T>): Reader<T | null> => ({
+  ...optional(reader<T | null>(`null for no ${meaning}, or an object such as ${example}`, (value) => value === null || isObject(value))),
+  inside: fields as unknown as Readonly<Record<string, Reader<unknown>>>,
+});
 const point = reader<Point>('a place in metres, such as [3.1, 2.4]', isPoint);
+
+const SKIRTING: Fields<Skirting> = { height: optional(metres(0.02, 0.4)), material: optional(material) };
+const CASING: Fields<Casing> = { width: optional(metres(0.02, 0.3)), material: optional(material) };
+const FRAME: Fields<WindowFrame> = { panes: optional(reader('a whole number of panes side by side between 1 and 12', isWhole(1, 12))), material: optional(material) };
 
 const ROOM: Fields<Room> = {
   id,
@@ -38,6 +48,7 @@ const ROOM: Fields<Room> = {
   floor: material,
   walls: optional(material),
   ceiling: optional(material),
+  skirting: objectOrNull('skirting boards', '{ "height": 0.08, "material": "trim" }', SKIRTING),
 };
 
 const CUT = {
@@ -45,7 +56,8 @@ const CUT = {
   wall: reader<readonly [string, number]>('a room and one of its sides, such as ["living", 0]', (value) => Array.isArray(value) && value.length === 2 && typeof value[0] === 'string' && Number.isInteger(value[1])),
   at: metres(0, 500),
 };
-const WINDOW: Fields<Window> = { ...CUT, kind: exactly('window'), width: metres(0.1, 20), height: metres(0.1, 20), sill: metres(0, 20) };
+const casing = objectOrNull('casing', '{ "width": 0.07, "material": "trim" }', CASING);
+const WINDOW: Fields<Window> = { ...CUT, kind: exactly('window'), width: metres(0.1, 20), height: metres(0.1, 20), sill: metres(0, 20), frame: objectOrNull('window frame', '{ "panes": 2, "material": "trim" }', FRAME) };
 const DOOR: Fields<Door> = {
   ...CUT,
   kind: exactly('door'),
@@ -53,8 +65,9 @@ const DOOR: Fields<Door> = {
   height: metres(1.8, 20),
   hinge: oneOf('the end of the opening that holds the hinges, along the side', 'start', 'end'),
   swing: oneOf('into the room named in "wall" or out of it', 'in', 'out'),
+  casing,
 };
-const PASSAGE: Fields<Passage> = { ...CUT, kind: exactly('passage'), width: metres(0.6, 20), height: metres(1.8, 20) };
+const PASSAGE: Fields<Passage> = { ...CUT, kind: exactly('passage'), width: metres(0.6, 20), height: metres(1.8, 20), casing };
 const OPENINGS = { window: WINDOW, door: DOOR, passage: PASSAGE };
 
 const isKind = (value: unknown): value is Opening['kind'] => typeof value === 'string' && Object.hasOwn(OPENINGS, value);
@@ -67,7 +80,7 @@ const THROW: Fields<Throw> = { kind: exactly('throw'), width: metres(0.3, 3), de
 const CURTAIN: Fields<Curtain> = { kind: exactly('curtain'), width: metres(0.3, 10), height: metres(0.3, 10), material, rail: material };
 const colours = optional(reader<readonly string[]>('a list of colours for the covers, such as ["#6e2a26", "#27405e"]', (value) => Array.isArray(value) && value.length > 0 && value.every(isColour)));
 const BOOKS: Fields<Books> = { kind: exactly('books'), width: metres(0.15, 10), depth: metres(0.11, 0.4), material, paper: material, colours };
-const BOOK_PILE: Fields<BookPile> = { kind: exactly('book-pile'), count: reader('a whole number of books between 1 and 12', (value) => Number.isInteger(value) && isNumber(value, 1, 12)), material, paper: material, colours };
+const BOOK_PILE: Fields<BookPile> = { kind: exactly('book-pile'), count: reader('a whole number of books between 1 and 12', isWhole(1, 12)), material, paper: material, colours };
 const BASIN: Fields<Basin> = { kind: exactly('basin'), width: metres(0.35, 1.6), depth: metres(0.3, 0.7), tall: metres(0.13, 1), material, cabinet: material, metal: material };
 const TAP: Fields<Tap> = { kind: exactly('tap'), tall: metres(0.12, 0.4), reach: metres(0.09, 0.25), material };
 const TOILET: Fields<Toilet> = { kind: exactly('toilet'), width: metres(0.33, 0.45), depth: metres(0.55, 0.8), tall: metres(0.7, 1.1), material, metal: material };
@@ -130,11 +143,14 @@ function findFieldProblems(item: string, value: Loose, fields: Readonly<Record<s
     const fix = similar ? `Did you mean "${similar}"? Rename it, or remove it.` : `Remove it. The known names are: ${known.join(', ')}.`;
     problems.push({ item, problem: `"${field}" is not known here.`, fix });
   }
-  for (const [field, { wanted, accepts, isOptional }] of Object.entries(fields)) {
+  for (const [field, { wanted, accepts, isOptional, inside }] of Object.entries(fields)) {
+    const given = value[field];
     if (!(field in value)) {
       if (!isOptional && !explained.has(field)) problems.push({ item, problem: `"${field}" is missing.`, fix: `Add "${field}": ${wanted}.` });
-    } else if (!accepts(value[field])) {
-      problems.push({ item, problem: `"${field}" is ${show(value[field])}.`, fix: `Use ${wanted}.` });
+    } else if (!accepts(given)) {
+      problems.push({ item, problem: `"${field}" is ${show(given)}.`, fix: `Use ${wanted}.` });
+    } else if (inside && isObject(given)) {
+      problems.push(...findFieldProblems(item, given, inside).map(({ problem, fix }) => ({ item, problem: `In "${field}": ${problem}`, fix })));
     }
   }
   return problems;

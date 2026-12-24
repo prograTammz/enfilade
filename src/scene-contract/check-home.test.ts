@@ -29,6 +29,8 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['a floor that is not in the materials', 'main', /floor of "main" uses "marble"/, /"id": "marble"/, (h) => (h.rooms[0].floor = 'marble')],
   ['a wall material with a typing mistake', 'side', /walls of "side" uses "plastr"/, /Did you mean "plaster"/, (h) => (h.rooms[1].walls = 'plastr')],
   ['a basin on a cabinet of an unknown material', 'basin', /cabinet of "basin" uses "wallnut"/, /"id": "wallnut"/, (h) => h.items.push({ id: 'basin', make: { kind: 'basin', width: 0.7, depth: 0.46, tall: 0.55, material: 'oak', cabinet: 'wallnut', metal: 'oak' }, room: 'main', at: [1, 1], turn: 0, height: 0.3 })],
+  ['skirting boards of an unknown material', 'main', /skirting of "main" uses "plastr"/, /Did you mean "plaster"/, (h) => (h.rooms[0].skirting = { material: 'plastr' })],
+  ['a window frame of an unknown material', 'window', /frame of "window" uses "gold"/, /"id": "gold"/, (h) => (h.openings[0].frame = { material: 'gold' })],
   ['a material described twice', 'oak', /more than once/, /Keep one/, (h) => h.materials.push({ ...h.materials[0] })],
   ['a metal that is a word', 'oak', /"metal" is "yes"/, /true for bare metal/, (h) => (h.materials[0].metal = 'yes')],
   ['a colour that is not a colour', 'oak', /"colour" is "brown"/, /"#b08a5e"/, (h) => (h.materials[0].colour = 'brown')],
@@ -63,6 +65,9 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   ['a toilet no visitor could sit on', 'toilet', /In "make": "tall" is 4/, /between 0\.7 and 1\.1/, (h) => h.items.push({ id: 'toilet', make: { kind: 'toilet', width: 0.37, depth: 0.64, tall: 4, material: 'oak', metal: 'oak' }, room: 'main', at: [1, 1], turn: 0 })],
   ['books without a shelf', 'novels', /not on anything/, /shelf to fill/, (h) => h.items.push({ id: 'novels', make: { kind: 'books', width: 1, depth: 0.2, material: 'oak', paper: 'oak' }, room: 'main', at: [1, 1], turn: 0 })],
   ['book covers without a colour code', 'pile', /In "make": "colours" is \["red"\]/, /"#27405e"/, (h) => h.items.push({ id: 'pile', make: { kind: 'book-pile', count: 3, material: 'oak', paper: 'oak', colours: ['red'] }, room: 'main', at: [1, 1], turn: 0 })],
+  ['a window frame with half a pane', 'window', /In "frame": "panes" is 1.5/, /whole number of panes/, (h) => (h.openings[0].frame = { panes: 1.5 })],
+  ['skirting boards that are a word', 'main', /"skirting" is "none"/, /null for no skirting boards/, (h) => (h.rooms[0].skirting = 'none')],
+  ['a door casing with a misspelled size', 'front-door', /In "casing": "widths" is not known/, /Did you mean "width"/, (h) => (h.openings[1].casing = { widths: 0.1 })],
   ['centimetres instead of metres', 'main', /"height" is 270/, /between 1\.8 and 20/, (h) => (h.rooms[0].height = 270)],
   ['a sill on a door', 'front-door', /"sill" is not known/, /Remove/, (h) => (h.openings[1].sill = 0)],
   ['a kind that does not exist', 'window', /"kind" is "hatch"/, /"window", "door" or "passage"/, (h) => (h.openings[0].kind = 'hatch')],
@@ -75,6 +80,16 @@ test.each<[string, string, RegExp, RegExp, (home: Loose) => void]>([
   expect(problems.map((found) => found.item)).toEqual([item]);
   expect(problems[0]!.problem).toMatch(problem);
   expect(problems[0]!.fix).toMatch(fix);
+});
+
+test('a home may leave out skirting boards, casings and window frames', () => {
+  const { home, problems } = checkHome(broken((h) => {
+    h.rooms[0].skirting = null;
+    h.openings[0].frame = null;
+    h.openings[1].casing = null;
+  }));
+  expect(problems).toEqual([]);
+  expect(home!.rooms[0]!.skirting).toBeNull();
 });
 
 test('says where the file stops being valid JSON', () => {

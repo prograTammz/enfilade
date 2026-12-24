@@ -1,5 +1,20 @@
 export type Point = readonly [x: number, z: number];
 
+export interface Skirting {
+  readonly height?: number;
+  readonly material?: string;
+}
+
+export interface Casing {
+  readonly width?: number;
+  readonly material?: string;
+}
+
+export interface WindowFrame {
+  readonly panes?: number;
+  readonly material?: string;
+}
+
 export interface Room {
   readonly id: string;
   readonly outline: readonly Point[];
@@ -7,6 +22,7 @@ export interface Room {
   readonly floor: string;
   readonly walls?: string;
   readonly ceiling?: string;
+  readonly skirting?: Skirting | null;
 }
 
 export interface Texture {
@@ -43,16 +59,19 @@ interface Cut {
 export interface Window extends Cut {
   readonly kind: 'window';
   readonly sill: number;
+  readonly frame?: WindowFrame | null;
 }
 
 export interface Door extends Cut {
   readonly kind: 'door';
   readonly hinge: 'start' | 'end';
   readonly swing: 'in' | 'out';
+  readonly casing?: Casing | null;
 }
 
 export interface Passage extends Cut {
   readonly kind: 'passage';
+  readonly casing?: Casing | null;
 }
 
 export type Opening = Window | Door | Passage;
@@ -198,8 +217,12 @@ export const THICKEST_WALL = 0.6;
 
 export const USUAL_SUN: Sun = { compass: 225, height: 35 };
 export const PLASTER = 'plaster';
+export const TRIM = 'trim';
+export const GLASS = 'glass';
 export const OWN_MATERIALS: readonly Material[] = [
   { id: PLASTER, colour: '#f1eee8', roughness: 0.9 },
+  { id: TRIM, colour: '#ebe7de', roughness: 0.45 },
+  { id: GLASS, colour: '#ffffff', roughness: 0.02 },
   { id: 'door', colour: '#e4dfd4', roughness: 0.5 },
   { id: 'metal', colour: '#a4a5a8', roughness: 0.35, metal: true },
 ];

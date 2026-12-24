@@ -48,11 +48,11 @@ function describeUnknownRoom(item: string, name: string, rooms: readonly Room[])
   return { item, problem: `There is no room called "${name}".`, fix: similar ? `Did you mean "${similar}"?` : `Use one of: ${quoteAll(names)}.` };
 }
 
-function checkMaterials({ rooms, materials, items }: Home, brokenIds: ReadonlySet<string>): readonly Problem[] {
+function checkMaterials({ rooms, openings, materials, items }: Home, brokenIds: ReadonlySet<string>): readonly Problem[] {
   const own = materials.map(({ id }) => id);
   const known = [...new Set([...own, ...OWN_MATERIALS.map(({ id }) => id)])];
   const repeated = [...new Set(own.filter((id, index) => own.indexOf(id) !== index))].map((id): Problem => ({ item: id, problem: `The material "${id}" is described more than once.`, fix: 'Keep one of them.' }));
-  const used = [...rooms.map(({ id, floor, walls, ceiling }) => ({ id, parts: { floor, walls, ceiling } })), ...items.map(({ id, make }) => ({ id, parts: Object.fromEntries(MADE_OF.map((part) => [part, (make as Readonly<Partial<Record<string, string>>> | undefined)?.[part]])) }))];
+  const used = [...rooms.map(({ id, floor, walls, ceiling, skirting }) => ({ id, parts: { floor, walls, ceiling, skirting: skirting?.material } })), ...openings.map((opening) => ({ id: opening.id, parts: { frame: opening.kind === 'window' ? opening.frame?.material : undefined, casing: opening.kind === 'window' ? undefined : opening.casing?.material } })), ...items.map(({ id, make }) => ({ id, parts: Object.fromEntries(MADE_OF.map((part) => [part, (make as Readonly<Partial<Record<string, string>>> | undefined)?.[part]])) }))];
   const unknown = used.flatMap(({ id, parts }) =>
     Object.entries(parts).flatMap(([part, name]): readonly Problem[] => {
       if (name === undefined || known.includes(name) || brokenIds.has(name)) return [];
