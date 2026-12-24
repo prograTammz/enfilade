@@ -1,6 +1,5 @@
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
-import type { Home, Lamp } from '../scene-contract/home.ts';
-import { switchOf } from '../scene-contract/lamps.ts';
+import type { Lamp } from '../scene-contract/home.ts';
 import type { PlacedItem } from './items.ts';
 import type { Vec3 } from './surface.ts';
 
@@ -17,14 +16,6 @@ export interface PlacedLamp {
   readonly at: Vec3;
   readonly radius: number;
   readonly shades: readonly Shade[];
-}
-
-export interface LampGroup {
-  readonly id: string;
-  readonly switch: string;
-  readonly lumens: number;
-  readonly kelvin: number;
-  readonly lamps: readonly PlacedLamp[];
 }
 
 const BULB = 0.03;
@@ -50,7 +41,7 @@ function measureBulb({ positions }: Shade): Pick<PlacedLamp, 'at' | 'radius'> {
   return { at: ends.map(([low, high]) => (low + high) / 2) as unknown as Vec3, radius: (ends[1]![1] - ends[1]![0]) / 2 };
 }
 
-export function placeLamps({ lamps }: Pick<Home, 'lamps'>, placed: readonly PlacedItem[], made: ReadonlyMap<string, readonly MadePart[]>): readonly PlacedLamp[] {
+export function placeLamps(lamps: readonly Lamp[], placed: readonly PlacedItem[], made: ReadonlyMap<string, readonly MadePart[]>): readonly PlacedLamp[] {
   return lamps.map((lamp): PlacedLamp => {
     if (lamp.item === undefined) return { lamp, room: lamp.room!, at: [lamp.at![0], lamp.height!, lamp.at![1]], radius: BULB, shades: [] };
     const holder = placed.find(({ item }) => item.id === lamp.item)!;
@@ -58,17 +49,5 @@ export function placeLamps({ lamps }: Pick<Home, 'lamps'>, placed: readonly Plac
     const [bulb, shades] = [parts.find(({ glow }) => glow === 'bulb'), parts.filter(({ glow }) => glow === 'shade').map((part) => standPart(part, holder))];
     const place = bulb && lamp.height === undefined ? measureBulb(standPart(bulb, holder)) : { at: [item.at[0], low + lamp.height!, item.at[1]] as const, radius: BULB };
     return { lamp, room: item.room, ...place, shades };
-  });
-}
-
-export function groupLamps(lamps: readonly PlacedLamp[]): readonly LampGroup[] {
-  const alike = Map.groupBy(lamps, ({ lamp }) => [switchOf(lamp), lamp.lumens, lamp.kelvin].join('\n'));
-  const parts = new Map<string, number>();
-  return [...alike.values()].map((group) => {
-    const { lumens, kelvin } = group[0]!.lamp;
-    const name = switchOf(group[0]!.lamp);
-    const part = parts.get(name) ?? 0;
-    parts.set(name, part + 1);
-    return { id: `${name}-${part}`, switch: name, lumens, kelvin, lamps: group };
   });
 }

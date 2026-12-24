@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { makeFloorLamp } from '../asset-pipeline/furnishings.ts';
-import { placeLamps, groupLamps, type PlacedLamp } from '../home-builder/lamps.ts';
+import { placeLamps, type PlacedLamp } from '../home-builder/lamps.ts';
 import type { PlacedItem } from '../home-builder/items.ts';
 import { cross3, dot3, minus3, type Vec3 } from '../home-builder/surface.ts';
 import type { Lamp } from '../scene-contract/home.ts';
@@ -12,7 +12,7 @@ const parts = makeFloorLamp(LAMP.make);
 const holder = { item: LAMP, low: 0.02, way: [0, 1] } as unknown as PlacedItem;
 const white = () => [1, 1, 1] as const;
 
-const place = (lamp: Partial<Lamp>): PlacedLamp => placeLamps({ lamps: [{ ...BULB, ...lamp }] }, [holder], new Map([['lamp', parts]]))[0]!;
+const place = (lamp: Partial<Lamp>): PlacedLamp => placeLamps([{ ...BULB, ...lamp }], [holder], new Map([['lamp', parts]]))[0]!;
 const trianglesOf = ({ triangles, light }: Glow) =>
   Array.from({ length: light.length / 3 }, (_, index) => {
     const [a, b, c] = [0, 1, 2].map((corner) => [...triangles.subarray(index * 9 + corner * 3, index * 9 + corner * 3 + 3)] as unknown as Vec3) as [Vec3, Vec3, Vec3];
@@ -47,7 +47,7 @@ test.each([15, 38, 60, 110, 120])('a spot of %i degrees is half as bright at the
 
 test('the bulb of a floor lamp sits inside its shade, and the shade glows outwards with less light than it gets', () => {
   const { room, at, height: _, ...own } = BULB;
-  const lamp = placeLamps({ lamps: [{ ...own, item: 'lamp' }] }, [holder], new Map([['lamp', parts]]))[0]!;
+  const lamp = placeLamps([{ ...own, item: 'lamp' }], [holder], new Map([['lamp', parts]]))[0]!;
   expect(lamp.radius).toBeCloseTo(0.03, 4);
   expect(lamp.at[0]).toBeCloseTo(1, 4);
   expect(lamp.at[2]).toBeCloseTo(2, 4);
@@ -57,9 +57,4 @@ test('the bulb of a floor lamp sits inside its shade, and the shade glows outwar
   expect(lumensOf(shade!)).toBeGreaterThan(150);
   expect(lumensOf(shade!)).toBeLessThan(400);
   for (const { middle, across } of trianglesOf(shade!)) expect(dot3(across, minus3(middle, lamp.at))).toBeGreaterThan(0);
-});
-
-test('lamps with the same switch, strength and colour are lit together', () => {
-  const lamps = [{}, { id: 'second' }, { id: 'third', kelvin: 4000 }, { id: 'alone', switch: undefined }].map((change) => place({ switch: 'ceiling', ...change } as Partial<Lamp>));
-  expect(groupLamps(lamps).map(({ id, lamps: all }) => [id, all.map(({ lamp }) => lamp.id)])).toEqual([['ceiling-0', ['bulb', 'second']], ['ceiling-1', ['third']], ['alone-0', ['alone']]]);
 });

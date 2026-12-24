@@ -6,6 +6,26 @@ export const switchOf = ({ id, switch: name }: Lamp): string => name ?? id;
 
 export const switchesOf = ({ lamps }: Pick<Home, 'lamps'>): ReadonlyMap<string, readonly Lamp[]> => Map.groupBy(lamps, switchOf);
 
+export interface LampGroup {
+  readonly id: string;
+  readonly switch: string;
+  readonly lumens: number;
+  readonly kelvin: number;
+  readonly lamps: readonly Lamp[];
+}
+
+export function groupLamps(lamps: readonly Lamp[]): readonly LampGroup[] {
+  const alike = Map.groupBy(lamps, (lamp) => [switchOf(lamp), lamp.lumens, lamp.kelvin].join('\n'));
+  const parts = new Map<string, number>();
+  return [...alike.values()].map((group) => {
+    const { lumens, kelvin } = group[0]!;
+    const name = switchOf(group[0]!);
+    const part = parts.get(name) ?? 0;
+    parts.set(name, part + 1);
+    return { id: `${name}-${part}`, switch: name, lumens, kelvin, lamps: group };
+  });
+}
+
 export interface Daytime {
   readonly id: string;
   readonly sun: Sun | null;

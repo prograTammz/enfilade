@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { checkHome } from './check-home.ts';
-import { chooseTime } from './lamps.ts';
+import { chooseTime, groupLamps } from './lamps.ts';
 
 type Loose = Record<string, any>;
 
@@ -28,6 +28,11 @@ describe('a home with lamps and times', () => {
     expect([...chooseTime(home!, 'night').on]).toEqual(['bulb', 'ceiling']);
     expect([...chooseTime(home!, 'dusk').on]).toEqual(['ceiling']);
     expect(chooseTime(home!, 'noon').id).toBe('day');
+  });
+
+  test('lights lamps with the same switch, strength and colour together', () => {
+    const { home } = read((h) => h['lamps'].push(...[{ id: 'one', switch: 'bulb' }, { id: 'cold', switch: 'bulb', kelvin: 4000 }, { id: 'alone' }].map((change) => ({ ...BULB, ...change }))));
+    expect(groupLamps(home!.lamps).map(({ id, lamps }) => [id, lamps.map((lamp) => lamp.id)])).toEqual([['bulb-0', ['bulb', 'one']], ['bulb-1', ['cold']], ['alone-0', ['alone']]]);
   });
 
   test('still reads a home with one sun and one sky', () => {
