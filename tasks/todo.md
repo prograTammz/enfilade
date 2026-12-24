@@ -197,9 +197,11 @@ The scene file for the test home, with everything in the spec's table.
 **Needs:** 8, 11, 14, 15, 16, 17. **Files:** `homes/apartment/home.json`, its light files, `e2e/apartment.test.ts`. **Size:** M
 
 ### Checkpoint 4
-- [ ] You have walked the furnished apartment on the laptop
+- [x] You have walked the furnished apartment on the laptop
 - [ ] Speed measured on the laptop, and once on the iPhone
-- [ ] You approve before phase 5
+- [x] You approve before phase 5
+
+**Result:** approved on 24 December 2026 with "Start phase 5". The laptop is measured. The iPhone run needs your yes to share, and moves to task 23 unless you allow it earlier.
 
 ## Phase 5: The look
 
