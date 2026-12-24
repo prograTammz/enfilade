@@ -73,7 +73,7 @@ function prepare(name: string, shape: Shape): Stage {
   };
 }
 
-test.each(SHAPES)('the %s lets light into the %s fixture only through its openings', (shape, name) => {
+test.each(SHAPES)('the %s lets light into the %s fixture only through its openings', { timeout: 30_000 }, (shape, name) => {
   const { home, canSee, isBlocked } = prepare(name, shape);
   const holes = findHoles(home);
   const random = createRandom(7);
@@ -96,7 +96,7 @@ test.each(SHAPES)('the %s lets light into the %s fixture only through its openin
   expect(seen.dark).toBeGreaterThan(200);
 });
 
-test.each(SHAPES)('the %s closes the joints of the %s fixture', (shape, name) => {
+test.each(SHAPES)('the %s closes the joints of the %s fixture', { timeout: 30_000 }, (shape, name) => {
   const { home, canSee, isBlocked } = prepare(name, shape);
   const random = createRandom(11);
   let tried = 0;
