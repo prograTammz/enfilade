@@ -2,23 +2,33 @@
 
 Prepared 24 December 2026. The verdict is the user's.
 
+**First look, 24 December 2026:** not approved. "the mirror reflection is way off", "there are some traces of light left on the bathroom when the door of living room is closed, also some lights are crepping from the floor". This page describes the version after that.
+
 ![Our rooms beside four of the comparison photos](checkpoint-5.jpg)
 
-The small pictures are [photos 7, 8, 4 and 6](comparison-photos.md). Beside each one is our own hallway mirror, bathroom, sofa corner and bookshelves. Below them are the living room, the glass table and the bathroom basin. All of ours were taken with the engine as it is, without retouching.
+The small pictures are [photos 7, 8, 4 and 6](comparison-photos.md). Beside each one is our own hallway mirror with the doors open, bathroom with its door closed, sofa corner and bookshelves. Below them are the living room, the glass table and the bathroom basin. All of ours were taken with the engine as it is, without retouching.
 
 ## What to look at
 
 - The floor: the windows lie on it below the real ones. Is the shine right, or too strong or too weak?
-- The large mirror in the hallway: walk past it. Does it show the room where you expect it?
+- The large mirror in the hallway: walk past it, open a door and look again. Does it show what a real mirror would?
+- Close the living room door and go into the bathroom. Is any trace of the sun left, on the walls, the floor or under a door?
 - The glass table and the shower screen: are they clear enough, and do they still look like glass?
 - Under and between the furniture: does everything stand firmly on the floor now? Is any gap too dark?
 - Stop walking and watch the edges. They should settle at once, without a jump.
 
 To see the home without the soft shading, add `?contact=off` to the address.
 
+## Changed after your first look
+
+- **True mirrors.** The room is drawn a second time as the mirror sees it, with doors, sunlight and all. The engine finds mirrors by itself: any large, flat, smooth piece of metal.
+- **Light follows the doors.** It used to be calculated once, with every door open, so a closed door left traces of sun behind it. Now each room knows how much daylight reaches it through the doors on the way.
+- **Doors close tightly.** They have a stop behind them and reach the floor. The blue line beside the front door is gone.
+- **No line below the ceiling.** With a sun as low as ours, a dotted line of sunlight leaked in where a wall meets the ceiling.
+
 ## What is new
 
-- **Reflections.** Each room is photographed once from a clear spot while the page loads. Every shiny surface then reflects its own room. Nothing extra is downloaded.
+- **Reflections.** Each room is photographed once from a clear spot while the page loads. Every shiny surface except mirrors then reflects its own room. Nothing extra is downloaded.
 - **Metal and glass.** Taps, frames and door handles are metal. Glass is clear and shines more from the side.
 - **Soft shading** in the gaps under and between things.
 - **Sharp when still.** After you stop, 15 slightly shifted pictures are averaged. Then nothing is drawn until something changes, which saves battery.
@@ -26,19 +36,22 @@ To see the home without the soft shading, add `?contact=off` to the address.
 
 ## Known limits
 
-- The mirror does not show you, and it does not show doors that you open. The rooms are photographed with their doors closed. A true mirror is planned for slice 2.
-- Things in the mirror that could not be seen from the spot where the room was photographed are blurred. Edges in it are slightly jagged.
-- An open door still reflects the room it closed off.
+- The mirror does not show you, and a mirror seen in another mirror is only roughly right.
+- The soft shading in gaps is missing in the picture in the mirror.
+- With the doors open, the hallway walls have faint patches. They come from calculating the light with too few rays for such a dark corner, and they were already there at checkpoint 4.
+- Shiny floors, glass and taps still reflect the room as it was photographed, with its doors closed.
+- A room without windows does not go dark when you close its door. It keeps the same amount of light, but soft and even, as if from a lamp that you cannot see. Real lamps come in slice 2.
 - While you walk, edges are only as smooth as before. They become sharp when you stop.
-- A thin blue line shows beside the closed front door. It is daylight through a 4 mm gap, because our doors have no frame that stops it. It was already there at checkpoint 4.
-- A bright strip lies on the bathroom floor by the east wall. It is sunlight that comes in line through the open doors, and it was already there at checkpoint 4.
 - The sunlit tablecloth still shines like wet cloth, as the original model does.
 
 ## Measured
+
+**Not measured again yet:** the first four lines are from before the true mirrors and the light that follows the doors. A mirror in view now means drawing part of the room twice, so these must be repeated on the laptop with nothing else running.
 
 - 120 pictures a second on the laptop at 3840 x 2160, which is more than its own screen has. One of four walks fell to 115. The longest wait was 18.6 ms, and the limit is 25 ms, see [speed](../research/speed.md).
 - With the large mirror filling the view, a picture takes about 13.5 ms at that size, so walking right up to it is probably slower than 120. Task 22 measures it.
 - Sharp 0.13 to 0.25 seconds after stopping. The limit is 0.3 seconds.
 - The page is ready 2.2 to 3 seconds after opening it on the laptop.
+- The saved light grew from 1.9 to 3.4 MB, because it now holds the light for open and for shut doors.
 - Every engine test passes with the apartment taken away.
 - The iPhone is not measured yet. That is task 23, and it needs your yes to share over Tailscale.
