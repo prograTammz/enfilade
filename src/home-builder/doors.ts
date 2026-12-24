@@ -4,6 +4,9 @@ import { fillAround, type Frame, type Surface, type Vec3 } from './surface.ts';
 const HANDLE_HEIGHT = 1.02;
 const LEVER = { length: 0.12, thickness: 0.018 };
 const ROSE = { size: 0.05, depth: 0.008 };
+const STOP = { wide: 0.014, deep: 0.03, from: LEAF_THICKNESS + 0.001 };
+const GAP_DEPTH = 0.0005;
+const ABOVE_FLOOR = 0.0005;
 
 export interface Box {
   readonly finish: string;
@@ -12,7 +15,7 @@ export interface Box {
 }
 
 export function buildDoorBoxes({ width, height }: Swing): readonly Box[] {
-  const leaf: Box = { finish: 'door', centre: [width / 2, height / 2, LEAF_THICKNESS / 2], size: [width - LEAF_GAP * 2, height - LEAF_GAP * 2, LEAF_THICKNESS] };
+  const leaf: Box = { finish: 'door', centre: [width / 2, (height - LEAF_GAP + ABOVE_FLOOR) / 2, LEAF_THICKNESS / 2], size: [width - LEAF_GAP * 2, height - LEAF_GAP - ABOVE_FLOOR, LEAF_THICKNESS] };
   const across = width - HANDLE_FROM_EDGE;
   const handles = [-1, 1].flatMap((face): readonly Box[] => {
     const surface = face < 0 ? 0 : LEAF_THICKNESS;
@@ -25,6 +28,15 @@ export function buildDoorBoxes({ width, height }: Swing): readonly Box[] {
   });
   return [leaf, ...handles];
 }
+
+function goAround({ width, height }: Swing, wide: number, from: number, to: number): readonly Box[] {
+  const [middle, deep] = [(from + to) / 2, to - from];
+  const side = (across: number): Box => ({ finish: 'door', centre: [across, height / 2, middle], size: [wide, height, deep] });
+  return [side(wide / 2), side(width - wide / 2), { finish: 'door', centre: [width / 2, height - wide / 2, middle], size: [width - wide * 2, wide, deep] }];
+}
+
+export const buildDoorStop = (swing: Swing): readonly Box[] => goAround(swing, STOP.wide, STOP.from, STOP.from + STOP.deep);
+export const buildDoorGap = (swing: Swing): readonly Box[] => goAround(swing, LEAF_GAP, GAP_DEPTH, STOP.from);
 
 export interface Leaf {
   readonly front: Surface;

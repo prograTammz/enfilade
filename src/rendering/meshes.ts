@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { buildDoorBoxes, type Box, type Leaf } from '../home-builder/doors.ts';
+import { buildDoorBoxes, buildDoorGap, buildDoorStop, type Box, type Leaf } from '../home-builder/doors.ts';
 import { lightCoordinates, type LightLayout } from '../home-builder/light-layout.ts';
 import { toFlat, type Surface } from '../home-builder/surface.ts';
 import { LEAF_THICKNESS, turnLeaf, type Swing } from '../scene-contract/doors.ts';
@@ -8,6 +8,8 @@ import { SHADOW_LAYER } from './sun.ts';
 export type FindRoomMaterial = (id: string, room: string, isOutside: boolean) => THREE.Material;
 
 const BLOCKER = 'shadow-of-door';
+const GAP = 'gap-around-door';
+const GAP_COLOUR = 0x050302;
 const INTO_WALL = 0.04;
 
 export function buildMeshes(surfaces: readonly Surface[], layout: LightLayout, findMaterial: FindRoomMaterial): readonly THREE.Mesh[] {
@@ -48,10 +50,22 @@ function buildHalf(boxes: readonly Box[], { hinge, closed }: Swing, face: Surfac
   return geometry;
 }
 
+const sideOf = (swing: Swing): number => {
+  const { along, deep } = turnLeaf(swing, 0);
+  return Math.sign(deep[1] * along[0] - deep[0] * along[1]);
+};
+
+export function buildStop(swing: Swing, { back }: Leaf, layout: LightLayout, findMaterial: FindRoomMaterial): THREE.Mesh {
+  const stop = new THREE.Mesh(buildHalf(buildDoorStop(swing), swing, back, false, sideOf(swing), layout), findMaterial('door', (swing.beyond ?? swing.room).id, !swing.beyond));
+  stop.receiveShadow = true;
+  stop.position.set(swing.hinge[0], 0, swing.hinge[1]);
+  stop.rotation.y = Math.atan2(-swing.closed[1], swing.closed[0]);
+  return stop;
+}
+
 export function buildDoor(swing: Swing, { front, back }: Leaf, layout: LightLayout, findMaterial: FindRoomMaterial): THREE.Group {
   const group = new THREE.Group();
-  const { along, deep } = turnLeaf(swing, 0);
-  const side = Math.sign(deep[1] * along[0] - deep[0] * along[1]);
+  const side = sideOf(swing);
   for (const [finish, boxes] of Map.groupBy(buildDoorBoxes(swing), (box) => box.finish)) {
     for (const [face, room, isOutside] of [[front, swing.room, false], [back, swing.beyond ?? swing.room, !swing.beyond]] as const) {
       const mesh = new THREE.Mesh(buildHalf(boxes, swing, face, face === front, side, layout), findMaterial(finish, room.id, isOutside));
@@ -64,7 +78,9 @@ export function buildDoor(swing: Swing, { front, back }: Leaf, layout: LightLayo
   blocker.name = BLOCKER;
   blocker.castShadow = true;
   blocker.layers.set(SHADOW_LAYER);
-  group.add(blocker);
+  const gap = new THREE.Mesh(buildHalf(buildDoorGap(swing), swing, front, true, side, layout), new THREE.MeshBasicNodeMaterial({ color: GAP_COLOUR, side: THREE.DoubleSide }));
+  gap.name = GAP;
+  group.add(blocker, gap);
   group.position.set(swing.hinge[0], 0, swing.hinge[1]);
   turnDoor(group, swing, 0);
   return group;
@@ -73,6 +89,7 @@ export function buildDoor(swing: Swing, { front, back }: Leaf, layout: LightLayo
 export function turnDoor(door: THREE.Group, swing: Swing, turn: number): void {
   const { along } = turnLeaf(swing, turn);
   door.rotation.y = Math.atan2(-along[1], along[0]);
+  door.getObjectByName(GAP)!.visible = turn === 0;
   const intoWall = turn === 0 ? INTO_WALL * 2 : 0;
   door.getObjectByName(BLOCKER)!.scale.set(1 + intoWall / swing.width, 1 + intoWall / swing.height, 1);
 }

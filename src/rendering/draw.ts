@@ -10,7 +10,7 @@ import { createEye } from './eye.ts';
 import { buildFurniture, type Furniture } from './furniture.ts';
 import type { SavedLight } from './light.ts';
 import { createMaterials } from './materials.ts';
-import { buildDoor, buildMeshes, turnDoor } from './meshes.ts';
+import { buildDoor, buildMeshes, buildStop, turnDoor } from './meshes.ts';
 import type { LoadFile } from './pictures.ts';
 import { createReflections } from './reflections.ts';
 import { createRoomLight } from './room-light.ts';
@@ -81,8 +81,9 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     return shiny.get(key)!;
   };
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findRoomMaterial));
+  const stops = building.swings.map((swing, index) => buildStop(swing, building.leaves[index]!, layout, findRoomMaterial));
   const pieces = await buildFurniture(furniture, roomLight, sun, reflections, findMaterial);
-  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findRoomMaterial), ...doors, ...pieces);
+  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findRoomMaterial), ...doors, ...stops, ...pieces);
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
     const asked = turns.join();
