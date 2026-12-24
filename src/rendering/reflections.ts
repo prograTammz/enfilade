@@ -4,6 +4,7 @@ import type { Vec3 } from '../home-builder/surface.ts';
 import type { Room } from '../scene-contract/home.ts';
 import { sidesOf } from '../scene-contract/plan.ts';
 import { LEVELS, SIDE, spreadRays } from './blur.ts';
+import { drawPlainly } from './plain-pass.ts';
 
 export interface Reflections {
   in(room: string): THREE.Node;
@@ -115,14 +116,11 @@ export function createReflections(rooms: readonly Room[], viewpointOf: (room: Ro
         const eye = new THREE.CubeCamera(NEAR, FAR, colours);
         eye.position.set(...centre);
         eye.update(renderer, scene);
-        const { background, backgroundNode } = scene;
-        Object.assign(scene, { overrideMaterial: measure, background: null, backgroundNode: null });
         const hidden = unseen.filter(({ visible }) => visible);
         for (const part of hidden) part.visible = false;
         eye.renderTarget = nearness;
-        eye.update(renderer, scene);
+        drawPlainly(scene, measure, () => eye.update(renderer, scene));
         for (const part of hidden) part.visible = true;
-        Object.assign(scene, { overrideMaterial: null, background, backgroundNode });
         const painter = new THREE.CubeCamera(0.1, 10, cube);
         blurs.forEach((material, level) => {
           box.material = material;
