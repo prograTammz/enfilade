@@ -31,7 +31,12 @@
     { "id": "lemon", "model": "lemon", "room": "living", "at": [2.73, 1.83], "turn": 40, "on": "plate" },
     { "id": "vase", "model": "vase", "room": "living", "at": [2.98, 1.62], "turn": 0, "on": "glass-table" },
     { "id": "lounge-chair", "model": "lounge-chair", "room": "living", "at": [1.12, 2.925], "turn": 60 },
-    { "id": "floor-lamp", "make": { "kind": "floor-lamp", "tall": 1.6, "wide": 0.42, "material": "black-steel", "shade": "linen-shade" }, "room": "living", "at": [0.36, 2.36], "turn": 0 }
+    { "id": "floor-lamp", "make": { "kind": "floor-lamp", "tall": 1.6, "wide": 0.42, "material": "black-steel", "shade": "linen-shade" }, "room": "living", "at": [0.36, 2.36], "turn": 0 },
+    { "id": "bookshelf", "model": "bookshelf", "room": "living", "at": [4.6, 0.26], "turn": 0 },
+    { "id": "novels", "make": { "kind": "books", "width": 1.1, "depth": 0.24, "material": "book-cloth", "paper": "paper" }, "room": "living", "at": [4.6, 0.26], "turn": 0, "on": "bookshelf" },
+    { "id": "small-plant", "model": "small-plant", "room": "living", "at": [4.4, 0.2], "turn": 0, "on": "bookshelf" },
+    { "id": "second-bookshelf", "model": "bookshelf", "room": "living", "at": [5.75, 0.26], "turn": 0 },
+    { "id": "second-novels", "make": { "kind": "books", "width": 0.72, "depth": 0.24, "material": "book-cloth", "paper": "paper" }, "room": "living", "at": [5.6, 0.26], "turn": 0, "on": "second-bookshelf" }
   ],
   "materials": [
     { "id": "oak", "colour": "#94714e", "roughness": 0.35, "texture": { "folder": "textures/herringbone_parquet", "covers": 3.4 } },
