@@ -4,6 +4,7 @@ import { facesOf, layOutLight, LIGHT_SIZE } from '../home-builder/light-layout.t
 import { buildShadowShape, type Block } from '../home-builder/shadow-shape.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home } from '../scene-contract/home.ts';
+import { createContactShading } from './contact-shading.ts';
 import { balanceBrightness } from './exposure.ts';
 import { averageLight, createEye } from './eye.ts';
 import { buildFurniture, type Furniture } from './furniture.ts';
@@ -52,9 +53,10 @@ export interface Shown {
   readonly blocks: readonly Block[];
   readonly furniture: Furniture;
   readonly light: SavedLight | null;
+  readonly hasContactShading?: boolean;
 }
 
-export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, { home, building, blocks, furniture, light }: Shown, size: PictureSize, load: LoadFile): Promise<Drawing> {
+export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, { home, building, blocks, furniture, light, hasContactShading = true }: Shown, size: PictureSize, load: LoadFile): Promise<Drawing> {
   const renderer = new THREE.WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: true });
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -91,6 +93,8 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
 
   const camera = new THREE.PerspectiveCamera(USUAL_VIEW, 1, 0.03, 100);
   camera.rotation.order = 'YXZ';
+  const shading = createContactShading(renderer, scene, camera, pieces.map(({ material }) => material as THREE.Material).filter(({ alphaTest }) => alphaTest > 0));
+  const chosen = hasContactShading ? 1 : 0;
 
   const aim = ({ position, yaw, pitch }: View): void => {
     camera.position.set(...position);
@@ -115,13 +119,17 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       aim(view);
       setGain(eye.adapt(view.position, seconds));
       turnDoors(doorTurns);
+      shading.prepare();
       renderer.render(scene, camera);
     },
     async getReady(view) {
       aim(view);
       setGain(eye.adapt(view.position, Infinity));
       await renderer.compileAsync(scene, camera);
+      shading.strength.value = 0;
       reflections.capture(renderer, scene, pieces.filter(({ material }) => !(material as THREE.Material).depthWrite));
+      shading.strength.value = chosen;
+      shading.prepare();
       renderer.render(scene, camera);
       await device.queue.onSubmittedWorkDone();
     },
