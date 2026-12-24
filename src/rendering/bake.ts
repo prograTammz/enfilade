@@ -18,7 +18,6 @@ const RAYS_AT_ONCE = 8;
 const STEPS_AT_ONCE = 8;
 const CHANNELS = 4;
 const TEXELS_ACROSS = 2;
-const EVEN = 'even-light';
 const COVER = 0.001;
 
 export type Lighting = { readonly kind: 'daylight'; readonly through?: readonly string[] } | { readonly kind: 'even' };
@@ -31,8 +30,7 @@ export interface Tracer {
 }
 
 function createPlainMaterials(home: Home): (id: string) => THREE.MeshStandardNodeMaterial {
-  const materials = new Map<string, THREE.MeshStandardNodeMaterial>([...OWN_MATERIALS, ...home.materials].map(({ id, colour }) => [id, new THREE.MeshStandardNodeMaterial({ color: colour, metalness: 0 })]));
-  materials.set(EVEN, new THREE.MeshStandardNodeMaterial({ color: 0xffffff, emissive: 0xffffff }));
+  const materials = new Map([...OWN_MATERIALS, ...home.materials].map(({ id, colour }) => [id, new THREE.MeshStandardNodeMaterial({ color: colour, metalness: 0 })]));
   return (id) => materials.get(id)!;
 }
 
@@ -50,6 +48,13 @@ function buildBlack(corners: readonly Vec3[]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners.flat(), 3));
   return new THREE.Mesh(geometry, new THREE.MeshStandardNodeMaterial({ color: 0x000000 }));
+}
+
+function createEvenSky(): THREE.DataTexture {
+  const sky = new THREE.DataTexture(new Float32Array(8 * CHANNELS).fill(1), 4, 2, THREE.RGBAFormat, THREE.FloatType);
+  sky.mapping = THREE.EquirectangularReflectionMapping;
+  sky.needsUpdate = true;
+  return sky;
 }
 
 async function trace(renderer: THREE.WebGPURenderer, mapper: LightMapper, rays: number, tell: (done: number) => void): Promise<Float32Array> {
@@ -82,11 +87,13 @@ export async function startTracer(home: Home, building: Building, blocks: readon
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
   const findMaterial = createPlainMaterials(home);
   const isEven = lighting.kind === 'even';
-  const meshes = buildMeshes(building.surfaces.map((surface) => (isEven && surface.part === 'ceiling' ? { ...surface, finish: EVEN } : surface)), layout, findMaterial);
+  const [meshes, unseen] = [false, true].map((isUnseen) => buildMeshes(building.surfaces.filter(({ part }) => (isEven && part === 'ceiling') === isUnseen), layout, findMaterial)) as [readonly THREE.Mesh[], readonly THREE.Mesh[]];
   const [open, shut] = [true, false].map((opens) => buildMeshes(building.leaves.filter((_, index) => building.swings[index]!.opens === opens).flatMap(({ front, back }) => [front, back]), layout, findMaterial)) as [readonly THREE.Mesh[], readonly THREE.Mesh[]];
-  scene.add(...meshes, ...shut, buildBlack(buildLightSeal(home, blocks)));
-  if (isEven) scene.add(...open);
-  else {
+  scene.add(...meshes, ...shut, buildBlack(buildLightSeal(home, blocks, !isEven)));
+  if (isEven) {
+    scene.add(...open, buildCovers(building.holes, []));
+    scene.background = createEvenSky();
+  } else {
     const sun = createSunlight(home.sun, home.rooms);
     scene.add(sun, sun.target);
     if (lighting.through) scene.add(buildCovers(building.holes, lighting.through));
@@ -101,7 +108,7 @@ export async function startTracer(home: Home, building: Building, blocks: readon
     layout,
     async lightSurfaces(rays, tell = () => {}) {
       const mapper = new LightMapper(renderer, LIGHT_SIZE, lightAt);
-      mapper.addObjects([...meshes, ...shut, ...open]);
+      mapper.addObjects([...meshes, ...unseen, ...shut, ...open]);
       return smoothLight(await trace(renderer, mapper, rays, tell), layout);
     },
     async lightPoints(places, facings, rays) {

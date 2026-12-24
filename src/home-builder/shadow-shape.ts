@@ -81,10 +81,10 @@ export function buildShadowShape(home: Home, blocks: readonly Block[]): readonly
   return [...findWalls(home, blocks).flatMap((wall) => fillBlock(wall, OVERLAP)), ...roofs.flat(), ...rooms.flatMap((room) => fillPosts(room, 0))];
 }
 
-export function buildLightSeal(home: Home, blocks: readonly Block[]): readonly Vec3[] {
+export function buildLightSeal(home: Home, blocks: readonly Block[], hasRoof = true): readonly Vec3[] {
   const { rooms } = home;
   const roofs = rooms.map(({ outline, height }) => fillColumn(growOutline(outline, BEHIND * 3), height + BEHIND, height + ROOF));
   const grounds = rooms.map(({ outline }) => fillColumn(growOutline(outline, OUTER_WALL), -ROOF, -BEHIND));
   const walls = findWalls(home, blocks).flatMap((wall) => fillBlock(sinkIntoGround(wall), -BEHIND));
-  return [...walls, ...roofs.flat(), ...grounds.flat(), ...rooms.flatMap((room) => fillPosts(room, -ROOF))];
+  return [...walls, ...(hasRoof ? roofs.flat() : []), ...grounds.flat(), ...rooms.flatMap((room) => fillPosts(room, -ROOF))];
 }
