@@ -51,6 +51,17 @@ test('a panel may be made of something else than its frame', () => {
   expect(parts.filter(({ material }) => material === 'paint').map(({ joint }) => joint?.id)).toEqual(['low-row/1', 'low-row/2-1', 'low-row/2-2', 'low-row/2-3', 'low-row/3', 'low-row/4']);
 });
 
+test('grain runs up the panels, and no two panels show the same piece of wood', () => {
+  const panels = makeCabinets({ ...cabinetsOf('low-row'), panel: 'paint' }, 'low-row').filter(({ material }) => material === 'paint');
+  const places = panels.map(({ positions, places: [across, along] }) => [across! - positions[0]!, along! - positions[1]!].map((part) => part.toFixed(3)).join());
+  expect(new Set(places).size).toBe(panels.length);
+  for (const { positions, normals, places: own } of panels) {
+    const corners = Array.from({ length: positions.length / 3 }, (_, index) => ({ y: positions[index * 3 + 1]!, along: own[index * 2 + 1]!, facing: normals[index * 3 + 2]! })).filter(({ facing }) => facing > 0.9);
+    const [first] = corners;
+    for (const { y, along } of corners) expect(along - first!.along).toBeCloseTo(y - first!.y, 5);
+  }
+});
+
 test('all corners have a facing of length one and a place in the picture', () => {
   for (const { positions, normals, places, indices } of makeCabinets(cabinetsOf('high-row'), 'high-row')) {
     expect(normals).toHaveLength(positions.length);
