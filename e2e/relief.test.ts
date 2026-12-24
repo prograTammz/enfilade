@@ -92,6 +92,20 @@ test('a smooth wall looks the same with and without a relief picture', async () 
   flat!.forEach((light, index) => expect(Math.abs(light - plain![index]!)).toBeLessThanOrEqual(6));
 });
 
+test('a wall with relief stays even around a bright patch of sun', async () => {
+  const [from, at]: readonly [Place, Place] = [[1.6, 1.4, 2], [5, 1.2, 2]];
+  const places = spread(0.4, 3.6, 40).flatMap((z) => spread(0.3, 2.4, 26).map((y): Place => [5, y, z])).filter((place) => findPixel(place, from, at));
+  const lookWith = (texture: object | null): Promise<readonly number[]> => photograph((home) => {
+    inTheShade(3, texture)(home);
+    Object.assign(home.openings[0], { width: 0.6, height: 0.5, sill: 1.6 });
+    setTime(home, { id: 'evening', sun: { compass: 270, height: 8 } });
+  }, from, at, places);
+  const [flat, plain] = await Promise.all([lookWith(RIDGED), lookWith(null)]);
+  const apart = flat.map((light, index) => Math.abs(light - plain[index]!)).toSorted((a, b) => b - a);
+  expect(Math.max(...plain) - Math.min(...plain), 'there is a patch of sun').toBeGreaterThan(200);
+  expect(apart[Math.floor(apart.length * 0.01)]!).toBeLessThanOrEqual(8);
+});
+
 test('large furniture and walls get equally much light from a warm lamp and from a neutral one', async () => {
   const [from, at]: readonly [Place, Place] = [[2.5, 1.5, 3.4], [2.5, 0.6, 0.6]];
   const shareWith = async (kelvin: number): Promise<number> => {

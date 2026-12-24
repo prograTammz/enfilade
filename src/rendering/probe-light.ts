@@ -81,8 +81,8 @@ export function createProbeLight({ size: [wide, tall, deep], rooms }: ProbeLayou
     lightAt: (room, place, facing) => lookUp(room, place)(facing),
     reliefIn(room) {
       const waves = vec4(texture3D(broadMap, findCell(int(numberOf(room)), positionWorld).div(vec3(wide, tall, deep))).level(int(0))).toVar();
-      const facing = (way: THREE.Node<'vec3'>): THREE.Node<'float'> => dot(waves, vec4(float(1), way)).max(0);
-      return vec3(facing(normalWorld), facing(normalWorldGeometry), 0);
+      const facing = (way: THREE.Node<'vec3'>): THREE.Node<'float'> => dot(waves, vec4(float(1), way));
+      return vec3(facing(normalWorld), facing(normalWorldGeometry), waves.x);
     },
     numberOf,
   };

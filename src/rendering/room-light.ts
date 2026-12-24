@@ -36,6 +36,7 @@ export interface Share {
 const HARDLY = 0.002;
 const UNSEEN = 0.00002;
 const FAINT = 1e-5;
+const LEAST_FROM_FRONT = 0.6;
 const LEAST_AND_MOST = [0.3, 2.5] as const;
 const DARK: Colour = [0, 0, 0];
 
@@ -115,6 +116,7 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
   const addInRooms = (pick: (layer: Layer) => Light): ReadonlyMap<string, Light> => new Map(rooms.map(({ id }) => [id, addIn(id, pick)]));
   const [surfaces, furniture] = [addInRooms(({ onSurfaces }) => onSurfaces), addInRooms(({ onFurniture }) => onFurniture)];
   const compareFacings = (relief: Light): THREE.Node<'float'> => relief.x.div(relief.y.max(FAINT)).clamp(...LEAST_AND_MOST);
+  const compareBumps = (relief: Light): THREE.Node<'float'> => relief.x.sub(relief.y).div(relief.y.max(relief.z.mul(LEAST_FROM_FRONT)).max(FAINT)).add(1).clamp(...LEAST_AND_MOST);
   const lightLargeItems = (room: string, seen: Seen): Light => {
     const inCorners = vertexStage(addIn(room, (layer) => layer.inCorners));
     if (seen === 'through') return inCorners;
@@ -130,7 +132,7 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
       return { average: add(({ average }) => average, evenAverage), sights: sights.get(room)!.all, lights: evenLights.map((own, index) => add(({ lights }) => lights[index]!, own)) };
     },
     outside: daylight[0]?.layer.onSurfaces ?? vec3(0),
-    onSurfaces: (room, hasRelief) => (hasRelief ? surfaces.get(room)!.mul(compareFacings(addIn(room, ({ reliefIn }) => reliefIn(room), true).toVar())) : surfaces.get(room)!),
+    onSurfaces: (room, hasRelief) => (hasRelief ? surfaces.get(room)!.mul(compareBumps(addIn(room, ({ reliefIn }) => reliefIn(room), true).toVar())) : surfaces.get(room)!),
     onFurniture: (room) => furniture.get(room)!,
     onLargeItems: lightLargeItems,
     numberOf: (room) => rooms.findIndex(({ id }) => id === room),
