@@ -34,25 +34,27 @@ test('a table is drawn at its place and turn, and shades the floor from the sun'
   }
 });
 
-test('a curtain is seen, and the sun shines through it as if it were not there', async () => {
+test('a curtain is seen by its folds, and the sun shines through it as if it were not there', async () => {
   const browser = await openHidden();
   try {
     const page = await browser.newPage({ viewport: SIZE });
     const [from, at]: readonly Place[] = [[2.5, 1.7, 3.6], [2.5, 0.8, 0]];
     const curtain = { id: 'curtain', make: { kind: 'curtain', width: 2, height: 2.5, material: 'tiles', rail: 'tiles' }, room: 'main', at: [2.5, 0.06], turn: 0, height: 0 };
-    const places: readonly Place[] = [[2.2, 0, 1.5], [2.5, 0, 1.5], [2.8, 0, 1.6], [2.2, 1.6, 0.06], [2.5, 1.6, 0.06], [2.8, 1.6, 0.06]];
+    const floor: readonly Place[] = [[2.2, 0, 1.5], [2.5, 0, 1.5], [2.8, 0, 1.6]];
+    const acrossWindow = [1.8, 2, 2.1, 2.2, 2.3, 2.4, 2.6, 2.7, 2.8, 2.9, 3, 3.2].map((x): Place => [x, 1.6, 0.06]);
     const look = async (items: readonly object[]): Promise<readonly number[]> => {
       let seen: readonly number[] = [];
       await withHome('plain', (home) => Object.assign(home, { items, sun: { compass: 0, height: 34 } }), async (address) => {
         const picture = await lookAt(page, address, from!, at!);
-        seen = (await readPixels(page, picture, places.map((place) => findPixel(place, from!, at!)!))).map(brightness);
+        seen = (await readPixels(page, picture, [...floor, ...acrossWindow].map((place) => findPixel(place, from!, at!)!))).map(brightness);
       });
       return seen;
     };
+    const unevenness = (seen: readonly number[]): number => Math.max(...seen.slice(floor.length)) - Math.min(...seen.slice(floor.length));
     const [without, hung] = [await look([]), await look([curtain])];
-    const changes = without.map((value, index) => Math.abs(value - hung[index]!));
-    expect(Math.max(...changes.slice(0, 3))).toBeLessThan(3);
-    expect(Math.min(...changes.slice(3))).toBeGreaterThan(12);
+    expect(Math.max(...floor.map((_, index) => Math.abs(without[index]! - hung[index]!)))).toBeLessThan(3);
+    expect(unevenness(without)).toBeLessThan(3);
+    expect(unevenness(hung)).toBeGreaterThan(40);
   } finally {
     await browser.close();
   }
