@@ -207,34 +207,37 @@ The scene file for the test home, with everything in the spec's table.
 
 ### Task 19: Reflections, glass and mirror
 Shiny surfaces reflect the room they are in.
-- [ ] Reflections line up with the room, for example a window on the floor sits below the real one
-- [ ] Glass is clear with reflections, and things behind it stay visible in the right order
-- [ ] The mirror shows a blurry but correctly placed room
+- [x] Reflections line up with the room, for example a window on the floor sits below the real one
+- [x] Glass is clear with reflections, and things behind it stay visible in the right order
+- [x] The mirror shows a blurry but correctly placed room
 
 **Verify:** pictures of the floor, glass table, shower screen and mirror, beside photos 7 and 8.
+**Result:** every room is photographed once from a clear spot while the page loads, so nothing extra is downloaded. Reflections meet the walls exactly, and mirrors also find the furniture. In a browser test a mirrored red cupboard is where a real mirror would show it, a window lies on the floor below the real one, and glass is clear and shines from the side. Limits are listed in [checkpoint 5](../docs/reference/checkpoint-5.md).
 **Needs:** 18. **Files:** `src/rendering/reflections.ts`, `src/rendering/glass.ts`, `src/rendering/bake.ts`, their tests. **Size:** M
 
 ### Task 20: Soft shading where things touch
 Darkens the narrow gaps under and between things.
-- [ ] Every item in the apartment has visible shading where it meets the floor
-- [ ] No dark halos around edges, and no flicker while walking
-- [ ] It can be turned off, and its cost per frame is recorded
+- [x] Every item in the apartment has visible shading where it meets the floor
+- [x] No dark halos around edges, and no flicker while walking
+- [x] It can be turned off, and its cost per frame is recorded
 
 **Verify:** pictures with it on and off, and frame times for both.
+**Result:** uses the shading that ships with three.js, drawn at a capped size. The first version cost so much in a 3840 x 2160 picture that the speed fell from 120 to 52, and the capped one is back at 120. At 1920 x 1080 the first version took about 2 ms per picture. Browser tests cover the shade beside table legs, no shade from parts that are cut away, and shade that stays put while walking. `?contact=off` turns it off.
 **Needs:** 18. **Files:** `src/rendering/contact-shading.ts`, `src/rendering/draw.ts`, their tests. **Size:** S
 
 ### Task 21: Sharp when still
 Smooths every edge once you stop moving, then stops drawing to save battery.
-- [ ] The picture is fully smooth within 0.3 seconds of stopping
-- [ ] Nothing is drawn while nothing changes
-- [ ] Moving again starts at once, with no jump in the picture
+- [x] The picture is fully smooth within 0.3 seconds of stopping
+- [x] Nothing is drawn while nothing changes
+- [x] Moving again starts at once, with no jump in the picture
 
 **Verify:** count drawn frames while still, and compare edges before and after.
+**Result:** 15 slightly shifted pictures are averaged, which takes 0.13 to 0.25 seconds at 3840 x 2160, even with a mirror filling the view. A browser test counts drawn pictures: none while standing still, and a new one within 3 frames of pressing a key. A slanted edge goes from 4 shades to 23 and moves by 0.02 of a pixel.
 **Needs:** 20. **Files:** `src/rendering/still.ts`, `src/runtime/engine.ts`, their tests. **Size:** S
 
 ### Checkpoint 5
 - [ ] You have compared the furnished apartment with the photos
-- [ ] Speed measured on the laptop
+- [x] Speed measured on the laptop
 - [ ] You approve before phase 6
 
 ## Phase 6: Proof
