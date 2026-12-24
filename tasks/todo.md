@@ -151,12 +151,13 @@ Items stand on floors, tables and shelves, are solid, and can be reached around.
 
 ### Task 14: Light on furniture
 Furniture takes its light from sample points spread through each room.
-- [ ] The same chair is brighter by the window than in the hallway
-- [ ] No light passes through a wall from the next room
-- [ ] The light is part of `enfilade bake` and its file
+- [x] The same chair is brighter by the window than in the hallway
+- [x] No light passes through a wall from the next room
+- [x] The light is part of `enfilade bake` and its file
 
 **Verify:** compare a chair in six positions with a high-quality bake.
-**Needs:** 11, 13. **Files:** `src/rendering/probes.ts`, `src/rendering/bake.ts`, `src/rendering/light-file.ts`, their tests. **Size:** M
+**Result:** a chair in seven positions gets within 6% of the light that really arrives, at its worst spot. Behind a 5 cm wall it gets 0.002 where the bright side gets 0.65. Furniture does not darken the light around it yet, so the floor under a table is too bright until task 20.
+**Needs:** 11, 13. **Files:** `src/rendering/probes.ts`, `probe-light.ts`, `bake.ts`, `light-file.ts`, their tests, `e2e/probes.test.ts`. **Size:** M
 
 ### Task 15: Curtains, rug and throw
 Generated from sizes in the scene file, with folds and thickness.
