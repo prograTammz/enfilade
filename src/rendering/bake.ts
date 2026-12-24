@@ -17,9 +17,9 @@ const RAYS_AT_ONCE = 8;
 const STEPS_AT_ONCE = 8;
 const CHANNELS = 4;
 
-export interface BakeOptions {
-  readonly rays: number;
-  readonly tell?: (done: number) => void;
+export interface Tracer {
+  lightSurfaces(rays: number, tell?: (done: number) => void): Promise<Float32Array>;
+  dispose(): void;
 }
 
 function createPlainMaterials(home: Home): (id: string) => THREE.MeshStandardNodeMaterial {
@@ -33,7 +33,20 @@ function buildSeal(home: Home, blocks: readonly Block[]): THREE.Mesh {
   return new THREE.Mesh(geometry, new THREE.MeshStandardNodeMaterial({ color: 0x000000 }));
 }
 
-export async function bakeDaylight(home: Home, building: Building, blocks: readonly Block[], load: LoadFile, { rays, tell = () => {} }: BakeOptions): Promise<Float32Array> {
+async function trace(renderer: THREE.WebGPURenderer, mapper: LightMapper, rays: number, tell: (done: number) => void): Promise<Float32Array> {
+  const { device } = renderer.backend as unknown as { device: GPUDevice };
+  const steps = Math.ceil(rays / RAYS_AT_ONCE);
+  for (let done = 0; done < steps; done += STEPS_AT_ONCE) {
+    mapper.update(Math.min(STEPS_AT_ONCE, steps - done));
+    await device.queue.onSubmittedWorkDone();
+    tell(Math.min((done + STEPS_AT_ONCE) / steps, 1));
+  }
+  const halves = (await renderer.readRenderTargetPixelsAsync(mapper.texture.renderTarget!, 0, 0, mapper.size, mapper.size)) as Uint16Array;
+  mapper.dispose();
+  return Float32Array.from({ length: (halves.length / CHANNELS) * 3 }, (_, index) => THREE.DataUtils.fromHalfFloat(halves[Math.floor(index / 3) * CHANNELS + (index % 3)]!));
+}
+
+export async function startTracer(home: Home, building: Building, blocks: readonly Block[], load: LoadFile): Promise<Tracer> {
   const renderer = new THREE.WebGPURenderer();
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -50,18 +63,16 @@ export async function bakeDaylight(home: Home, building: Building, blocks: reado
   const radiosity = new RayTracedRadiosity({ rays: RAYS_AT_ONCE, cacheSize: LIGHT_SIZE });
   radiosity.update(renderer, scene);
   await device.queue.onSubmittedWorkDone();
-  const mapper = new LightMapper(renderer, LIGHT_SIZE, rayTracedRadiosityIrradiance(radiosity));
-  mapper.addObjects([...meshes, ...shut, ...open]);
-  const steps = Math.ceil(rays / RAYS_AT_ONCE);
-  for (let done = 0; done < steps; done += STEPS_AT_ONCE) {
-    mapper.update(Math.min(STEPS_AT_ONCE, steps - done));
-    await device.queue.onSubmittedWorkDone();
-    tell(Math.min((done + STEPS_AT_ONCE) / steps, 1));
-  }
-  const halves = (await renderer.readRenderTargetPixelsAsync(mapper.texture.renderTarget!, 0, 0, LIGHT_SIZE, LIGHT_SIZE)) as Uint16Array;
-  mapper.dispose();
-  radiosity.dispose();
-  renderer.dispose();
-  const colours = Float32Array.from({ length: (halves.length / CHANNELS) * 3 }, (_, index) => THREE.DataUtils.fromHalfFloat(halves[Math.floor(index / 3) * CHANNELS + (index % 3)]!));
-  return smoothLight(colours, layout);
+  const lightAt = rayTracedRadiosityIrradiance(radiosity);
+  return {
+    async lightSurfaces(rays, tell = () => {}) {
+      const mapper = new LightMapper(renderer, LIGHT_SIZE, lightAt);
+      mapper.addObjects([...meshes, ...shut, ...open]);
+      return smoothLight(await trace(renderer, mapper, rays, tell), layout);
+    },
+    dispose() {
+      radiosity.dispose();
+      renderer.dispose();
+    },
+  };
 }
