@@ -12,7 +12,16 @@
     { "id": "living-door", "kind": "door", "wall": ["living", 1], "at": 1.5, "width": 0.88, "height": 2.1, "hinge": "start", "swing": "in" },
     { "id": "bathroom-door", "kind": "door", "wall": ["bathroom", 3], "at": 0.4, "width": 0.8, "height": 2.1, "hinge": "start", "swing": "in" }
   ],
-  "items": [],
+  "items": [
+    { "id": "dining-table", "model": "dining-table", "room": "living", "at": [5.05, 3.7], "turn": 0 },
+    { "id": "chair-n0", "model": "dining-chair", "room": "living", "at": [4.5, 2.95], "turn": 0 },
+    { "id": "chair-s0", "model": "dining-chair", "room": "living", "at": [4.5, 4.45], "turn": 180 },
+    { "id": "chair-n1", "model": "dining-chair", "room": "living", "at": [5.6, 2.95], "turn": 0 },
+    { "id": "chair-s1", "model": "dining-chair", "room": "living", "at": [5.6, 4.45], "turn": 180 },
+    { "id": "chair-w", "model": "dining-chair", "room": "living", "at": [3.85, 3.7], "turn": -90 },
+    { "id": "chair-e", "model": "dining-chair", "room": "living", "at": [6.25, 3.7], "turn": 90 },
+    { "id": "tea-set", "model": "tea-set", "room": "living", "at": [5.05, 3.7], "turn": 0, "on": "dining-table" }
+  ],
   "materials": [
     { "id": "oak", "colour": "#94714e", "roughness": 0.35, "texture": { "folder": "textures/herringbone_parquet", "covers": 3.4 } },
     { "id": "plaster", "colour": "#ece7de", "roughness": 0.92, "texture": { "folder": "textures/painted_plaster_wall", "covers": 2 } },
