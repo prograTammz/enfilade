@@ -1,6 +1,8 @@
 import type { DoorAhead } from '../runtime/engine.ts';
 import { STICK_REACH, type Stick } from '../controls/touch.ts';
 
+const LIGHTS_GUIDE = '\nL: lamps and time of day';
+
 const GUIDES = {
   touch: 'Left thumb: walk\nRight thumb: look around\nTap a door to open or close it',
   desktop: 'W A S D or the up and down arrows: walk\nDrag, or the left and right arrows: look around\nShift: go faster\nTrackpad: swipe with two fingers\nE, or a click on a door: open or close it',
@@ -11,7 +13,7 @@ export interface Overlay {
   fail(reason: string): void;
   lift(): void;
   tellResult(text: string): void;
-  offerHelp(): void;
+  offerHelp(hasPanel: boolean, opened: () => void): void;
   offerDoor(ahead: DoorAhead | null): void;
   hideGuide(): void;
   drawStick(stick: Stick | null): void;
@@ -50,12 +52,13 @@ export function createOverlay(): Overlay {
       guide.textContent = text;
       showGuide(true);
     },
-    offerHelp() {
-      guide.textContent = isTouch ? GUIDES.touch : GUIDES.desktop;
+    offerHelp(hasPanel, opened) {
+      guide.textContent = isTouch ? GUIDES.touch : GUIDES.desktop + (hasPanel ? LIGHTS_GUIDE : '');
       help.hidden = false;
       showGuide(true);
       help.addEventListener('click', () => {
         showGuide(guide.hidden !== false);
+        if (!guide.hidden) opened();
         help.blur();
       });
     },

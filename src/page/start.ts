@@ -1,6 +1,7 @@
 import { createDesktopControls } from '../controls/desktop.ts';
 import { joinIntents } from '../controls/intent.ts';
 import { createTouchControls } from '../controls/touch.ts';
+import type { Start } from '../navigation/walker.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { PictureSize, View } from '../rendering/draw.ts';
 import { lookFrom, startEngine, type Engine } from '../runtime/engine.ts';
@@ -9,6 +10,7 @@ import { listenForDoors, listenToDesktop, listenToTouch } from './listen.ts';
 import { loadFile, loadHome } from './load.ts';
 import { measureSpeed } from './measure.ts';
 import { createOverlay } from './overlay.ts';
+import { createPanel } from './panel.ts';
 
 const EYE_HEIGHT = 1.6;
 const SHARPEST_SCALE = 2;
@@ -37,13 +39,32 @@ async function holdStill(engine: Engine, view: View, openDoors: readonly string[
   document.querySelector('#cover')!.remove();
 }
 
-function walkAround(engine: Engine): void {
+const writeStand = ({ place, yaw, pitch = 0 }: Start): string => [...place, yaw, pitch].map((part) => part.toFixed(5)).join();
+
+function readStand(query: URLSearchParams): Start | null {
+  const [x, z, yaw = 0, pitch = 0] = (query.get('stand') ?? '').split(',').filter(Boolean).map(Number);
+  return x === undefined || z === undefined ? null : { place: [x, z], yaw, pitch };
+}
+
+function walkAround(engine: Engine, times: readonly string[], isBack: boolean): void {
   const [desktop, touch] = [createDesktopControls(), createTouchControls()];
   listenToDesktop(canvas, desktop);
   listenToTouch(canvas, touch);
   listenForDoors(canvas, document.querySelector<HTMLElement>('#door')!, engine.useDoorAhead, engine.useDoorAt);
   addEventListener('resize', () => engine.resize(measurePage()));
-  overlay.offerHelp();
+  const panel = createPanel({
+    times,
+    time: engine.time,
+    switches: () => engine.switches,
+    chooseTime: (time) => location.replace(`?${new URLSearchParams({ time, stand: writeStand(engine.stand) })}`),
+    turnSwitch(id) {
+      engine.turnSwitch(id);
+      panel.refresh();
+    },
+    opened: overlay.hideGuide,
+  });
+  overlay.offerHelp(panel.isNeeded, () => panel.show(false));
+  if (isBack) panel.show(true);
   overlay.lift();
   let hasMoved = false;
   let before = performance.now();
@@ -76,11 +97,12 @@ async function start(): Promise<void> {
   const loading = createLoading({ home: 1, engine: 9 }, overlay.tell);
   const home = await loading.run('home', loadHome);
   const query = new URLSearchParams(location.search);
-  const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), loadFile, tell, { hasContactShading: query.get('contact') !== 'off', ...(query.has('time') ? { time: query.get('time')! } : {}) }));
+  const stand = readStand(query);
+  const engine = await loading.run('engine', (tell) => startEngine(canvas, home, measurePage(), loadFile, tell, { hasContactShading: query.get('contact') !== 'off', ...(query.has('time') ? { time: query.get('time')! } : {}), ...(stand ? { stand } : {}) }));
   const [from, look] = [readPlace(query, 'from'), readPlace(query, 'look')];
   if (query.has('speed')) await showSpeed(engine);
   else if (from && look) await holdStill(engine, lookFrom(from, look), (query.get('open') ?? '').split(','));
-  else walkAround(engine);
+  else walkAround(engine, home.times.map(({ id }) => id), stand !== null);
   document.documentElement.dataset['state'] = 'ready';
 }
 

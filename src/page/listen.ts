@@ -50,7 +50,8 @@ export function listenToTouch(canvas: HTMLCanvasElement, controls: TouchControls
   addEventListener('blur', () => controls.letGo());
   document.addEventListener('visibilitychange', () => controls.letGo());
   const stop = (event: Event): void => {
-    if (event.cancelable) event.preventDefault();
+    const isInPanel = event.type === 'touchmove' && event.target instanceof Element && event.target.closest('#panel') !== null;
+    if (event.cancelable && !isInPanel) event.preventDefault();
   };
   for (const type of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu']) document.addEventListener(type, stop, { passive: false });
 }
