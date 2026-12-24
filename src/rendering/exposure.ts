@@ -1,15 +1,28 @@
 import * as THREE from 'three/webgpu';
-import { agxToneMapping, saturation, uniform, vec3 } from 'three/tsl';
+import { agxToneMapping, luminance, mix, saturation, uniform, vec3 } from 'three/tsl';
 import type { Colour } from './eye.ts';
+
+type Light = THREE.Node<'vec3'>;
 
 const CONTRAST = 1.25;
 const COLOURFULNESS = 1.05;
+const OWN_COLOUR = 0.6;
+const TINY = 0.00001;
+
+function keepColour(seen: Light, film: Light): Light {
+  const brightness = luminance(film);
+  const own = seen.mul(brightness.div(luminance(seen).max(TINY)));
+  const strongest = own.r.max(own.g).max(own.b);
+  const tooStrong = strongest.sub(1).div(strongest.sub(brightness).max(TINY)).clamp();
+  return mix(film, mix(own, vec3(brightness), tooStrong), OWN_COLOUR) as Light;
+}
 
 export function balanceBrightness(renderer: THREE.WebGPURenderer): (gain: Colour) => void {
   const gain = uniform(new THREE.Vector3(1, 1, 1));
   const balance = (colour: THREE.Node, exposure: THREE.Node): THREE.Node => {
-    const film = agxToneMapping(vec3(colour as THREE.Node<'vec3'>).mul(gain), exposure as THREE.Node<'float'>) as THREE.Node<'vec3'>;
-    return saturation(vec3(film).pow(CONTRAST), COLOURFULNESS);
+    const seen = vec3(colour as Light).mul(gain);
+    const film = vec3(agxToneMapping(seen, exposure as THREE.Node<'float'>) as Light);
+    return saturation(keepColour(seen, film).pow(CONTRAST), COLOURFULNESS);
   };
   renderer.library.addToneMapping(balance, THREE.CustomToneMapping);
   renderer.toneMapping = THREE.CustomToneMapping;
