@@ -24,6 +24,12 @@ function findPageUses(text: string): readonly string[] {
   return [...text.matchAll(/(?<![\w.'"])(?:document|window|localStorage|sessionStorage)\.\w+/g)].map((match) => match[0]);
 }
 
+const ONLY_IN_NODE = ['src/asset-pipeline/triangles.ts', 'src/asset-pipeline/import-texture.ts'];
+
+function findRoughMaths(text: string): readonly string[] {
+  return [...text.matchAll(/Math\.(?:a?cos|a?sin|a?tan|atan2|cosh|sinh|tanh|exp|expm1|log|log2|log10|log1p|pow|hypot|cbrt)\b/g)].map((match) => match[0]);
+}
+
 function filesIn(...folders: readonly string[]): readonly string[] {
   return folders
     .filter((folder) => existsSync(resolve(ROOT, folder)))
@@ -80,5 +86,17 @@ describe('only src/page touches the web page', () => {
   test('nothing else does', () => {
     const files = filesIn('src').filter((path) => !/^src\/(page|agent-tools)\//.test(path) && path !== relative(ROOT, import.meta.filename));
     expect(files.flatMap((path) => findPageUses(read(path)).map((use) => `${path}: ${use}`))).toEqual([]);
+  });
+});
+
+describe('every browser makes the same shapes', () => {
+  test('finds maths that browsers round differently', () => {
+    expect(findRoughMaths('Math.hypot(a, b) + Math.sin(c) + Math.sqrt(d) + Math.round(e)')).toEqual(['Math.hypot', 'Math.sin']);
+  });
+
+  test('what makes shapes uses none', () => {
+    const files = filesIn('src/asset-pipeline', 'src/home-builder', 'src/scene-contract').filter((path) => !TEST.test(path) && !ONLY_IN_NODE.includes(path));
+    expect(files.length).toBeGreaterThan(20);
+    expect(files.flatMap((path) => findRoughMaths(read(path)).map((use) => `${path}: ${use}`))).toEqual([]);
   });
 });
