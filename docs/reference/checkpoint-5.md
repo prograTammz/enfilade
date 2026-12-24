@@ -24,6 +24,7 @@ To see the home without the soft shading, add `?contact=off` to the address.
 - **True mirrors.** The room is drawn a second time as the mirror sees it, with doors, sunlight and all. The engine finds mirrors by itself: any large, flat, smooth piece of metal.
 - **Light follows the doors.** It used to be calculated once, with every door open, so a closed door left traces of sun behind it. Now each room knows how much daylight reaches it through the doors on the way.
 - **Doors close tightly.** They have a stop behind them and reach the floor. The blue line beside the front door is gone.
+- **No stutter at mirrors, doors and plants.** Everything the graphics chip needs is now built while the page loads. Before, some of it was built in the middle of the walk.
 - **No line below the ceiling.** With a sun as low as ours, a dotted line of sunlight leaked in where a wall meets the ceiling.
 
 ## What is new
@@ -46,10 +47,10 @@ To see the home without the soft shading, add `?contact=off` to the address.
 
 ## Measured
 
-- 115, 118 and 123 pictures a second on the laptop at 3840 x 2160, which is more than its own screen has. **Other programs were running**, and two of the three walks had waits above the limit of 25 ms while they started. The third had none. Task 22 repeats this on a quiet laptop, see [speed](../research/speed.md).
-- Right in front of the large mirror a picture takes 9 ms. It was 13.5 ms before the change, and 8.3 ms is what 120 a second needs. That includes the averaging, which does not run while you walk.
-- Sharp 0.17 to 0.25 seconds after stopping. The limit is 0.3 seconds.
-- The page is ready 2.5 to 3.2 seconds after opening it on the laptop.
+- 120 pictures a second on the laptop at 3840 x 2160, which is more than its own screen has. The longest wait was 12.9 ms, and the limit is 25 ms. At your first look it was 18.6 ms, see [speed](../research/speed.md).
+- Right in front of the large mirror a picture takes 8.3 ms, which is just what 120 a second needs. It was 13.5 ms.
+- Sharp 0.13 to 0.15 seconds after stopping. The limit is 0.3 seconds.
+- The page is ready 2.2 to 2.4 seconds after opening it on the laptop.
 - The saved light grew from 1.9 to 3.4 MB, because it now holds the light for open and for shut doors.
 - Every engine test passes with the apartment taken away.
 - The iPhone is not measured yet. That is task 23, and it needs your yes to share over Tailscale.

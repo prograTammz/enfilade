@@ -100,24 +100,27 @@ The page is ready 2.2 to 3 seconds after opening it from the same laptop, reflec
 
 ## Checkpoint 5 again, 24 December 2026: true mirrors and light that follows the doors
 
-The same laptop, browser and walk, at 3840 x 2160. **The laptop was not quiet.** A Java build ran during all three walks, macOS was analysing photos during the first, and Minecraft started during the second. So these are not clean numbers, and task 22 repeats them.
+The same laptop, browser and walk, at 3840 x 2160, with nothing else heavy running.
 
-| Run | Finished a second | Over 12.5 ms after the one before | Longest wait | Our own work, most |
+| Version | Finished a second | Over 12.5 ms after the one before | Longest wait | Our own work, most |
 |---|---|---|---|---|
-| 1 | 115.4 | 27 of 2511 | 645 ms | 9.9 ms |
-| 2 | 118.4 | 32 of 2563 | 53.5 ms | 5.2 ms |
-| 3 | 123.4 | 61 of 2714 | 24.1 ms | 10.5 ms |
+| True mirrors | 120.3 | 3 of 2575 | 25.0 ms | 8.8 ms |
+| True mirrors | 120.2 | 4 of 2564 | 24.1 ms | 8.7 ms |
+| Everything prepared while loading | 120.1 | 1 of 2496 | 12.9 ms | 2.1 ms |
+| Everything prepared while loading | 120.0 | 1 of 2577 | 12.9 ms | 2.4 ms |
 
-- The long waits came around 3 seconds and at the end in run 1, after 22 seconds in run 2, and nowhere in run 3. A slow spot in the home would show up at the same moment each time, so other programs are the likely cause. Our own work stayed under 11 ms.
-- Before this measurement we found a real fault. The picture in the mirror and the main picture threw away each other's drawing programs, so while a mirror was in view hundreds of them were built again. Now none are, and a browser test checks it.
+- Three earlier walks are left out of the table, because a Java build, photo analysis and a game ran at the same time. They reached 115, 118 and 123 a second, with waits of up to 645 ms.
+- The long wait in the first two rows came at the same moment both times, when a door opened with a plant in view. A drawing program was built at that moment. Now all of them are built while the page loads, and a browser test fails if a single one comes later.
+- The first version of the true mirrors had a worse fault, found before these walks. The picture in the mirror and the main picture threw away each other's programs, so hundreds were built again while a mirror was in view.
+- The walk passes the large mirror, but it still does not enter the bathroom.
 
 Standing still, at 3840 x 2160, averaging included:
 
-| View | Middle time between finished pictures | Sharp after |
-|---|---|---|
-| Right in front of the large mirror | 9.0 ms, was 13.5 ms | 186 ms |
-| Along the hallway, both doors shut | 10.0 ms | 245 ms |
-| The bathroom mirror | 9.8 ms | 168 ms |
-| Sofa, glass table and curtains | 8.4 ms | 221 ms |
+| View | Middle time between finished pictures | Longest | Sharp after |
+|---|---|---|---|
+| Right in front of the large mirror | 8.3 ms, was 13.5 ms | 9.8 ms | 137 ms |
+| The bathroom mirror | 9.2 ms | 10.9 ms | 152 ms |
+| Along the hallway, both doors shut | 8.2 ms | 9.9 ms | 134 ms |
+| Sofa, glass table and curtains | 8.1 ms, was 9.8 ms | 10.4 ms | 135 ms |
 
-The page was ready after 2.5 to 3.2 seconds.
+The page was ready after 2.2 to 2.4 seconds.
