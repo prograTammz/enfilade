@@ -5,7 +5,7 @@ import type { Daytime } from '../scene-contract/lamps.ts';
 import { loadPicture, type LoadFile } from './pictures.ts';
 
 const PLAIN_DAY = new THREE.Color(0xbfd9ee);
-const PLAIN_NIGHT = new THREE.Color(0.00006, 0.00007, 0.0001);
+const PLAIN_NIGHT = new THREE.Color(0.000012, 0.000011, 0.000012);
 const PLAIN_WIDTH = 64;
 const BRIGHTNESS = 1.6;
 
