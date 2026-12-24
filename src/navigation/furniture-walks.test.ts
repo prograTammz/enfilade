@@ -7,7 +7,7 @@ import { buildItemBlocks, type Block } from '../physics/solids.ts';
 import { checkHome } from '../scene-contract/check-home.ts';
 import type { Home, Item, Point } from '../scene-contract/home.ts';
 import { wayOf } from '../scene-contract/turn.ts';
-import { walkBetweenFurniture, type Gap } from './scripted-walks.ts';
+import { walkBetweenFurniture, walkThroughOpenings, type Gap } from './scripted-walks.ts';
 
 const WIDTH = 0.7;
 const MODELS: Readonly<Record<string, readonly Box[]>> = {
@@ -49,4 +49,13 @@ describe('100 walks through a 70 cm gap give no snags', () => {
     const closed = furnish('sofa', 1 - WIDTH / 2, 0);
     expect((await walkBetweenFurniture(HOME, closed, gapAt(0, 0.9))).snags.length).toBe(100);
   });
+});
+
+test('walks through a doorway meet the furniture that stands in the way', async () => {
+  const home: Home = checkHome(readFileSync(new URL('../../homes/fixtures/door-ahead/home.json', import.meta.url), 'utf8')).home!;
+  const sofaAt = (away: number): readonly Block[] =>
+    placeItems([{ id: 'sofa', model: 'sofa', room: 'room', at: [1, -0.12 - away], turn: 0 }], ({ model }) => SHAPES.get(model!) ?? null).flatMap(buildItemBlocks);
+  const countSnags = async (furniture: readonly Block[]): Promise<number> => (await walkThroughOpenings(home, furniture))['inner-door']!.snags.length;
+  expect(await countSnags(sofaAt(3))).toBe(0);
+  expect(await countSnags(sofaAt(0.7))).toBe(100);
 });

@@ -94,6 +94,7 @@ function planAttempts({ id, width, from: room, to, near, far }: Gap, furniture: 
 }
 
 function attempt({ body, doors }: World, door: MovingDoor | undefined, solids: readonly Obstacle[], { start, route, stride, past }: Attempt): { readonly snagged: boolean; readonly deepest: number } {
+  if (solids.some((solid) => distanceToSolid(start, solid) < BODY.radius)) return { snagged: true, deepest: 0 };
   body.placeAt(...start);
   door?.use();
   let slowSteps = 0;
@@ -145,15 +146,15 @@ export async function walkBetweenFurniture(home: Home, furniture: readonly Obsta
   return walkThrough(world, gap, [...solids.filter(reachesBody), ...furniture], furniture);
 }
 
-export async function walkThroughOpenings(home: Home): Promise<Readonly<Record<string, WalkReport>>> {
+export async function walkThroughOpenings(home: Home, furniture: readonly Obstacle[] = []): Promise<Readonly<Record<string, WalkReport>>> {
   const holes = findHoles(home);
   const solids = buildSolids(home, holes);
   const swings = home.openings.filter((opening) => opening.kind === 'door').map((door) => findSwing(door, home.rooms));
-  const world = await createWorld(solids, swings);
-  const inTheWay = solids.filter(reachesBody);
+  const world = await createWorld([...solids, ...furniture], swings);
+  const inTheWay = [...solids.filter(reachesBody), ...furniture];
   const reports = holes.flatMap(({ opening: { id, kind, width }, room, near, far, beyond }) => {
     if (kind === 'window' || !beyond) return [];
-    return [[id, walkThrough(world, { id, width, from: room, to: beyond.room, near, far }, inTheWay, [])] as const];
+    return [[id, walkThrough(world, { id, width, from: room, to: beyond.room, near, far }, inTheWay, furniture)] as const];
   });
   return Object.fromEntries(reports);
 }
