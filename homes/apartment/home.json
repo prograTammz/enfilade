@@ -42,7 +42,11 @@
     { "id": "curtain-a", "make": { "kind": "curtain", "width": 0.62, "height": 2.5, "material": "linen", "rail": "steel" }, "room": "living", "at": [0.06, 3.42], "turn": -90, "height": 0 },
     { "id": "curtain-b", "make": { "kind": "curtain", "width": 0.62, "height": 2.5, "material": "linen", "rail": "steel" }, "room": "living", "at": [0.06, 4.58], "turn": -90, "height": 0 },
     { "id": "curtain-c", "make": { "kind": "curtain", "width": 0.62, "height": 2.5, "material": "linen", "rail": "steel" }, "room": "living", "at": [0.06, 0.82], "turn": -90, "height": 0 },
-    { "id": "curtain-d", "make": { "kind": "curtain", "width": 0.62, "height": 2.5, "material": "linen", "rail": "steel" }, "room": "living", "at": [0.06, 1.98], "turn": -90, "height": 0 }
+    { "id": "curtain-d", "make": { "kind": "curtain", "width": 0.62, "height": 2.5, "material": "linen", "rail": "steel" }, "room": "living", "at": [0.06, 1.98], "turn": -90, "height": 0 },
+    { "id": "console", "model": "console-table", "room": "hallway", "at": [8.445, 2.5], "turn": 90 },
+    { "id": "basket", "model": "wicker-basket", "room": "hallway", "at": [8.45, 2.95], "turn": 90, "on": "console" },
+    { "id": "hall-pile", "make": { "kind": "book-pile", "count": 3, "material": "book-cloth", "paper": "paper" }, "room": "hallway", "at": [8.45, 2.05], "turn": 80, "on": "console" },
+    { "id": "hall-mirror", "make": { "kind": "mirror", "width": 0.8, "tall": 1.9, "material": "silver", "frame": "black-steel" }, "room": "hallway", "at": [7.336, 2.85], "turn": -90, "height": 0.15 }
   ],
   "materials": [
     { "id": "oak", "colour": "#94714e", "roughness": 0.35, "texture": { "folder": "textures/herringbone_parquet", "covers": 3.4 } },
