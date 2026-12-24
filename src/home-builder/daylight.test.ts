@@ -24,6 +24,13 @@ describe('daylight behind doors', () => {
     expect(plan(window('west', ['living', 3]), between('first', 'living', 'passage'), between('second', 'hallway', 'door')).sources).toEqual([['living', 'hallway']]);
   });
 
+  test('can only be shut out by a door between two rooms', () => {
+    const front: Opening = { id: 'front', kind: 'door', wall: ['living', 0], at: 1, width: 0.9, height: 2.1, hinge: 'start', swing: 'in' };
+    expect(WHOLE.canBeShutOut).toBe(true);
+    expect(plan(window('west', ['living', 3]), front, between('first', 'living', 'passage')).canBeShutOut).toBe(false);
+    expect(plan(between('first', 'living', 'door')).canBeShutOut).toBe(false);
+  });
+
   test('stops at a closed door, and passes an open one', () => {
     const sharesAt = (turns: readonly number[]): readonly number[] => ROOMS.map(({ id }) => WHOLE.reachFrom(['living'], turns).get(id) ?? 0);
     expect(sharesAt([])).toEqual([1, 0, 0, 0]);

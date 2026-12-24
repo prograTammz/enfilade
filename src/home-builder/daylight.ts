@@ -3,6 +3,7 @@ import type { Room } from '../scene-contract/home.ts';
 
 export interface Daylight {
   readonly sources: readonly (readonly string[])[];
+  readonly canBeShutOut: boolean;
   reachFrom(rooms: readonly string[], turns: readonly number[]): ReadonlyMap<string, number>;
 }
 
@@ -34,5 +35,6 @@ export function findDaylight(rooms: readonly Room[], building: Pick<Building, 'h
   const hasSky = (room: string): boolean => building.holes.some(({ opening, room: own, beyond }) => own.id === room && !beyond && opening.kind !== 'door');
   const together = rooms.map(({ id }) => rooms.filter((other) => (reachFrom([id], []).get(other.id) ?? 0) > 0).map((other) => other.id));
   const groups = [...new Map(together.map((group) => [group.join('\n'), group])).values()];
-  return { sources: groups.filter((group) => group.some(hasSky)), reachFrom };
+  const sources = groups.filter((group) => group.some(hasSky));
+  return { sources, canBeShutOut: sources.length > 0 && ways.some(({ door }) => door !== null), reachFrom };
 }
