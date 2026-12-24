@@ -52,7 +52,7 @@ test('a mirror shows the next room as soon as its door opens', async () => {
 test('a window is reflected in a shiny floor below the real one', async () => {
   const under = (x: number, y: number): Place => [x, -y, 0];
   const shine = async (roughness: number): Promise<readonly number[]> =>
-    (await see(withoutTrim((home: any) => void Object.assign(home, { items: [], materials: [{ id: 'oak', colour: '#402a18', roughness }, home.materials[1]] })), [2.5, 1.2, 3.8], [2.5, 0.2, 1], [under(2.5, 1.6), under(1.2, 1.6), under(3.8, 1.6), under(2.5, 0.6)])).map(brightness);
+    (await see(withoutTrim((home: any) => void Object.assign(home, { items: [], materials: [{ id: 'oak', colour: '#402a18', roughness, wear: 0 }, home.materials[1]] })), [2.5, 1.2, 3.8], [2.5, 0.2, 1], [under(2.5, 1.6), under(1.2, 1.6), under(3.8, 1.6), under(2.5, 0.6)])).map(brightness);
   const [window, left, right, below] = await shine(0.05);
   expect(Math.min(window! - left!, window! - right!, window! - below!)).toBeGreaterThan(40);
   const rough = await shine(0.9);
