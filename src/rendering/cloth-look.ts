@@ -1,7 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import { materialColor, mix, normalView, positionViewDirection, vec3 } from 'three/tsl';
 
-const FUZZ = 0.7;
+const FUZZ = 0.45;
 const FALL_OFF = 3;
 
 export function addFuzz(material: THREE.MeshStandardNodeMaterial): void {
