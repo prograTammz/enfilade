@@ -4,15 +4,14 @@ import { layOutPatches, PATCH_CELL, type LightShape } from './light-patches.ts';
 export const BUILDING_SHARE = 0.5;
 
 const LEVELS = 15;
-const INSET = 0.5;
+const LISTENING = 1;
 
 const levelOf = (part: number): number => Math.round(Math.sqrt(Math.min(Math.max(part, 0), 1)) * LEVELS);
 
 export function buildBlockers(shapes: readonly LightShape[], size: number): readonly THREE.Mesh[] {
   const [wide, high] = [size, Math.floor(size * (1 - BUILDING_SHARE))];
   const across = Math.floor(wide / PATCH_CELL);
-  const { patches } = layOutPatches(shapes, wide, high);
-  const far = PATCH_CELL - INSET;
+  const { patches, speakers } = layOutPatches(shapes, wide, high);
   const triangles = shapes.flatMap(({ colours, isTwoSided }, shape) => Array.from({ length: colours.length / 3 }, (_, triangle) => {
     const levels = [0, 1, 2].map((channel) => levelOf(colours[triangle * 3 + channel]!));
     return { shape, triangle, key: `${levels.join()} ${isTwoSided}`, levels, isTwoSided };
@@ -24,7 +23,8 @@ export function buildBlockers(shapes: readonly LightShape[], size: number): read
       normals.set(shapes[shape]!.normals.subarray(triangle * 9, triangle * 9 + 9), index * 9);
       const patch = patches[shape]![triangle]!;
       const [x, y] = [(patch % across) * PATCH_CELL, size - high + Math.floor(patch / across) * PATCH_CELL];
-      places.set([x + INSET, y + INSET, x + far, y + INSET, x + INSET, y + far].map((texel) => texel / size), index * 6);
+      const spots = speakers[shape]![triangle] === 1 ? [0, 0, PATCH_CELL, 0, 0, PATCH_CELL] : [LISTENING, LISTENING, LISTENING, LISTENING, LISTENING, LISTENING];
+      places.set(spots.map((texel, axis) => (texel + (axis % 2 === 0 ? x : y)) / size), index * 6);
     });
     const geometry = new THREE.BufferGeometry();
     for (const [name, values, each] of [['position', positions, 3], ['normal', normals, 3], ['uv1', places, 2]] as const) geometry.setAttribute(name, new THREE.BufferAttribute(values, each));

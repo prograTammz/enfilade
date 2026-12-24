@@ -10,6 +10,7 @@ export interface LightShape {
 
 export interface PatchLayout {
   readonly patches: readonly Uint32Array[];
+  readonly speakers: readonly Uint8Array[];
   readonly count: number;
 }
 
@@ -17,6 +18,7 @@ export const PATCH_CELL = 3;
 
 const PATCH = 0.12;
 const GROWTH = 1.25;
+const SPEAKERS = 2;
 
 const apart = (a: Corner, b: Corner): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const between = (a: Corner, b: Corner): Corner => a.map((part, index) => (part + b[index]!) / 2) as unknown as Corner;
@@ -42,6 +44,17 @@ function facingOf(normals: Float32Array, first: number): number {
   return axis * 2 + (sum[axis]! < 0 ? 1 : 0);
 }
 
+function chooseSpeakers(patches: readonly Uint32Array[], count: number): readonly Uint8Array[] {
+  const [sizes, passed] = [new Uint32Array(count), new Uint32Array(count)];
+  for (const own of patches) for (const patch of own) sizes[patch]! += 1;
+  return patches.map((own) => Uint8Array.from(own, (patch) => {
+    const place = passed[patch]!;
+    passed[patch] = place + 1;
+    const turn = (step: number): number => Math.floor(((step + 0.5) * sizes[patch]!) / SPEAKERS);
+    return Array.from({ length: SPEAKERS }, (_, step) => turn(step)).includes(place) ? 1 : 0;
+  }));
+}
+
 export function layOutPatches(shapes: readonly LightShape[], wide: number, high: number): PatchLayout {
   const room = Math.floor(wide / PATCH_CELL) * Math.floor(high / PATCH_CELL);
   for (let side = PATCH; ; side *= GROWTH) {
@@ -54,6 +67,6 @@ export function layOutPatches(shapes: readonly LightShape[], wide: number, high:
       known.set(key, patch);
       return patch;
     }));
-    if (known.size <= Math.max(room, shapes.length * 6)) return { patches, count: known.size };
+    if (known.size <= Math.max(room, shapes.length * 6)) return { patches, speakers: chooseSpeakers(patches, known.size), count: known.size };
   }
 }
