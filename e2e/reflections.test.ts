@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import { lookAt, withHome } from './homes.ts';
-import { readPixels } from './pictures.ts';
+import { readPixels, type Pixel } from './pictures.ts';
 import { brightness, findPixel, SIZE, type Place } from './places.ts';
 
 type Colours = readonly (readonly [number, number, number])[];
@@ -9,14 +9,14 @@ type Colours = readonly (readonly [number, number, number])[];
 const SILVER = { id: 'silver', colour: '#f0f0f0', roughness: 0.02, metal: true };
 const RED = { id: 'red', colour: '#d01818', roughness: 0.9 };
 
-async function see(change: (home: any) => void, from: Place, at: Place, places: readonly Place[]): Promise<Colours> {
+async function seePixels(change: (home: any) => void, from: Place, at: Place, pixels: readonly Pixel[]): Promise<Colours> {
   const browser = await openHidden();
   let colours: Colours = [];
   try {
     const page = await browser.newPage({ viewport: SIZE });
     await withHome('plain', change, async (address) => {
       const picture = await lookAt(page, address, from, at);
-      colours = await readPixels(page, picture, places.map((place) => findPixel(place, from, at)!));
+      colours = await readPixels(page, picture, pixels);
     });
   } finally {
     await browser.close();
@@ -24,19 +24,36 @@ async function see(change: (home: any) => void, from: Place, at: Place, places: 
   return colours;
 }
 
+const see = (change: (home: any) => void, from: Place, at: Place, places: readonly Place[]): Promise<Colours> => seePixels(change, from, at, places.map((place) => findPixel(place, from, at)!));
+
 const isRed = ([red, green, blue]: readonly [number, number, number]): boolean => red > green * 1.6 && red > blue * 1.6;
 
+const MIRROR = { id: 'mirror', make: { kind: 'mirror', width: 1.8, tall: 2, material: 'silver', frame: 'oak' }, room: 'main', at: [2.5, 3.985], turn: 180, height: 0.3 };
+const CUPBOARD = { id: 'cupboard', make: { kind: 'basin', width: 0.9, depth: 0.46, tall: 0.9, material: 'red', cabinet: 'red', metal: 'red' }, room: 'main', at: [1.2, 0.23], turn: 0, height: 0 };
+const furnish = (home: any): void => void Object.assign(home, { items: [MIRROR, CUPBOARD], materials: [...home.materials, SILVER, RED] });
+const behind = (x: number, y: number, z: number): Place => [x, y, 3.978 * 2 - z];
+
 test('a mirror shows a cupboard where a real mirror would', async () => {
-  const mirror = { id: 'mirror', make: { kind: 'mirror', width: 1.8, tall: 2, material: 'silver', frame: 'oak' }, room: 'main', at: [2.5, 3.985], turn: 180, height: 0.3 };
-  const cupboard = { id: 'cupboard', make: { kind: 'basin', width: 0.9, depth: 0.46, tall: 0.9, material: 'red', cabinet: 'red', metal: 'red' }, room: 'main', at: [1.2, 0.23], turn: 0, height: 0 };
-  const behind = (x: number, y: number, z: number): Place => [x, y, 3.97 * 2 - z];
   const [middle, left, right, above] = await see(
-    (home) => Object.assign(home, { items: [mirror, cupboard], materials: [...home.materials, SILVER, RED] }),
+    furnish,
     [3.3, 1.5, 1.6],
     [2.5, 1.1, 3.97],
     [behind(1.2, 0.5, 0.46), behind(1.2 - 0.7, 0.5, 0.2), behind(1.2 + 0.75, 0.5, 0.46), behind(1.2, 1.4, 0.2)],
   );
   expect([middle!, left!, right!, above!].map(isRed)).toEqual([true, false, false, false]);
+});
+
+test('a mirror shows edges sharp, straight and in their place', async () => {
+  const [from, at]: readonly Place[] = [[3.3, 1.5, 1.6], [2.5, 1.1, 3.97]];
+  const close = 4;
+  const edges = [0.2, 0.35, 0.5, 0.65].flatMap((y) => {
+    const [[left, leftRow], [right, rightRow]] = [findPixel(behind(1.2 - 0.45, y, 0.46), from!, at!)!, findPixel(behind(1.2 + 0.45, y, 0), from!, at!)!] as const;
+    const [first, last] = [Math.min(left, right), Math.max(left, right)];
+    const [firstRow, lastRow] = left < right ? [leftRow, rightRow] : [rightRow, leftRow];
+    return [[first - close, firstRow], [first + close, firstRow], [last - close, lastRow], [last + close, lastRow]] as const;
+  });
+  const seen = (await seePixels(furnish, from!, at!, edges)).map(isRed);
+  expect(seen).toEqual(edges.map((_, index) => index % 4 === 1 || index % 4 === 2));
 });
 
 test('a window is reflected in a shiny floor below the real one', async () => {
