@@ -20,7 +20,16 @@
     { "id": "chair-s1", "model": "dining-chair", "room": "living", "at": [5.6, 4.45], "turn": 180 },
     { "id": "chair-w", "model": "dining-chair", "room": "living", "at": [3.85, 3.7], "turn": -90 },
     { "id": "chair-e", "model": "dining-chair", "room": "living", "at": [6.25, 3.7], "turn": 90 },
-    { "id": "tea-set", "model": "tea-set", "room": "living", "at": [5.05, 3.7], "turn": 0, "on": "dining-table" }
+    { "id": "tea-set", "model": "tea-set", "room": "living", "at": [5.05, 3.7], "turn": 0, "on": "dining-table" },
+    { "id": "rug", "make": { "kind": "rug", "width": 2.6, "depth": 1.8, "thickness": 0.022, "material": "teddy" }, "room": "living", "at": [2.6, 1.9], "turn": 0 },
+    { "id": "sofa", "model": "sofa", "room": "living", "at": [2.6, 0.6], "turn": 0 },
+    { "id": "throw", "make": { "kind": "throw", "width": 1.2, "depth": 1.5, "material": "waffle" }, "room": "living", "at": [2.95, 0.7], "turn": 14, "on": "sofa" },
+    { "id": "glass-table", "make": { "kind": "glass-table", "width": 1.1, "depth": 0.55, "tall": 0.4, "material": "glass", "frame": "black-steel" }, "room": "living", "at": [2.6, 1.75], "turn": 0 },
+    { "id": "pile", "make": { "kind": "book-pile", "count": 4, "material": "book-cloth", "paper": "paper" }, "room": "living", "at": [2.3, 1.72], "turn": 12, "on": "glass-table" },
+    { "id": "plate", "model": "wooden-plate", "room": "living", "at": [2.68, 1.8], "turn": 0, "on": "glass-table" },
+    { "id": "apple", "model": "apple", "room": "living", "at": [2.64, 1.79], "turn": 0, "on": "plate" },
+    { "id": "lemon", "model": "lemon", "room": "living", "at": [2.73, 1.83], "turn": 40, "on": "plate" },
+    { "id": "vase", "model": "vase", "room": "living", "at": [2.98, 1.62], "turn": 0, "on": "glass-table" }
   ],
   "materials": [
     { "id": "oak", "colour": "#94714e", "roughness": 0.35, "texture": { "folder": "textures/herringbone_parquet", "covers": 3.4 } },
