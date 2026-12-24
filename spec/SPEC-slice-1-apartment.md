@@ -1,6 +1,6 @@
 # Spec: The apartment, whole and rough (slice 1) — V1
 
-Status: **approved on 23 December 2026.** Covers slice 1 of the [capability map](capability-map.md). Builds on the [slice 0 results](../docs/research/slice-0-results.md) and the [comparison photos](../docs/reference/comparison-photos.md).
+Status: **approved on 23 December 2026.** Built by 24 December, but not accepted: it does not look real yet. Its success criteria are proven at the end of [slice 2](SPEC-slice-2-real-light.md). Slice numbers from 3 up on this page follow the old order. Covers slice 1 of the [capability map](capability-map.md). Builds on the [slice 0 results](../docs/research/slice-0-results.md) and the [comparison photos](../docs/reference/comparison-photos.md).
 
 ## Objective
 
