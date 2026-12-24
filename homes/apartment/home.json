@@ -46,7 +46,13 @@
     { "id": "console", "model": "console-table", "room": "hallway", "at": [8.445, 2.5], "turn": 90 },
     { "id": "basket", "model": "wicker-basket", "room": "hallway", "at": [8.45, 2.95], "turn": 90, "on": "console" },
     { "id": "hall-pile", "make": { "kind": "book-pile", "count": 3, "material": "book-cloth", "paper": "paper" }, "room": "hallway", "at": [8.45, 2.05], "turn": 80, "on": "console" },
-    { "id": "hall-mirror", "make": { "kind": "mirror", "width": 0.8, "tall": 1.9, "material": "silver", "frame": "black-steel" }, "room": "hallway", "at": [7.336, 2.85], "turn": -90, "height": 0.15 }
+    { "id": "hall-mirror", "make": { "kind": "mirror", "width": 0.8, "tall": 1.9, "material": "silver", "frame": "black-steel" }, "room": "hallway", "at": [7.336, 2.85], "turn": -90, "height": 0.15 },
+    { "id": "basin", "make": { "kind": "basin", "width": 0.7, "depth": 0.46, "tall": 0.55, "material": "ceramic", "cabinet": "cabinet", "metal": "chrome" }, "room": "bathroom", "at": [9.32, 0.23], "turn": 0, "height": 0.3 },
+    { "id": "tap", "make": { "kind": "tap", "tall": 0.17, "reach": 0.13, "material": "chrome" }, "room": "bathroom", "at": [9.32, 0.095], "turn": 0, "on": "basin" },
+    { "id": "toilet", "make": { "kind": "toilet", "width": 0.37, "depth": 0.64, "tall": 0.8, "material": "ceramic", "metal": "chrome" }, "room": "bathroom", "at": [9.98, 0.32], "turn": 0 },
+    { "id": "shower-screen", "make": { "kind": "shower-screen", "width": 0.9, "tall": 2, "material": "glass", "metal": "chrome" }, "room": "bathroom", "at": [10.32, 0.45], "turn": 90 },
+    { "id": "shower", "make": { "kind": "shower", "tall": 1.1, "reach": 0.4, "material": "chrome" }, "room": "bathroom", "at": [10.8775, 0.55], "turn": 90, "height": 1 },
+    { "id": "bath-mirror", "model": "small-mirror", "room": "bathroom", "at": [9.32, 0.013], "turn": 0, "height": 1.1 }
   ],
   "materials": [
     { "id": "oak", "colour": "#94714e", "roughness": 0.35, "texture": { "folder": "textures/herringbone_parquet", "covers": 3.4 } },
