@@ -7,11 +7,12 @@ import type { Home } from '../scene-contract/home.ts';
 import { balanceBrightness } from './exposure.ts';
 import { averageLight, createEye } from './eye.ts';
 import { buildFurniture, type Furniture } from './furniture.ts';
-import type { LightLayer } from './light-file.ts';
-import { createLightMap } from './light.ts';
+import { createLightMap, type SavedLight } from './light.ts';
 import { createMaterials } from './materials.ts';
 import { buildDoor, buildMeshes, turnDoor } from './meshes.ts';
 import type { LoadFile } from './pictures.ts';
+import { createProbeLight } from './probe-light.ts';
+import { layOutProbes } from './probes.ts';
 import { showSky } from './sky.ts';
 import { createSun } from './sun.ts';
 
@@ -49,7 +50,7 @@ export interface Shown {
   readonly building: Building;
   readonly blocks: readonly Block[];
   readonly furniture: Furniture;
-  readonly light: readonly LightLayer[] | null;
+  readonly light: SavedLight | null;
 }
 
 export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, { home, building, blocks, furniture, light }: Shown, size: PictureSize, load: LoadFile): Promise<Drawing> {
@@ -63,14 +64,14 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const setGain = balanceBrightness(renderer);
 
   const scene = new THREE.Scene();
-  const [findMaterial] = await Promise.all([createMaterials(home.materials, load, light && createLightMap(light[0]!)), showSky(scene, home.sky, home.sun, load)]);
+  const [findMaterial] = await Promise.all([createMaterials(home.materials, load, light && createLightMap(light.surfaces)), showSky(scene, home.sky, home.sun, load)]);
   const sun = createSun(home.sun, home.rooms, buildShadowShape(home, blocks));
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
-  const lightIn = light && new Map(home.rooms.map(({ id }) => [id, averageLight(id, building.surfaces, layout, light[0]!.texels)]));
-  const eye = createEye(home.rooms, lightIn ?? new Map());
+  const eye = createEye(home.rooms, new Map(light ? home.rooms.map(({ id }) => [id, averageLight(id, building.surfaces, layout, light.surfaces)]) : []));
+  const probeLight = light && createProbeLight(layOutProbes(home.rooms), light.probes);
   const doors = building.swings.map((swing, index) => buildDoor(swing, building.leaves[index]!, layout, findMaterial));
   if (!light) scene.add(new THREE.HemisphereLight(...FILL));
-  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors, ...(await buildFurniture(furniture, lightIn, home.sun, findMaterial)));
+  scene.add(...sun.parts, ...buildMeshes(building.surfaces, layout, findMaterial), ...doors, ...(await buildFurniture(furniture, probeLight, home.sun, findMaterial)));
   let shownTurns = '';
   const turnDoors = (turns: readonly number[]): void => {
     const asked = turns.join();

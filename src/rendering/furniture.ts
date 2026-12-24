@@ -1,14 +1,14 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraViewMatrix, float, materialColor, normalViewGeometry, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
+import { cameraViewMatrix, float, materialColor, normalViewGeometry, positionViewDirection, positionWorld, texture, vec3, vec4 } from 'three/tsl';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { PlacedItem } from '../home-builder/items.ts';
 import type { MadePart } from '../asset-pipeline/made-shape.ts';
-import type { Colour } from './eye.ts';
 import type { Sun } from '../scene-contract/home.ts';
 import { towardsSun } from '../scene-contract/sun.ts';
 import { drawLetters, LETTERS_SIZE } from '../asset-pipeline/letters.ts';
 import type { FindMaterial } from './materials.ts';
+import { ROOM_NUMBER, type ProbeLight } from './probe-light.ts';
 import { JOINT, SHADOW_LAYER } from './sun.ts';
 
 export interface Furniture {
@@ -19,7 +19,6 @@ export interface Furniture {
 
 type FindMadeMaterial = (name: string, look: MadePart['look'], isColoured: boolean) => THREE.Material;
 
-const ROOM_LIGHT = 'roomLight';
 const SHARPNESS = 8;
 const SEEN_THROUGH = 0.3;
 const PASSED_ON = 0.72;
@@ -33,15 +32,15 @@ function findPlace({ item: { at }, low, way: [cos, sin] }: PlacedItem): THREE.Ma
   return new THREE.Matrix4().set(cos, 0, -sin, at[0], 0, 1, 0, low, sin, 0, cos, at[1], 0, 0, 0, 1);
 }
 
-function shade(mesh: THREE.InstancedMesh, group: readonly PlacedItem[], lightIn: ReadonlyMap<string, Colour> | null): THREE.InstancedMesh {
-  if (lightIn) mesh.geometry.setAttribute(ROOM_LIGHT, new THREE.InstancedBufferAttribute(new Float32Array(group.flatMap(({ item }) => lightIn.get(item.room)!)), 3));
+function shade(mesh: THREE.InstancedMesh, group: readonly PlacedItem[], light: ProbeLight | null): THREE.InstancedMesh {
+  if (light) mesh.geometry.setAttribute(ROOM_NUMBER, new THREE.InstancedBufferAttribute(Float32Array.from(group, ({ item }) => light.numberOf(item.room)), 1));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.layers.enable(SHADOW_LAYER);
   return mesh;
 }
 
-function buildMade(placed: PlacedItem, parts: readonly MadePart[], lightIn: ReadonlyMap<string, Colour> | null, findMaterial: FindMadeMaterial): readonly THREE.InstancedMesh[] {
+function buildMade(placed: PlacedItem, parts: readonly MadePart[], light: ProbeLight | null, findMaterial: FindMadeMaterial): readonly THREE.InstancedMesh[] {
   return parts.filter(({ look }) => look !== 'hidden').map(({ material: name, look, positions, normals, places, colours, indices }) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -52,16 +51,16 @@ function buildMade(placed: PlacedItem, parts: readonly MadePart[], lightIn: Read
     const mesh = new THREE.InstancedMesh(geometry, findMaterial(name, look, colours !== undefined), 1);
     mesh.setMatrixAt(0, findPlace(placed));
     mesh.name = placed.item.id;
-    shade(mesh, [placed], lightIn);
+    shade(mesh, [placed], light);
     if (look !== undefined) mesh.layers.disable(SHADOW_LAYER);
     return mesh;
   });
 }
 
-function takeMaterial(source: THREE.MeshStandardMaterial, isLit: boolean, sun: Sun): THREE.MeshStandardNodeMaterial {
+function takeMaterial(source: THREE.MeshStandardMaterial, light: ProbeLight | null, sun: Sun): THREE.MeshStandardNodeMaterial {
   const material = Object.assign(new THREE.MeshStandardNodeMaterial(), Object.fromEntries(Object.entries(source).filter(([key]) => !['uuid', 'type', 'defines'].includes(key))));
   for (const picture of [source.map, source.normalMap, source.roughnessMap, source.metalnessMap]) if (picture) picture.anisotropy = SHARPNESS;
-  if (isLit) material.lightMapNode = attribute(ROOM_LIGHT, 'vec3');
+  if (light) material.lightMapNode = light.onFurniture;
   keepThinThingsLit(material, sun);
   return material;
 }
@@ -92,7 +91,7 @@ function createPrint(): THREE.MeshStandardNodeMaterial {
   return material;
 }
 
-export async function buildFurniture({ placed, files, made }: Furniture, lightIn: ReadonlyMap<string, Colour> | null, sun: Sun, findOwn: FindMaterial): Promise<readonly THREE.InstancedMesh[]> {
+export async function buildFurniture({ placed, files, made }: Furniture, light: ProbeLight | null, sun: Sun, findOwn: FindMaterial): Promise<readonly THREE.InstancedMesh[]> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const groups = [...Map.groupBy(placed.filter(({ item }) => item.model !== undefined), ({ item }) => item.model!)];
   const lit = new Map<string, THREE.MeshStandardNodeMaterial>();
@@ -102,7 +101,7 @@ export async function buildFurniture({ placed, files, made }: Furniture, lightIn
     if (known) return known;
     const material = look === 'print' ? createPrint() : findOwn(name).clone();
     material.vertexColors = isColoured;
-    if (lightIn) material.lightMapNode = attribute(ROOM_LIGHT, 'vec3');
+    if (light) material.lightMapNode = light.onFurniture;
     keepThinThingsLit(material, sun);
     if (look === 'sheer') letLightThrough(material, sun);
     if (look === 'glass') Object.assign(material, { transparent: true, opacity: GLASS, depthWrite: false });
@@ -118,13 +117,13 @@ export async function buildFurniture({ placed, files, made }: Furniture, lightIn
         if (!(part instanceof THREE.Mesh)) return;
         const geometry = part.geometry as THREE.BufferGeometry;
 
-        const mesh = new THREE.InstancedMesh(geometry, takeMaterial(part.material as THREE.MeshStandardMaterial, lightIn !== null, sun), group.length);
+        const mesh = new THREE.InstancedMesh(geometry, takeMaterial(part.material as THREE.MeshStandardMaterial, light, sun), group.length);
         group.forEach((one, index) => mesh.setMatrixAt(index, findPlace(one).multiply(part.matrixWorld)));
         mesh.name = model;
-        parts.push(shade(mesh, group, lightIn));
+        parts.push(shade(mesh, group, light));
       });
       return parts;
     }),
   );
-  return [...built.flat(), ...placed.flatMap((one) => (made.has(one.item.id) ? buildMade(one, made.get(one.item.id)!, lightIn, findMaterial) : []))];
+  return [...built.flat(), ...placed.flatMap((one) => (made.has(one.item.id) ? buildMade(one, made.get(one.item.id)!, light, findMaterial) : []))];
 }

@@ -1,7 +1,13 @@
+import { cp, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { bake } from '../src/agent-tools/bake.ts';
+import { serveHome } from '../src/agent-tools/serve.ts';
 import { openHidden } from '../src/agent-tools/shot.ts';
 import type { Compared, Spot } from './in-page/light.ts';
-import { withHome } from './homes.ts';
+import { copyHome, lookAt, withHome } from './homes.ts';
+import { readPixels } from './pictures.ts';
+import { brightness, findPixel, SIZE, type Place } from './places.ts';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -78,3 +84,24 @@ test('a chair gets the light that really arrives there, and none through a wall'
   expect(light['window']!).toBeGreaterThan(light['hallway']! * 3);
   expect(light['brightSide']!).toBeGreaterThan(light['darkSide']! * 20);
 });
+
+test('the same table is brighter by the window than across the room, and darkest in the hallway', () =>
+  copyHome('sunny', (home) => {
+    addRooms(home);
+    const items = ([['room', [1.9, 1.1]], ['room', [4.3, 1.1]], ['hallway', [6, 2.6]]] as const).map(([room, at], index) => ({ id: `table-${index}`, model: 'test-table', room, at, turn: 90 }));
+    Object.assign(home, { items, sun: { compass: 90, height: 40 } });
+  }, async (folder) => {
+    await cp('homes/fixtures/plain/models', join(folder, 'models'), { recursive: true });
+    await writeFile(join(folder, 'light.bin'), await bake(folder, 128));
+    const [served, browser] = await Promise.all([serveHome(folder), openHidden()]);
+    try {
+      const page = await browser.newPage({ viewport: SIZE });
+      const [from, at]: readonly Place[] = [[0.4, 1.7, 2.6], [5, 0.6, 2.4]];
+      const picture = await lookAt(page, served.address, from!, at!);
+      const [window, across, hallway] = (await readPixels(page, picture, ([[1.9, 0.75, 1.1], [4.3, 0.75, 1.1], [6, 0.75, 2.6]] as const).map((place) => findPixel(place, from!, at!)!))).map(brightness);
+      expect(window!).toBeGreaterThan(across! + 40);
+      expect(across!).toBeGreaterThan(hallway! + 40);
+    } finally {
+      await Promise.all([browser.close(), served.close()]);
+    }
+  }));
