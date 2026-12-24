@@ -151,7 +151,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       await renderer.compileAsync(scene, camera);
       drawUnshaded(() => {
         reflections.capture(renderer, scene);
-        mirrors.getReady(camera);
+        mirrors.getReady(camera, () => renderer.render(scene, camera));
       });
       drawScene([]);
       await device.queue.onSubmittedWorkDone();

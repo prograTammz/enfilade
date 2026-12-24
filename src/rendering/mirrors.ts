@@ -9,7 +9,7 @@ import { aimThroughMirror, chooseFront, findBounds, findRoomsInView, normalOf, o
 export interface Mirrors {
   add(mesh: THREE.Mesh, faces: readonly Corners[], room: string): void;
   draw(camera: THREE.Camera, doorTurns: readonly number[]): void;
-  getReady(camera: THREE.Camera): void;
+  getReady(camera: THREE.Camera, drawRoom: () => void): void;
 }
 
 interface Mirror {
@@ -145,6 +145,11 @@ export function createMirrors(renderer: THREE.WebGPURenderer, scene: THREE.Scene
       mirrors.push({ mesh, room, plain, clear, ...own });
     },
     draw: (camera, doorTurns) => drawParts(findParts(camera, doorTurns), camera),
-    getReady: (camera) => drawParts(mirrors.slice(0, 1).map((mirror) => ({ mirror, bounds: WHOLE })), camera),
+    getReady(camera, drawRoom) {
+      drawParts(mirrors.slice(0, 1).map((mirror) => ({ mirror, bounds: WHOLE })), camera);
+      for (const { mesh, clear } of mirrors) Object.assign(mesh, { material: clear, frustumCulled: false });
+      drawRoom();
+      for (const { mesh } of mirrors) mesh.frustumCulled = true;
+    },
   };
 }
