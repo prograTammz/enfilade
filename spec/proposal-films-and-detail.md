@@ -1,6 +1,6 @@
 # Proposal: specs in, homes and films out
 
-Status: **proposed 24 December 2026, not approved.** It widens the [intent](../docs/intent/v1-interiors.md) and the [capability map](capability-map.md). Both stay as they are until you say yes. Each new slice still gets its own spec and plan.
+Status: **approved 24 December 2026.** It widened the [intent](../docs/intent/v1-interiors.md) and the [capability map](capability-map.md), and both are updated. Each new slice still gets its own spec and plan.
 
 ## What you asked for
 

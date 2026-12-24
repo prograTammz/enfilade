@@ -1,6 +1,6 @@
 # Spec: A home that looks real (slice 2)
 
-Status: **proposed 24 December 2026, not approved.** It builds on the [slice 1 spec](SPEC-slice-1-apartment.md). Commands, code style and rules stay the same unless this page says otherwise.
+Status: **approved 24 December 2026.** It builds on the [slice 1 spec](SPEC-slice-1-apartment.md). Commands, code style and rules stay the same unless this page says otherwise.
 
 ## Objective
 
@@ -25,7 +25,7 @@ The causes are in [why it looks flat](../docs/research/why-it-looks-flat.md). Th
 | "it doesn't look like a real home" | Judge one finished corner first, before the rest is built |
 | "hide the parts the will be hidden and parts that will be shown" | Open a drawer and see what is in it. While it is shut, its contents cost nothing |
 
-## Decisions to approve
+## Decisions, approved
 
 1. **One corner first.** The sofa corner gets everything in the next section, in late afternoon and at night. You judge it beside photos 1 and 4 and your kitchen. If you say no, we change the method before spending time on the other rooms.
 2. **Light is calculated with the furniture in place.** This gives the biggest gain. The price comes in the slice where furniture moves: when someone moves a sofa, the light around it must be worked out again.
