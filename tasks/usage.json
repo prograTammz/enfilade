@@ -8,5 +8,6 @@
   { "work": "Glass table, floor lamp and large mirror, for task 18", "date": "2026-12-24", "fiveHourPercent": { "before": 13, "after": 15 }, "weeklyPercent": { "before": 34, "after": 34 } },
   { "work": "Phase 4: task 14, light on furniture. The 5-hour window reset during it", "date": "2026-12-24", "fiveHourPercent": { "before": 17, "after": 3 }, "weeklyPercent": { "before": 35, "after": 38 } },
   { "work": "Phase 4: task 18, the whole apartment, and checkpoint 4", "date": "2026-12-24", "fiveHourPercent": { "before": 3, "after": 21 }, "weeklyPercent": { "before": 38, "after": 40 } },
-  { "work": "Phase 5: tasks 19 to 21, reflections, soft shading and sharp when still. The 5-hour window reset during it", "date": "2026-12-24", "fiveHourPercent": { "before": 41, "after": 9 }, "weeklyPercent": { "before": 43, "after": 48 } }
+  { "work": "Phase 5: tasks 19 to 21, reflections, soft shading and sharp when still. The 5-hour window reset during it", "date": "2026-12-24", "fiveHourPercent": { "before": 41, "after": 9 }, "weeklyPercent": { "before": 43, "after": 48 } },
+  { "work": "Phase 5: your feedback on checkpoint 5, true mirrors and light that follows the doors", "date": "2026-12-24", "fiveHourPercent": { "before": 9, "after": 60 }, "weeklyPercent": { "before": 48, "after": 55 } }
 ]
