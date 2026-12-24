@@ -15,18 +15,22 @@ function likeARoom(size: number): Float32Array {
   return colours;
 }
 
+function findWorst(found: Uint32Array, wanted: Uint32Array): number {
+  let worst = 0;
+  for (let texel = 0; texel < wanted.length; texel += 1) {
+    const [is, right] = [unpackColour(found[texel]!), unpackColour(wanted[texel]!)];
+    const most = Math.max(right[0], right[1], right[2]);
+    for (let channel = 0; channel < 3; channel += 1) worst = Math.max(worst, most === 0 ? is[channel]! : Math.abs(is[channel]! - right[channel]!) / most);
+  }
+  return worst;
+}
+
 describe('the light file', () => {
   test('keeps every texel within 1%, in at most 4 MB', async () => {
     const colours = likeARoom(SIZE);
     const bytes = await writeLight({ key: 'k', size: SIZE, layers: [{ name: 'daylight', texels: packTexels(colours, 3) }] });
     const { layers } = await readLight(bytes);
-    let worst = 0;
-    layers[0]!.texels.forEach((packed, texel) => {
-      const wanted = colours.subarray(texel * 3, texel * 3 + 3);
-      const most = Math.max(...wanted);
-      unpackColour(packed).forEach((part, channel) => (worst = Math.max(worst, Math.abs(part - wanted[channel]!) / most)));
-    });
-    expect(worst).toBeLessThan(0.01);
+    expect(findWorst(layers[0]!.texels, packTexels(colours, 3))).toBeLessThan(0.01);
     expect(bytes.length).toBeLessThan(4_000_000);
   });
 
@@ -34,12 +38,20 @@ describe('the light file', () => {
     const day = packTexels(new Float32Array([0, 0, 0, 1e-4, 2e-4, 3e-4, 255.8, 1, 0.5, 60000, 100, 0]), 3);
     const lamp = packTexels(new Float32Array([1, 2, 3, 9, 4, 5, 6, 9, 7, 8, 9, 9, 511.6, 0, 0, 9]), 4);
     const bytes = await writeLight({ key: 'a1', size: 2, layers: [{ name: 'daylight', texels: day }, { name: 'lamp', texels: lamp }] });
-    expect(await readLight(bytes)).toEqual({ key: 'a1', size: 2, layers: [{ name: 'daylight', texels: day }, { name: 'lamp', texels: lamp }] });
+    const { key, size, layers } = await readLight(bytes);
+    expect([key, size, ...layers.map(({ name }) => name)]).toEqual(['a1', 2, 'daylight', 'lamp']);
+    [day, lamp].forEach((texels, layer) => expect(findWorst(layers[layer]!.texels, texels)).toBeLessThan(0.01));
     expect(readLightKey(bytes)).toBe('a1');
     expect(unpackColour(day[0]!)).toEqual([0, 0, 0]);
     expect(unpackColour(day[1]!)[2]).toBeCloseTo(3e-4, 6);
     expect(unpackColour(day[2]!)[0] / 255.8).toBeCloseTo(1, 2);
     expect(unpackColour(lamp[3]!)[0] / 511.6).toBeCloseTo(1, 2);
+  });
+
+  test('keeps numbers that are no colours exactly', async () => {
+    const texels = Uint32Array.from({ length: 50 }, (_, index) => (index * 2654435761) >>> 0);
+    const { layers } = await readLight(await writeLight({ key: 'k', size: 4, layers: [{ name: 'daylight-probes', texels, isExact: true }] }));
+    expect([...layers[0]!.texels]).toEqual([...texels]);
   });
 
   test('turns what no light can be into darkness', () => {

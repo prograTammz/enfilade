@@ -25,7 +25,7 @@ export type BakedLayer = readonly [kind: LightKind, pair: LightPair];
 const PARTS = 3;
 
 export function listLayers(baked: readonly BakedLayer[]): readonly LightLayer[] {
-  return baked.flatMap(([kind, { surfaces, probes, items }]) => [{ name: kind, texels: surfaces }, { name: `${kind}-probes`, texels: probes }, { name: `${kind}-items`, texels: items }]);
+  return baked.flatMap(([kind, { surfaces, probes, items }]) => [{ name: kind, texels: surfaces }, { name: `${kind}-probes`, texels: probes, isExact: true }, { name: `${kind}-items`, texels: items }]);
 }
 
 function pairLayers(layers: readonly LightLayer[]): SavedLight {
