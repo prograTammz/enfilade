@@ -1,5 +1,6 @@
-import { OUTER_WALL, type Home, type Opening, type Point, type Room } from '../scene-contract/home.ts';
+import { OUTER_WALL, PLASTER, type Home, type Opening, type Point, type Room } from '../scene-contract/home.ts';
 import { along, dot, findFacing, minus, sidesOf } from '../scene-contract/plan.ts';
+import { casingOf } from '../scene-contract/trim.ts';
 import { fillAround, type Rectangle, type Surface, type Vec3 } from './surface.ts';
 
 const SLACK = 0.01;
@@ -56,11 +57,12 @@ function buildReveal({ opening, room, low, high, near, far, beyond }: Hole): rea
   const flat = { left: 0, right: wide, low: 0, high: deep };
   const upright = { left: 0, right: deep, low: 0, high: high - low };
   const build = (name: string, finish: string, frame: Surface['frame'], shape: Rectangle): Surface => ({ ...shared, id: `${opening.id}/${name}`, finish, frame, corners: fillAround(frame, shape, []) });
+  const lining = casingOf(opening)?.material ?? PLASTER;
   return [
-    build('bottom', opening.kind === 'window' ? 'plaster' : seenFrom.floor, { origin: lift(near[0], low), across: width, up: depth, normal: [0, 1, 0] }, flat),
-    build('top', 'plaster', { origin: lift(near[0], high), across: width, up: depth, normal: [0, -1, 0] }, flat),
-    build('start', 'plaster', { origin: lift(near[0], low), across: depth, up: [0, 1, 0], normal: width }, upright),
-    build('end', 'plaster', { origin: lift(near[1], low), across: depth, up: [0, 1, 0], normal: back }, upright),
+    build('bottom', opening.kind === 'window' ? PLASTER : seenFrom.floor, { origin: lift(near[0], low), across: width, up: depth, normal: [0, 1, 0] }, flat),
+    build('top', lining, { origin: lift(near[0], high), across: width, up: depth, normal: [0, -1, 0] }, flat),
+    build('start', lining, { origin: lift(near[0], low), across: depth, up: [0, 1, 0], normal: width }, upright),
+    build('end', lining, { origin: lift(near[1], low), across: depth, up: [0, 1, 0], normal: back }, upright),
   ];
 }
 
