@@ -118,19 +118,19 @@ It adapts to what you look at. Bright things may burn out and dark ones stay dar
 
 ### Task 2.13: The corner, finished
 Everything together, in late afternoon and at night.
-- [ ] One sheet shows both times beside photos 1 and 4 and the version of checkpoint 5
+- [x] One sheet shows both times beside photos 1 and 4 and the version of checkpoint 5
 - [ ] The laptop still reaches 118 pictures a second at 1080p, with no wait over 25 ms
-- [ ] What each step added is shown in a row of pictures
+- [x] What each step added is shown in a row of pictures
 
 **Verify:** three speed runs on a quiet laptop, all tests on both Macs.
 **Needs:** 2.3 to 2.12. **Files:** `homes/apartment/home.json`, `docs/reference/checkpoint-a.md`, `docs/research/speed.md`. **Size:** M
 
 ### Task 2.13b: Are we on the right track?
 The living room built three times from the same furniture files, pictures and measurements: with Enfilade, with plain three.js and with Babylon.js. Asked for by you on 24 December.
-- [ ] Each of the other two uses the best light its own documentation offers for an interior, not a bare default scene, and what was used is written down
-- [ ] One sheet shows the same five spots, by day and at night, in all three and beside photos 1 and 4
+- [x] Each of the other two uses the best light its own documentation offers for an interior, not a bare default scene, and what was used is written down
+- [x] One sheet shows the same five spots, by day and at night, in all three and beside photos 1 and 4
 - [ ] A table gives pictures a second, longest wait, download size, time to first picture, and lines an agent had to write
-- [ ] The conclusion names every point where Enfilade loses
+- [x] The conclusion names every point where Enfilade loses
 
 **Verify:** three speed runs each on a quiet laptop, in the same window size. Babylon.js stays in the comparison folder and never enters the engine.
 **Needs:** 2.13. **Files:** `compare/`, `docs/research/comparison.md`. **Size:** L
@@ -278,16 +278,16 @@ Every room gets what the corner got.
 ### Task 2.28: Rows of cabinets from the spec
 The engine learns the general kind `cabinets`. It works for kitchens, wardrobes and bathrooms.
 - [ ] A row has units with widths, doors, drawers, open shelves or room for an appliance
-- [ ] Rows meet in a corner and end at walls without gaps
-- [ ] A unit that does not fit gives an error that says by how many centimetres
+- [x] Rows meet in a corner and end at walls without gaps
+- [x] A unit that does not fit gives an error that says by how many centimetres
 
 **Verify:** `npm test -- cabinets` with a small made-up kitchen, a wardrobe and a bathroom cabinet.
 **Needs:** 2.9. **Files:** `src/scene-contract/cabinets.ts`, `src/asset-pipeline/cabinets.ts`, `src/asset-pipeline/cabinet-corner.ts`, tests. **Size:** M
 
 ### Task 2.29: Fronts, handles and worktops
-- [ ] Flat, framed and slatted fronts, bar handles and worktops with cut-outs come from the spec
-- [ ] Wood grain runs along each part, and never the same on two fronts side by side
-- [ ] Wall panels, plinths and strips of light under a cabinet are part of the same language
+- [x] Flat, framed and slatted fronts, bar handles and worktops with cut-outs come from the spec
+- [x] Wood grain runs along each part, and never the same on two fronts side by side
+- [x] Wall panels, plinths and strips of light under a cabinet are part of the same language
 
 **Verify:** unit tests, and close-up pictures of the made-up kitchen.
 **Needs:** 2.10, 2.28. **Files:** `src/asset-pipeline/fronts.ts`, `src/asset-pipeline/handles.ts`, `src/asset-pipeline/worktop.ts`, tests. **Size:** M
@@ -311,7 +311,7 @@ The engine learns the general kind `cabinets`. It works for kitchens, wardrobes 
 ### Task 2.32: Measure the original kitchen
 The yardstick, kept in a private repository that only your two Macs hold.
 - [ ] Every visible width, height and depth and all 51 moving parts are in one table
-- [ ] A tool compares our kitchen with it and lists each difference over 1 mm
+- [x] A tool compares our kitchen with it and lists each difference over 1 mm
 - [ ] The public repository holds none of it, and a test checks that
 
 **Verify:** the tool finds a front that was moved by 2 mm on purpose.
@@ -329,7 +329,7 @@ The yardstick, kept in a private repository that only your two Macs hold.
 Behind a door in the hallway, with its spots and strips.
 - [ ] You walk in from the hallway, and its light mixes with that of the hallway
 - [ ] Shut, at most 60,000 of its triangles are drawn. The speed limit also holds with everything open
-- [ ] The small made-up kitchen shows the same features in the public tests
+- [x] The small made-up kitchen shows the same features in the public tests
 
 **Verify:** three speed runs, all tests on both Macs, and pictures by day and at night.
 **Needs:** 2.25, 2.33. **Files:** private repository, `homes/fixtures/kitchen/home.json`, `docs/research/speed.md`. **Size:** M
