@@ -125,12 +125,19 @@ export interface Throw {
   readonly material: string;
 }
 
+export interface Closing {
+  readonly to: number;
+  readonly stays: 'left' | 'right';
+  readonly lets: number;
+}
+
 export interface Curtain {
   readonly kind: 'curtain';
   readonly width: number;
   readonly height: number;
   readonly material: string;
   readonly rail: string;
+  readonly closes?: Closing;
 }
 
 export interface Books {

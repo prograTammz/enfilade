@@ -1,4 +1,4 @@
-import { USUAL_SUN, USUAL_TIME, type Basin, type Board, type BoardHole, type BookPile, type Books, type Cabinets, type CabinetUnit, type Casing, type Curtain, type Fittings, type FloorLamp, type FrontStyle, type GlassTable, type Mirror, type Door, type Home, type Item, type Lamp, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Tiles, type Time, type Toilet, type Window, type WindowFrame } from './home.ts';
+import { USUAL_SUN, USUAL_TIME, type Basin, type Board, type BoardHole, type BookPile, type Books, type Cabinets, type CabinetUnit, type Casing, type Closing, type Curtain, type Fittings, type FloorLamp, type FrontStyle, type GlassTable, type Mirror, type Door, type Home, type Item, type Lamp, type Made, type Material, type Opening, type Passage, type Point, type Problem, type Room, type Rug, type Shower, type ShowerScreen, type Skirting, type Sky, type Sun, type Tap, type Texture, type Throw, type Tiles, type Time, type Toilet, type Window, type WindowFrame } from './home.ts';
 import { findCabinetProblems } from './cabinets.ts';
 import { findSimilar } from './names.ts';
 
@@ -80,7 +80,8 @@ const thing = <T = Loose>(meaning: string, example: string): Reader<T> => reader
 
 const RUG: Fields<Rug> = { kind: exactly('rug'), width: metres(0.3, 20), depth: metres(0.3, 20), thickness: metres(0.004, 0.06), material };
 const THROW: Fields<Throw> = { kind: exactly('throw'), width: metres(0.3, 3), depth: metres(0.3, 3), material };
-const CURTAIN: Fields<Curtain> = { kind: exactly('curtain'), width: metres(0.3, 10), height: metres(0.3, 10), material, rail: material };
+const CLOSING: Fields<Closing> = { to: metres(0.3, 10), stays: oneOf('the side where the cloth is gathered, seen from inside the room', 'left', 'right'), lets: reader('the share of light the shut cloth lets through, between 0 for none and 0.9', (value) => isNumber(value, 0, 0.9)) };
+const CURTAIN: Fields<Curtain> = { kind: exactly('curtain'), width: metres(0.2, 10), height: metres(0.3, 10), material, rail: material, closes: { ...optional(thing<Closing>('way the curtain closes', '{ "to": 1, "stays": "left", "lets": 0.25 }')), inside: CLOSING as unknown as Readonly<Record<string, Reader<unknown>>> } };
 const colours = optional(reader<readonly string[]>('a list of colours for the covers, such as ["#6e2a26", "#27405e"]', (value) => Array.isArray(value) && value.length > 0 && value.every(isColour)));
 const BOOKS: Fields<Books> = { kind: exactly('books'), width: metres(0.15, 10), depth: metres(0.11, 0.4), material, paper: material, colours };
 const BOOK_PILE: Fields<BookPile> = { kind: exactly('book-pile'), count: reader('a whole number of books between 1 and 12', isWhole(1, 12)), material, paper: material, colours };
@@ -125,6 +126,7 @@ const ITEM: Fields<Item> = {
 const TEXTURE_EXAMPLE = '{ "folder": "textures/oak", "covers": 2 }, where "covers" is how many metres one picture covers';
 const isPath = (value: unknown, ending: string): boolean => typeof value === 'string' && value.endsWith(ending) && /^[\w-]+(\/[\w-]+)*$/.test(value.slice(0, value.length - ending.length));
 
+const MOST_STRETCH = 4;
 const TILES: Fields<Tiles> = { across: metres(0.02, 5), up: metres(0.02, 5), joint: metres(0.0005, 0.02) };
 const MATERIAL: Fields<Material> = {
   id,
@@ -203,9 +205,18 @@ function findOpeningProblems(item: string, entry: Loose): readonly Problem[] {
   return findFieldProblems(item, kind === undefined ? {} : { kind }, KIND);
 }
 
+function findClosingProblems(item: string, { width, closes }: Curtain): readonly Problem[] {
+  const inCentimetres = (length: number): string => `${Math.round(length * 100)} cm`;
+  if (!closes) return [];
+  if (closes.to <= width) return [{ item, problem: `It is ${inCentimetres(width)} wide when open and only ${inCentimetres(closes.to)} when shut.`, fix: 'Make "to" in "closes" larger than "width", or "width" smaller.' }];
+  if (closes.to > width * MOST_STRETCH) return [{ item, problem: `Its cloth cannot reach from ${inCentimetres(width)} to ${inCentimetres(closes.to)}.`, fix: `Make "width" at least ${Math.ceil((closes.to / MOST_STRETCH) * 100) / 100}, or use two curtains.` }];
+  return [];
+}
+
 function findPartProblems(item: string, make: Made): readonly Problem[] {
   const readEach = (name: string, entries: readonly object[], fields: Readonly<Record<string, Reader<unknown>>>): readonly Problem[] =>
     entries.flatMap((entry, index) => findFieldProblems(item, entry as Loose, fields).map(({ problem, fix }) => ({ item, problem: `In "${name}", number ${index + 1}: ${problem}`, fix })));
+  if (make.kind === 'curtain') return findClosingProblems(item, make);
   if (make.kind === 'board') return readEach('holes', make.holes ?? [], HOLE);
   if (make.kind !== 'cabinets') return [];
   const broken = readEach('units', make.units, UNIT);

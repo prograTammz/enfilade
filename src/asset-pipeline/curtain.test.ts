@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { buildColumns } from '../home-builder/columns.ts';
+import { moveJoint } from '../home-builder/joints.ts';
+import type { Vec3 } from '../home-builder/surface.ts';
 import type { Curtain } from '../scene-contract/home.ts';
 import { CURTAIN_DEPTH, makeCurtain } from './curtain.ts';
 import { toShape } from './made-shape.ts';
@@ -40,5 +42,38 @@ describe('a curtain', () => {
   test('is the same every time, and different for another name', () => {
     expect(makeCurtain(CURTAIN, 'left')).toEqual(parts);
     expect(makeCurtain(CURTAIN, 'right')).not.toEqual(parts);
+  });
+});
+
+describe('a curtain that closes', () => {
+  const parts = makeCurtain({ ...CURTAIN, width: 0.5, closes: { to: 1.1, stays: 'left', lets: 0.25 } }, 'pair-left');
+  const cloth = parts.find(({ look }) => look === 'sheer')!;
+  const joint = cloth.joint!;
+  const pointsAt = (share: number): readonly Vec3[] => {
+    const { rows, shift } = moveJoint(joint, share);
+    return Array.from({ length: cloth.positions.length / 3 }, (_, index) => rows.map((row, axis) => row.reduce((sum, part, from) => sum + part * cloth.positions[index * 3 + from]!, shift[axis]!)) as unknown as Vec3);
+  };
+  const spreadOf = (points: readonly Vec3[], axis: number): readonly [number, number] => [Math.min(...points.map((point) => point[axis]!)), Math.max(...points.map((point) => point[axis]!))];
+
+  test('stays where it is gathered and reaches as far as it was asked to', () => {
+    expect(spreadOf(pointsAt(0), 0)[0]).toBeCloseTo(-0.25, 2);
+    expect(spreadOf(pointsAt(0), 0)[1]).toBeCloseTo(0.25, 2);
+    expect(spreadOf(pointsAt(1), 0)[0]).toBeCloseTo(-0.25, 2);
+    expect(spreadOf(pointsAt(1), 0)[1]).toBeCloseTo(0.85, 2);
+  });
+
+  test('keeps its cloth: folds get flatter as it closes, and never vanish', () => {
+    const row = (points: readonly Vec3[]): readonly Vec3[] => points.slice(-points.length / 30);
+    const lengthAt = (share: number): number => row(pointsAt(share)).slice(1).reduce((sum, [x, , z], index, all) => sum + (index === 0 ? 0 : Math.hypot(x - all[index - 1]![0], z - all[index - 1]![2])), 0);
+    const deepAt = (share: number): number => spreadOf(row(pointsAt(share)), 2).reduce((low, high) => high - low);
+    expect(lengthAt(1) / lengthAt(0)).toBeGreaterThan(0.95);
+    expect(lengthAt(1) / lengthAt(0)).toBeLessThan(1.05);
+    expect(deepAt(1)).toBeLessThan(deepAt(0));
+    expect(deepAt(1)).toBeGreaterThan(0.02);
+  });
+
+  test('has a rail as long as the shut curtain', () => {
+    const [low, high] = spreadOf(Array.from({ length: parts[1]!.positions.length / 3 }, (_, index) => parts[1]!.positions.slice(index * 3, index * 3 + 3) as unknown as Vec3), 0);
+    expect([low, high]).toEqual([-0.25, expect.closeTo(0.85, 5)]);
   });
 });

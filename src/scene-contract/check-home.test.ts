@@ -170,3 +170,14 @@ test('points at the right line whichever character is lost', () => {
     start += line.length + 1;
   }
 });
+
+test.each<[string, number, object, RegExp, RegExp]>([
+  ['shuts to less than its open width', 0.6, { to: 0.5, stays: 'left', lets: 0.2 }, /60 cm wide when open and only 50 cm when shut/, /"to" in "closes" larger/],
+  ['would need more cloth than it has', 0.3, { to: 1.5, stays: 'left', lets: 0.2 }, /cannot reach from 30 cm to 150 cm/, /"width" at least 0\.38, or use two/],
+  ['does not say which side stays', 0.5, { to: 1, lets: 0.2 }, /In "closes": "stays" is missing/, /'left' or 'right'|"left" or "right"/],
+])('a curtain that %s is explained', (_, width, closes, problem, fix) => {
+  const item = { id: 'curtain', room: 'main', at: [2, 0.1], turn: 0, make: { kind: 'curtain', width, height: 2.4, material: 'plaster', rail: 'trim', closes } };
+  const { problems } = checkHome(broken((home) => home.items.push(item)));
+  expect(problems.map((one) => one.problem).join()).toMatch(problem);
+  expect(problems.map((one) => one.fix).join()).toMatch(fix);
+});

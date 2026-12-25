@@ -10,6 +10,7 @@ export interface Joint {
   readonly high: Vec3;
   readonly slide?: Vec3;
   readonly hinge?: { readonly at: Vec3; readonly axis: 'up' | 'across'; readonly degrees: number };
+  readonly stretch?: { readonly at: Vec3; readonly by: Vec3 };
 }
 
 export interface PlacedJoint {
@@ -34,7 +35,11 @@ const AIM = 0.004;
 
 const times = ([a, b, c]: Vec3, [x, y, z]: Vec3): number => a * x + b * y + c * z;
 
-export function moveJoint({ slide, hinge }: Joint, share: number): Motion {
+export function moveJoint({ slide, hinge, stretch }: Joint, share: number): Motion {
+  if (stretch) {
+    const [x, y, z] = stretch.by.map((by) => 1 + (by - 1) * share) as unknown as Vec3;
+    return { rows: [[x, 0, 0], [0, y, 0], [0, 0, z]], shift: [x, y, z].map((by, axis) => stretch.at[axis]! * (1 - by)) as unknown as Vec3 };
+  }
   if (!hinge) return { rows: STRAIGHT, shift: (slide ?? [0, 0, 0]).map((way) => way * share) as unknown as Vec3 };
   const [cos, sin] = wayOf(hinge.degrees * share);
   const rows: Motion['rows'] = hinge.axis === 'up' ? [[cos, 0, sin], [0, 1, 0], [-sin, 0, cos]] : [[1, 0, 0], [0, cos, -sin], [0, sin, cos]];
@@ -43,7 +48,10 @@ export function moveJoint({ slide, hinge }: Joint, share: number): Motion {
 
 const follow = ({ rows, shift }: Motion, point: Vec3): Vec3 => rows.map((row, axis) => times(row, point) + shift[axis]!) as unknown as Vec3;
 
-const back = ({ rows }: Motion, [x, y, z]: Vec3): Vec3 => [0, 1, 2].map((axis) => rows[0][axis]! * x + rows[1][axis]! * y + rows[2][axis]! * z) as unknown as Vec3;
+const back = ({ rows }: Motion, point: Vec3): Vec3 => {
+  const even = rows.map((row, axis) => point[axis]! / times(row, row));
+  return [0, 1, 2].map((axis) => rows.reduce((sum, row, from) => sum + row[axis]! * even[from]!, 0)) as unknown as Vec3;
+};
 
 export function cornersOf({ joint, placed: { item: { at }, low, way: [cos, sin] } }: PlacedJoint, share: number): readonly Vec3[] {
   const motion = moveJoint(joint, share);
