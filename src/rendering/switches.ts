@@ -13,7 +13,8 @@ export interface LitGroup {
 
 export interface Switches {
   readonly groups: readonly LitGroup[];
-  turn(on: ReadonlySet<string>): void;
+  turn(on: ReadonlySet<string>, isSlow?: boolean): void;
+  fade(gone: number): void;
 }
 
 const BAKED_LUMENS = 1000;
@@ -28,9 +29,24 @@ export function createSwitches({ lamps, items }: Pick<Home, 'lamps' | 'items'>, 
     rooms: [...new Set(group.lamps.map(({ room, item }) => room ?? items.find(({ id }) => id === item)!.room))],
     strength: uniform(new THREE.Vector3()),
   }));
-  const turn: Switches['turn'] = (wanted) => {
-    for (const { group, strength } of groups) strength.value.set(...(wanted.has(group.switch) ? findStrength(group) : ([0, 0, 0] as const)));
+  const changes = groups.map(({ group, strength }) => ({ group, strength, isOn: false, from: new THREE.Vector3(), to: new THREE.Vector3() }));
+  const turn: Switches['turn'] = (wanted, isSlow = false) => {
+    for (const change of changes) {
+      const { group, strength, from, to } = change;
+      const isOn = wanted.has(group.switch);
+      if (isSlow) from.copy(strength.value);
+      if (isOn === change.isOn) continue;
+      change.isOn = isOn;
+      to.set(...(isOn ? findStrength(group) : ([0, 0, 0] as const)));
+      if (!isSlow) strength.value.copy(from.copy(to));
+    }
   };
   turn(on);
-  return { groups, turn };
+  return {
+    groups,
+    turn,
+    fade(gone) {
+      for (const { strength, from, to } of changes) strength.value.lerpVectors(from, to, gone);
+    },
+  };
 }
