@@ -1,20 +1,24 @@
-import { buildHome, type Building } from '../home-builder/build-home.ts';
+import { buildHome } from '../home-builder/build-home.ts';
 import { findDaylight } from '../home-builder/daylight.ts';
+import { placeJoints } from '../home-builder/joints.ts';
 import { LIGHT_SIZE } from '../home-builder/light-layout.ts';
+import { findDaySources } from '../home-builder/windows.ts';
 import { buildSolids } from '../physics/solids.ts';
-import { startTracer, type Lighting } from '../rendering/bake.ts';
+import { startTracer, type Lighting, type Tracer } from '../rendering/bake.ts';
+import { findClothGlow } from '../rendering/cloth-glow.ts';
 import { listShapes } from '../rendering/furniture-shapes.ts';
 import { layOutItemLight, lightItems } from '../rendering/item-light.ts';
-import { listGlows } from '../rendering/glow-meshes.ts';
-import { listLayers, type BakedLayer, type LightKind } from '../rendering/light.ts';
+import type { Glow } from '../rendering/glow.ts';
+import { knowColours, listGlows } from '../rendering/glow-meshes.ts';
+import { listLayers, type BakedLayer, type LightPair } from '../rendering/light.ts';
 import { packTexels, writeLight } from '../rendering/light-file.ts';
 import { findLightKey } from '../rendering/light-key.ts';
-import { listLightParts, type LightPart } from '../rendering/light-parts.ts';
-import { openPieces, type Furniture } from '../rendering/pieces.ts';
+import { listLightParts } from '../rendering/light-parts.ts';
+import { openPieces } from '../rendering/pieces.ts';
 import { bakeProbes } from '../rendering/probe-light.ts';
 import { layOutProbes } from '../rendering/probes.ts';
 import { loadFurniture } from '../runtime/load-furniture.ts';
-import type { Home } from '../scene-contract/home.ts';
+import type { Daytime } from '../scene-contract/lamps.ts';
 import { loadFile, loadHome } from './load.ts';
 
 const CORNERS_TOGETHER = 4;
@@ -38,25 +42,43 @@ async function openHome() {
 
 let opened: ReturnType<typeof openHome> | null = null;
 
-function listLightings(part: LightPart, home: Home, building: Building, { placed, made }: Furniture): readonly (readonly [LightKind, Lighting])[] {
-  if ('groups' in part) return part.groups.map(({ lamps }) => ['lamps', { kind: 'lamps', glows: listGlows(lamps, home, placed, made) }] as const);
-  const { time } = part;
-  const { sources, canBeShutOut } = findDaylight(home.rooms, building);
-  const daylight = sources.length > 0 ? sources.map((through): Lighting => ({ kind: 'daylight', time, through })) : [{ kind: 'daylight', time } as const];
-  return [...daylight.map((lighting) => ['daylight', lighting] as const), ...(canBeShutOut && home.lamps.length === 0 ? [['even', { kind: 'even' }] as const] : [])];
+type Opened = Awaited<ReturnType<typeof openHome>>;
+
+async function bakeLayer({ home, building, furniture, piecesOf, blocks, probeLayout, shapes, itemLayout }: Opened, lighting: Lighting, rays: number, inspect: (tracer: Tracer) => Promise<void> = async () => {}): Promise<LightPair> {
+  const tracer = await startTracer(home, building, blocks, loadFile, shapes, lighting);
+  const surfaces = packTexels(await tracer.lightSurfaces(rays), 3);
+  const probes = await bakeProbes(tracer, probeLayout, rays);
+  const items = await lightItems(tracer, furniture.placed, piecesOf, itemLayout, Math.ceil(rays / CORNERS_TOGETHER));
+  await inspect(tracer);
+  tracer.dispose();
+  return { surfaces, probes, items };
+}
+
+async function bakeDaylight(opened: Opened, time: Daytime, rays: number): Promise<readonly BakedLayer[]> {
+  const { home, building, furniture: { placed, made } } = opened;
+  const sources = findDaySources(home.rooms, home.items, building);
+  if (sources.length === 0) return [['daylight', await bakeLayer(opened, { kind: 'daylight', time }, rays)]];
+  const [joints, colourOf] = [placeJoints(placed, made), knowColours(home)];
+  const baked: BakedLayer[] = [];
+  for (const { windows, covers } of sources) {
+    const glows: Glow[] = [];
+    baked.push(['daylight', await bakeLayer(opened, { kind: 'daylight', time, through: windows }, rays, async (tracer) => {
+      for (const { curtain, material } of covers) glows.push(await findClothGlow(tracer, joints.find(({ joint }) => joint.id === curtain)!, colourOf(material), rays));
+    })]);
+    if (glows.length > 0) baked.push(['shut', await bakeLayer(opened, { kind: 'lamps', glows }, rays)]);
+  }
+  return baked;
 }
 
 export async function bakeLight(file: string, rays: number): Promise<string> {
-  const { home, building, furniture, piecesOf, blocks, probeLayout, shapes, itemLayout } = await (opened ??= openHome());
+  const { home, building, furniture } = await (opened ??= openHome());
   const part = listLightParts(home).find((one) => one.file === file)!;
   const baked: BakedLayer[] = [];
-  for (const [kind, lighting] of listLightings(part, home, building, furniture)) {
-    const tracer = await startTracer(home, building, blocks, loadFile, shapes, lighting);
-    const surfaces = packTexels(await tracer.lightSurfaces(rays), 3);
-    const probes = await bakeProbes(tracer, probeLayout, rays);
-    const items = await lightItems(tracer, furniture.placed, piecesOf, itemLayout, Math.ceil(rays / CORNERS_TOGETHER));
-    tracer.dispose();
-    baked.push([kind, { surfaces, probes, items }]);
+  if ('groups' in part) {
+    for (const { lamps } of part.groups) baked.push(['lamps', await bakeLayer(await opened, { kind: 'lamps', glows: listGlows(lamps, home, furniture.placed, furniture.made) }, rays)]);
+  } else {
+    baked.push(...(await bakeDaylight(await opened, part.time, rays)));
+    if (home.lamps.length === 0 && findDaylight(home.rooms, building).canBeShutOut) baked.push(['even', await bakeLayer(await opened, { kind: 'even' }, rays)]);
   }
   const sky = 'time' in part && part.time.sky ? new Uint8Array(await (await loadFile(part.time.sky.picture)).arrayBuffer()) : null;
   return toText(await writeLight({ key: findLightKey(home, part, sky, furniture.files), size: LIGHT_SIZE, layers: listLayers(baked) }));

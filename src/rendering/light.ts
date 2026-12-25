@@ -16,11 +16,12 @@ export interface LightPair {
 
 export interface SavedLight {
   readonly daylight: readonly LightPair[];
+  readonly shut: readonly LightPair[];
   readonly lamps: readonly LightPair[];
   readonly even: LightPair | null;
 }
 
-export type LightKind = 'daylight' | 'lamps' | 'even';
+export type LightKind = 'daylight' | 'shut' | 'lamps' | 'even';
 export type BakedLayer = readonly [kind: LightKind, pair: LightPair];
 
 const PARTS = 3;
@@ -32,7 +33,7 @@ export function listLayers(baked: readonly BakedLayer[]): readonly LightLayer[] 
 function pairLayers(layers: readonly LightLayer[]): SavedLight {
   const pairs = Array.from({ length: layers.length / PARTS }, (_, index) => ({ kind: layers[index * PARTS]!.name, surfaces: layers[index * PARTS]!.texels, probes: layers[index * PARTS + 1]!.texels, items: layers[index * PARTS + 2]!.texels }));
   const ofKind = (wanted: LightKind): readonly LightPair[] => pairs.filter(({ kind }) => kind === wanted);
-  return { daylight: ofKind('daylight'), lamps: ofKind('lamps'), even: ofKind('even')[0] ?? null };
+  return { daylight: ofKind('daylight'), shut: ofKind('shut'), lamps: ofKind('lamps'), even: ofKind('even')[0] ?? null };
 }
 
 const readBytes = async (file: Promise<Blob>): Promise<Uint8Array> => new Uint8Array(await (await file).arrayBuffer());

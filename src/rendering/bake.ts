@@ -31,8 +31,8 @@ export type Lighting = { readonly kind: 'daylight'; readonly time: Daytime; read
 export interface Tracer {
   readonly layout: LightLayout;
   lightSurfaces(rays: number, tell?: (done: number) => void): Promise<Float32Array>;
-  lightPoints(places: Float32Array, facings: Float32Array, rays: number): Promise<Float32Array>;
-  lightFours(places: Float32Array, facings: Float32Array, rays: number): Promise<Float32Array>;
+  lightPoints(places: Float32Array, facings: Float32Array, rays: number, isInSun?: boolean): Promise<Float32Array>;
+  lightFours(places: Float32Array, facings: Float32Array, rays: number, isInSun?: boolean): Promise<Float32Array>;
   dispose(): void;
 }
 
@@ -42,7 +42,7 @@ function createPlainMaterials(home: Home): (id: string) => THREE.MeshStandardNod
 }
 
 function buildCovers(holes: readonly Hole[], through: readonly string[]): THREE.Mesh {
-  const covered = holes.filter(({ opening, room, beyond }) => !beyond && opening.kind !== 'door' && !through.includes(room.id));
+  const covered = holes.filter(({ opening, beyond }) => !beyond && opening.kind !== 'door' && !through.includes(opening.id));
   const corners = covered.flatMap(({ low, high, far: [start, end] }): readonly Vec3[] => {
     const [x, z] = [(end[0] - start[0]) * COVER, (end[1] - start[1]) * COVER];
     const [a, b, c, d]: readonly Vec3[] = [[start[0] - x, low - COVER, start[1] - z], [end[0] + x, low - COVER, end[1] + z], [end[0] + x, high + COVER, end[1] + z], [start[0] - x, high + COVER, start[1] - z]];
@@ -122,8 +122,8 @@ export async function startTracer(home: Home, building: Building, blocks: readon
   const radiosity = new RayTracedRadiosity({ rays: RAYS_AT_ONCE, cacheSize: LIGHT_SIZE });
   radiosity.update(renderer, scene);
   await device.queue.onSubmittedWorkDone();
-  const lightAt = rayTracedRadiosityIrradiance(radiosity);
-  const lightFours: Tracer['lightFours'] = async (places, facings, rays) => {
+  const [lightAt, lightInSunAt] = [rayTracedRadiosityIrradiance(radiosity), rayTracedRadiosityIrradiance(radiosity, { analyticLights: true })];
+  const lightFours: Tracer['lightFours'] = async (places, facings, rays, isInSun = false) => {
     const side = Math.ceil(Math.sqrt(places.length / 3 / TOGETHER)) * 2;
     const texelOf = (point: number): number => {
       const [four, own] = [Math.floor(point / TOGETHER), point % TOGETHER];
@@ -131,7 +131,7 @@ export async function startTracer(home: Home, building: Building, blocks: readon
     };
     const [placeTable, facingTable] = [createTable(places, side, texelOf), createTable(facings, side, texelOf)];
     const cell = ivec2(screenCoordinate.xy);
-    const mapper = new LightMapper(renderer, side, () => lightAt(textureLoad(placeTable, cell).xyz, textureLoad(facingTable, cell).xyz));
+    const mapper = new LightMapper(renderer, side, () => (isInSun ? lightInSunAt : lightAt)(textureLoad(placeTable, cell).xyz, textureLoad(facingTable, cell).xyz));
     const sheet = new THREE.PlaneGeometry();
     sheet.setAttribute('uv1', sheet.getAttribute('uv'));
     mapper.addObjects([new THREE.Mesh(sheet, new THREE.NodeMaterial())]);
@@ -146,9 +146,9 @@ export async function startTracer(home: Home, building: Building, blocks: readon
       mapper.addObjects([...buildMeshes(facesOf(building), layout, findMaterial)]);
       return fillBuried(smoothLight(await trace(renderer, mapper, rays, tell), layout), layout);
     },
-    async lightPoints(places, facings, rays) {
+    async lightPoints(places, facings, rays, isInSun) {
       const repeat = (values: Float32Array): Float32Array => Float32Array.from({ length: values.length * TOGETHER }, (_, index) => values[Math.floor(index / 3 / TOGETHER) * 3 + (index % 3)]!);
-      const four = await lightFours(repeat(places), repeat(facings), rays / TOGETHER);
+      const four = await lightFours(repeat(places), repeat(facings), rays / TOGETHER, isInSun);
       return places.map((_, index) => {
         const first = Math.floor(index / 3) * TOGETHER;
         return Array.from({ length: TOGETHER }, (_, one) => four[(first + one) * 3 + (index % 3)]!).reduce((sum, light) => sum + light, 0) / TOGETHER;
