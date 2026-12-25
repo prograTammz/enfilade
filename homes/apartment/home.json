@@ -10,7 +10,7 @@
     { "id": "north-window", "kind": "window", "wall": ["living", 3], "at": 3.2, "width": 1.6, "height": 2.2, "sill": 0.2 },
     { "id": "front-door", "kind": "door", "wall": ["hallway", 2], "at": 0.1, "width": 0.92, "height": 2.1, "hinge": "end", "swing": "in" },
     { "id": "living-door", "kind": "door", "wall": ["living", 1], "at": 1.5, "width": 0.88, "height": 2.1, "hinge": "start", "swing": "in" },
-    { "id": "bathroom-door", "kind": "door", "wall": ["bathroom", 3], "at": 0.4, "width": 0.8, "height": 2.1, "hinge": "start", "swing": "in" }
+    { "id": "bathroom-door", "kind": "door", "wall": ["bathroom", 3], "at": 0.4, "width": 0.8, "height": 2.1, "hinge": "start", "swing": "in", "gap": 0.012 }
   ],
   "items": [
     { "id": "dining-table", "model": "dining-table", "room": "living", "at": [5.05, 3.7], "turn": 0 },
