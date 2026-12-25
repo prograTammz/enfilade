@@ -34,7 +34,6 @@ export interface Engine {
   chooseTime(id: string): void;
   readonly switches: readonly LightSwitch[];
   turnSwitch(id: string): void;
-  readonly stand: Start;
   resize(size: PictureSize): void;
 }
 
@@ -96,10 +95,6 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
       return [...switchesOf(home).keys()].map((id) => ({ id, isOn: on.has(id) }));
     },
     turnSwitch: (id) => turn([id], !on.has(id)),
-    get stand(): Start {
-      const { position, yaw, pitch } = walker.view;
-      return { place: [position[0], position[2]], yaw, pitch };
-    },
     walk: (intent, seconds) => void drawing.draw(walker.update(intent, seconds), walker.doorTurns, seconds, walker.partShares),
     get ahead() {
       const control = findControlAhead(world, controls, walker.view);

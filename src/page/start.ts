@@ -39,23 +39,27 @@ async function holdStill(engine: Engine, view: View, openDoors: readonly string[
   document.querySelector('#cover')!.remove();
 }
 
-const writeStand = ({ place, yaw, pitch = 0 }: Start): string => [...place, yaw, pitch].map((part) => part.toFixed(5)).join();
-
 function readStand(query: URLSearchParams): Start | null {
   const [x, z, yaw = 0, pitch = 0] = (query.get('stand') ?? '').split(',').filter(Boolean).map(Number);
   return x === undefined || z === undefined ? null : { place: [x, z], yaw, pitch };
 }
 
-function walkAround(engine: Engine, times: readonly string[], isBack: boolean): void {
+function walkAround(engine: Engine, times: readonly string[]): void {
   const [desktop, touch] = [createDesktopControls(), createTouchControls()];
   listenToDesktop(canvas, desktop);
   listenToTouch(canvas, touch);
   addEventListener('resize', () => engine.resize(measurePage()));
   const panel = createPanel({
     times,
-    time: engine.time,
+    time: () => engine.time,
     switches: () => engine.switches,
-    chooseTime: (time) => location.replace(`?${new URLSearchParams({ time, stand: writeStand(engine.stand) })}`),
+    chooseTime(time) {
+      engine.chooseTime(time);
+      const query = new URLSearchParams(location.search);
+      query.set('time', time);
+      history.replaceState(null, '', `?${query}`);
+      panel.refresh();
+    },
     turnSwitch(id) {
       engine.turnSwitch(id);
       panel.refresh();
@@ -63,7 +67,6 @@ function walkAround(engine: Engine, times: readonly string[], isBack: boolean): 
     opened: overlay.hideGuide,
   });
   overlay.offerHelp(panel.isNeeded, () => panel.show(false));
-  if (isBack) panel.show(true);
   const thenRefresh = <Given extends readonly number[]>(use: (...given: Given) => void) => (...given: Given): void => {
     use(...given);
     panel.refresh();
@@ -106,7 +109,7 @@ async function start(): Promise<void> {
   const [from, look] = [readPlace(query, 'from'), readPlace(query, 'look')];
   if (query.has('speed')) await showSpeed(engine);
   else if (from && look) await holdStill(engine, lookFrom(from, look), (query.get('open') ?? '').split(','));
-  else walkAround(engine, home.times.map(({ id }) => id), stand !== null);
+  else walkAround(engine, home.times.map(({ id }) => id));
   document.documentElement.dataset['state'] = 'ready';
 }
 

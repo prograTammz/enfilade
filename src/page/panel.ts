@@ -2,7 +2,7 @@ import type { LightSwitch } from '../runtime/engine.ts';
 
 export interface PanelShows {
   readonly times: readonly string[];
-  readonly time: string;
+  readonly time: () => string;
   readonly switches: () => readonly LightSwitch[];
   readonly chooseTime: (id: string) => void;
   readonly turnSwitch: (id: string) => void;
@@ -46,12 +46,13 @@ export function createPanel({ times, time, switches, chooseTime, turnSwitch, ope
     if (isOpen) opened();
   };
 
-  const ofTime = times.length > 1 ? times.map((id) => Object.assign(createButton(id, () => id !== time && chooseTime(id)), { ariaPressed: String(id === time) })) : [];
+  const ofTime = times.length > 1 ? times.map((id) => ({ id, button: createButton(id, () => chooseTime(id)) })) : [];
   const ofSwitch = new Map(switches().map(({ id }) => [id, Object.assign(createButton(id, () => turnSwitch(id)), { role: 'switch' })]));
   const refresh = (): void => {
+    for (const { id, button } of ofTime) button.ariaPressed = String(id === time());
     for (const { id, isOn } of switches()) ofSwitch.get(id)!.ariaChecked = String(isOn);
   };
-  addGroup('Time of day', ofTime);
+  addGroup('Time of day', ofTime.map(({ button }) => button));
   addGroup('Lamps', [...ofSwitch.values()]);
   refresh();
   const isNeeded = panel.childElementCount > 0;

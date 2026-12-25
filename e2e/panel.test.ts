@@ -73,8 +73,6 @@ test('lamps turn on and off in the page, and look as if they had been on from th
         expect(difference(off, turnedOn), 'the lamp makes a difference').toBeGreaterThan(60);
 
         await evening.click();
-        await page.waitForURL(/time=late-evening/);
-        await isReady(page);
         await expect(evening).toHaveAttribute('aria-pressed', 'true');
         await expect(lamp).toHaveAttribute('aria-checked', 'true');
         expect(difference(turnedOn, await measureLight(page)), 'as if on from the start').toBeLessThan(2);
@@ -104,6 +102,7 @@ test('a switch on the wall and a tap on a lamp work too, and the panel shows it'
         const [use, lamp] = [page.locator('#use'), page.getByRole('switch', { name: 'Reading lamp' })];
         await page.goto(`${served.address}/?${new URLSearchParams({ time: 'dark', stand: stand(plate!) })}`);
         await isReady(page);
+        await page.keyboard.press('l');
         await expect(use).toHaveText('Turn the light on (E)');
         await page.keyboard.press('e');
         await expect(use).toHaveText('Turn the light off (E)');
@@ -113,6 +112,7 @@ test('a switch on the wall and a tap on a lamp work too, and the panel shows it'
 
         await page.goto(`${served.address}/?${new URLSearchParams({ time: 'dark', stand: stand(bulb!) })}`);
         await isReady(page);
+        await page.keyboard.press('l');
         await expect(use).toBeHidden();
         await page.mouse.click(SIZE.width / 2, SIZE.height / 2);
         await expect(lamp).toHaveAttribute('aria-checked', 'true');
