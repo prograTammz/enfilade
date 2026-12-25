@@ -12,7 +12,7 @@ export interface Eye {
 const USUAL_LIGHT = 3;
 const BRIGHTNESS_SHARE = 0.7;
 const COLOUR_SHARE = 0.7;
-const [DIMMEST, BRIGHTEST] = [0.25, 40];
+const [DIMMEST, BRIGHTEST] = [0.25, 400];
 const SECONDS_TO_HALF = 0.35;
 const SEEN_SHARE = 0.6;
 const ATTENTION = 6;
