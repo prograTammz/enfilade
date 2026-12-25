@@ -3,7 +3,8 @@ import { Fn, If, luminance, uniform, vec3, vertexStage } from 'three/tsl';
 import type { Building } from '../home-builder/build-home.ts';
 import { findDaylight } from '../home-builder/daylight.ts';
 import type { LightLayout } from '../home-builder/light-layout.ts';
-import type { Room } from '../scene-contract/home.ts';
+import { findDaySources, findShut } from '../home-builder/windows.ts';
+import type { Home } from '../scene-contract/home.ts';
 import { brightnessOf, type Colour, type Look } from './eye.ts';
 import { createLightMaps, type LightPair, type SavedLight } from './light.ts';
 import { createItemLights } from './item-light.ts';
@@ -25,6 +26,7 @@ export interface RoomLight {
   onLargeItems(room: string, seen: Seen): Light;
   numberOf(room: string): number;
   turnDoors(turns: readonly number[]): void;
+  pullCurtains(shareOf: (curtain: string) => number): void;
 }
 
 export interface Share {
@@ -55,15 +57,17 @@ export const addLight = (parts: readonly Scaled[]): Colour => sumOf(parts.map(([
 
 function createPlainRoomLight(): RoomLight {
   const plain = createPlainLight();
-  return { lookIn: () => null, outside: plain, onSurfaces: () => plain, onFurniture: () => plain, onLargeItems: () => plain, numberOf: () => 0, turnDoors: () => {} };
+  return { lookIn: () => null, outside: plain, onSurfaces: () => plain, onFurniture: () => plain, onLargeItems: () => plain, numberOf: () => 0, turnDoors: () => {}, pullCurtains: () => {} };
 }
 
-export function createRoomLight(rooms: readonly Room[], building: Building, layout: LightLayout, saved: SavedLight | null, { groups }: Switches): RoomLight {
+export function createRoomLight({ rooms, items }: Pick<Home, 'rooms' | 'items'>, building: Building, layout: LightLayout, saved: SavedLight | null, { groups }: Switches): RoomLight {
   if (!saved) return createPlainRoomLight();
-  const { sources, reachFrom } = findDaylight(rooms, building);
+  const { reachFrom } = findDaylight(rooms, building);
+  const sources = findDaySources(rooms, items, building);
+  const covered = sources.filter(({ covers }) => covers.length > 0).map((source) => ({ source, open: uniform(new THREE.Vector3(1, 1, 1)), shut: uniform(new THREE.Vector3()) }));
   const probeLayout = layOutProbes(rooms);
   const sights = new Map(rooms.map(({ id }) => [id, listSights(id, building, layout)] as const));
-  const pairs = [...saved.daylight, ...saved.lamps, ...(saved.even ? [saved.even] : [])];
+  const pairs = [...saved.daylight, ...saved.shut, ...saved.lamps, ...(saved.even ? [saved.even] : [])];
   const [surfaceLights, probeLights, itemLights] = [createLightMaps(pairs.map(({ surfaces }) => surfaces)), createProbeLights(probeLayout, pairs.map(({ probes }) => probes)), createItemLights(pairs.map(({ items }) => items))];
   const open = (pair: LightPair) => {
     const index = pairs.indexOf(pair);
@@ -71,36 +75,47 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
     const { onFurniture, reliefOneSided, reliefTwoSided, reliefIn } = probeLights[index]!;
     return { onSurfaces: surfaceLights[index]!, onFurniture, inCorners: itemLights[index]!, reliefOneSided, reliefTwoSided, reliefIn, lightsIn: (room: string): readonly Colour[] => sights.get(room)!.lightFrom(surfaces) };
   };
-  const daylight = saved.daylight.map((pair, index) => ({ layer: open(pair), from: sources[index] ?? [], strength: null }));
-  const lamps = saved.lamps.map((pair, index) => ({ layer: open(pair), from: [...reachFrom(groups[index]!.rooms, [])].filter(([, share]) => share > 0).map(([room]) => room), strength: groups[index]!.strength }));
+  const daylight = saved.daylight.map((pair, index) => ({ kind: 'day', layer: open(pair), from: sources[index]?.rooms ?? [], strength: covered.find(({ source }) => source === sources[index])?.open ?? null }) as const);
+  const shut = covered.map(({ source, shut: strength }, index) => ({ kind: 'shut', layer: open(saved.shut[index]!), from: source.rooms, strength }) as const);
+  const lamps = saved.lamps.map((pair, index) => ({ layer: open(pair), from: [...reachFrom(groups[index]!.rooms, [])].filter(([, share]) => share > 0).map(([room]) => room), strength: groups[index]!.strength, kind: 'lamp' }) as const);
+  const layers = [...daylight, ...shut, ...lamps];
   const even = saved.even && open(saved.even);
 
   const lit = new Map(rooms.map(({ id }) => {
     const seen = sights.get(id)!.all;
-    const all = [...daylight, ...lamps].map(({ layer, from, strength }) => {
+    const all = layers.map(({ kind, layer, from, strength }) => {
       const lights = layer.lightsIn(id);
-      return { layer, from, strength, lights, average: averageLight(seen, lights), reach: uniform(from.includes(id) ? 1 : 0) };
+      return { kind, layer, from, strength, lights, average: averageLight(seen, lights), reach: uniform(from.includes(id) ? 1 : 0) };
     });
     const evenLights = even?.lightsIn(id) ?? seen.map(() => DARK);
-    const [byDay, byLamp] = [all.filter(({ strength }) => !strength), all.filter(({ strength }) => strength)];
+    const [byDay, others] = [all.filter(({ kind }) => kind === 'day'), all.filter(({ kind }) => kind !== 'day')];
     const most = brightnessOf(sumOf(byDay.map(({ average }) => average)));
-    const parts = [...byDay.filter(({ average }) => brightnessOf(average) > most * HARDLY), ...byLamp.filter(({ average }) => brightnessOf(average) > UNSEEN)];
+    const parts = [...byDay.filter(({ average }) => brightnessOf(average) > most * HARDLY), ...others.filter(({ average }) => brightnessOf(average) > UNSEEN)];
     return [id, { evenLights, evenAverage: averageLight(seen, evenLights), parts, missing: uniform(new THREE.Vector3()) }] as const;
   }));
 
   const turnDoors: RoomLight['turnDoors'] = (turns) => {
-    const reached = new Map([...daylight, ...lamps].map(({ from }) => [from, reachFrom(from, turns)]));
+    const reached = new Map(layers.map(({ from }) => [from, reachFrom(from, turns)]));
     for (const [id, { evenAverage, parts, missing }] of lit) {
       for (const { from, reach } of parts) reach.value = reached.get(from)!.get(id) ?? 0;
-      const byDay = parts.filter(({ strength }) => !strength);
+      const byDay = parts.filter(({ kind }) => kind === 'day');
       missing.value.set(...findMissing(byDay.map(({ average, reach }) => ({ average, share: reach.value })), evenAverage));
     }
   };
   turnDoors([]);
 
+  const pullCurtains: RoomLight['pullCurtains'] = (shareOf) => {
+    for (const { source, open: still, shut: drawn } of covered) {
+      const share = findShut(source, shareOf);
+      still.value.setScalar(1 - share);
+      drawn.value.setScalar(share * source.covers.reduce((sum, { lets }) => sum + lets, 0) / source.covers.length);
+    }
+  };
+
   type Layer = ReturnType<typeof open>;
-  const addIn = (room: string, pick: (layer: Layer) => Light, isRelief = false): Light => {
-    const { parts, missing } = lit.get(room)!;
+  type Part = NonNullable<ReturnType<typeof lit.get>>['parts'][number];
+  const addIn = (room: string, pick: (layer: Layer) => Light, isRelief = false, parts: readonly Part[] = lit.get(room)!.parts): Light => {
+    const { missing } = lit.get(room)!;
     const isSteady = ({ from, strength }: (typeof parts)[number]): boolean => !strength && from.includes(room);
     const steady = parts.filter(isSteady).map(({ layer }) => pick(layer));
     const changing = parts.filter((part) => !isSteady(part));
@@ -121,8 +136,8 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
   const compareFacings = (relief: Light): THREE.Node<'float'> => relief.x.div(relief.y.max(FAINT)).clamp(...LEAST_AND_MOST);
   const compareBumps = (relief: Light): THREE.Node<'float'> => relief.x.sub(relief.y).div(relief.y.max(relief.z.mul(LEAST_FROM_FRONT)).max(FAINT)).add(1).clamp(...LEAST_AND_MOST);
   const lightLargeItems = (room: string, seen: Seen): Light => {
+    if (seen === 'through') return vertexStage(addIn(room, (layer) => layer.inCorners, false, lit.get(room)!.parts.filter(({ kind }) => kind !== 'shut').map((part) => (part.kind === 'day' ? { ...part, strength: null } : part))));
     const inCorners = vertexStage(addIn(room, (layer) => layer.inCorners));
-    if (seen === 'through') return inCorners;
     const relief = addIn(room, ({ reliefTwoSided, reliefOneSided }) => (seen === 'two-sided' ? reliefTwoSided : reliefOneSided), true).toVar();
     return inCorners.mul(compareFacings(relief));
   };
@@ -140,5 +155,6 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
     onLargeItems: lightLargeItems,
     numberOf: (room) => rooms.findIndex(({ id }) => id === room),
     turnDoors,
+    pullCurtains,
   };
 }

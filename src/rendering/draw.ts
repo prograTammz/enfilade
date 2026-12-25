@@ -86,7 +86,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
   const switches = createSwitches(home, time.on);
   const lamps = switches.groups.flatMap(({ group, strength }) => placeLamps(group.lamps, furniture.placed, furniture.made).map((lamp): Shining => ({ lamp, strength })));
-  const roomLight = createRoomLight(home.rooms, building, layout, light, switches);
+  const roomLight = createRoomLight(home, building, layout, light, switches);
   const eye = createEye(home.rooms, roomLight.lookIn);
   const reflections = createReflections(home.rooms, (room) => chooseViewpoint(room, furniture.placed));
   const shiny = new Map<string, THREE.MeshStandardNodeMaterial>();
@@ -111,13 +111,21 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     sun.refreshShadows();
   };
 
-  const joints = placeJoints(furniture.placed, furniture.made).map(({ joint }) => joint.id);
+  const joints = placeJoints(furniture.placed, furniture.made);
   let shownShares: readonly number[] = [];
+  const curtains = joints.flatMap(({ joint: { stretch } }, index) => (stretch ? [index] : []));
+  let reflected = '';
   const moveParts = (shares: readonly number[]): void => {
     if (shares.length === shownShares.length && shares.every((share, index) => share === shownShares[index])) return;
-    for (const one of moving) moveMesh(one, shares[joints.indexOf(one.joint.id)] ?? 0);
+    const shareOf = (id: string): number => shares[joints.findIndex(({ joint }) => joint.id === id)] ?? 0;
+    for (const one of moving) moveMesh(one, shareOf(one.joint.id));
+    roomLight.pullCurtains(shareOf);
     shownShares = shares;
     sun.refreshShadows();
+    const pulled = curtains.map((index) => shares[index] ?? 0);
+    if (pulled.join() === reflected || pulled.some((share) => share > 0 && share < 1)) return;
+    if (reflected || pulled.some((share) => share > 0)) refreshReflections();
+    reflected = pulled.join();
   };
 
   const camera = new THREE.PerspectiveCamera(USUAL_VIEW, 1, 0.03, 100);
@@ -161,6 +169,10 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     camera.updateProjectionMatrix();
   };
   resize(size);
+  const refreshReflections = (): void => {
+    const { x, z } = camera.position;
+    reflections.refresh(home.rooms.find(({ outline }) => isInside([x, z], outline))?.id);
+  };
   const renewReflections = (): void => {
     let isRenewing = false;
     drawUnshaded(() => (isRenewing = reflections.work(renderer, scene)));
@@ -171,8 +183,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     resize,
     turnSwitches(on) {
       switches.turn(on);
-      const { x, z } = camera.position;
-      reflections.refresh(home.rooms.find(({ outline }) => isInside([x, z], outline))?.id);
+      refreshReflections();
       still.restart();
     },
     aimAt(across, up) {

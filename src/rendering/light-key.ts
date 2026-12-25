@@ -27,6 +27,6 @@ export function findLightKey({ rooms, openings, items, materials, lamps }: Home,
   const inUse = new Set([...ALWAYS_THERE, ...rooms.flatMap(({ floor, walls, ceiling, skirting }) => [floor, walls, ceiling, skirting?.material]), ...openings.flatMap((opening) => (opening.kind === 'window' ? opening.frame?.material : opening.casing?.material)), ...items.flatMap(({ make }) => Object.values(make ?? {}))]);
   const colours = materials.filter(({ id }) => inUse.has(id)).map(({ id, colour, metal }) => [id, colour.toLowerCase(), metal ?? false]);
   const shapes = [...models].toSorted(([a], [b]) => a.localeCompare(b)).map(([name, file]) => [name, file.length, fingerprint(file.subarray(0, START_OF_MODEL))]);
-  const parts = [METHOD, LIGHT_SIZE, rooms.map(sortNames), openings.map(sortNames), items.map(sortNames), shapes, colours, describePart(part, lamps.length > 0, picture)];
+  const parts = [METHOD, LIGHT_SIZE, rooms.map(sortNames), openings.map(sortNames), items.map((item) => sortNames(item.make?.kind === 'curtain' && item.make.closes ? { ...item, make: { ...item.make, closes: { ...item.make.closes, lets: 0 } } } : item)), shapes, colours, describePart(part, lamps.length > 0, picture)];
   return fingerprint(new TextEncoder().encode(JSON.stringify(parts)));
 }
