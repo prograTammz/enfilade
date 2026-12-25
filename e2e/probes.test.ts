@@ -72,15 +72,19 @@ test('the same table is brighter by the window than across the room, and darkest
     await cp('homes/fixtures/plain/models', join(folder, 'models'), { recursive: true });
     const table = join(folder, 'models/test-table.glb');
     await writeFile(table, changeMaterials(await readFile(table), makeMatt));
-    await bakeInto(folder, 128);
+    await bakeInto(folder, 512);
     const [served, browser] = await Promise.all([serveHome(folder), openHidden()]);
     try {
       const page = await browser.newPage({ viewport: SIZE });
       const [from, at]: readonly Place[] = [[0.4, 1.7, 2.6], [5, 0.6, 2.4]];
       const picture = await lookAt(page, served.address, from!, at!);
-      const [window, across, hallway] = (await readPixels(page, picture, ([[1.9, 0.75, 1.1], [4.3, 0.75, 1.1], [6, 0.75, 2.6]] as const).map((place) => findPixel(place, from!, at!)!))).map(brightness);
-      expect(window!).toBeGreaterThan(across! + 40);
-      expect(across!).toBeGreaterThan(hallway! + 40);
+      const lightOf = async ([x, z]: readonly [number, number]): Promise<number> => {
+        const spots = [-0.2, 0, 0.2].flatMap((right) => [-0.2, 0, 0.2].map((back): Place => [x + right, 0.75, z + back]));
+        return average((await readPixels(page, picture, spots.map((place) => findPixel(place, from!, at!)!))).map(brightness));
+      };
+      const [window, across, hallway] = [await lightOf([1.9, 1.1]), await lightOf([4.3, 1.1]), await lightOf([6, 2.6])];
+      expect(window).toBeGreaterThan(across + 40);
+      expect(across).toBeGreaterThan(hallway + 40);
     } finally {
       await Promise.all([browser.close(), served.close()]);
     }
