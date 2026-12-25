@@ -40,6 +40,7 @@ test('looking at a front finds it, and nothing is found past arm’s reach', () 
   expect(aim([1.2, 1.6, 1.6], [1.2, 0.76, 0.6])).toBe('low-row/2-1');
   expect(aim([1.2, 1.6, 1.6], [1.2, 0.2, 0.6])).toBe('low-row/2-3');
   expect(aim([0.6, 1.6, 1.2], [0.6, 1.9, 0.35])).toBe('high-row/1-left');
+  expect(aim([0.65, 1.6, 1.2], [0.65, 1.9, 0.35])).toMatch(/high-row\/1-(left|right)/);
   expect(aim([1.4, 1.6, 2.9], [1.2, 0.76, 0.6])).toBeUndefined();
   expect(aim([1.4, 1.6, 1.2], [1.4, 1.2, 0])).toBeUndefined();
 });
@@ -55,6 +56,7 @@ test('a drawer opens all the way when nobody is in front, and shuts again', () =
   wait(SECOND);
   expect(drawer.share).toBe(1);
   expect(aim([1.2, 1.6, 1.8], [1.2, 0.5, 1.05])).toBe('low-row/2-2');
+  expect(aim([1.2, 1.2, 1.5], [1.2, 0.5, 0.6])).toBe('low-row/2-2');
   drawer.use();
   wait(SECOND);
   expect(drawer.share).toBe(0);

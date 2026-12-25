@@ -30,6 +30,7 @@ export interface Reach {
 
 const STRAIGHT: Motion['rows'] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 const TOUCHING = 0.004;
+const AIM = 0.004;
 
 const times = ([a, b, c]: Vec3, [x, y, z]: Vec3): number => a * x + b * y + c * z;
 
@@ -81,8 +82,9 @@ export function aimAtJoint({ joint, placed: { item: { at }, low, way: [cos, sin]
   const way = back(motion, turnBack(direction));
   let [near, far] = [0, Infinity];
   for (const axis of [0, 1, 2] as const) {
-    const ends = [joint.low[axis], joint.high[axis]].map((end) => (end - start[axis]) / way[axis]).toSorted((a, b) => a - b);
-    if (way[axis] === 0 && (start[axis] < joint.low[axis] || start[axis] > joint.high[axis])) return null;
+    const [low, high] = [joint.low[axis] - AIM, joint.high[axis] + AIM];
+    const ends = [low, high].map((end) => (end - start[axis]) / way[axis]).toSorted((a, b) => a - b);
+    if (way[axis] === 0 && (start[axis] < low || start[axis] > high)) return null;
     if (way[axis] !== 0) [near, far] = [Math.max(near, ends[0]!), Math.min(far, ends[1]!)];
   }
   return near <= far ? near : null;
