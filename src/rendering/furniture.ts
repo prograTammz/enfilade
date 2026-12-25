@@ -42,17 +42,36 @@ export interface MovingMesh {
   readonly joint: Joint;
   readonly mesh: THREE.Mesh;
   readonly place: THREE.Matrix4;
+  readonly isBlind?: true;
 }
 
-export function moveMesh({ joint, mesh, place }: MovingMesh, share: number): void {
+export function moveMesh({ joint, mesh, place, isBlind }: MovingMesh, share: number): void {
   const { rows, shift } = moveJoint(joint, share);
   const own = new THREE.Matrix4().set(...rows[0], shift[0], ...rows[1], shift[1], ...rows[2], shift[2], 0, 0, 0, 1);
+  if (isBlind) {
+    const stays = joint.stretch!.at[0];
+    own.multiply(new THREE.Matrix4().set(share, 0, 0, stays * (1 - share), 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
+    mesh.visible = share > 0;
+    if (!mesh.visible) return;
+  }
   own.premultiply(place).decompose(mesh.position, mesh.quaternion, mesh.scale);
   mesh.updateMatrixWorld();
 }
 
+function buildBlind({ low, high }: Joint): THREE.Mesh {
+  const [wide, tall] = [high[0] - low[0], high[1] - low[1]];
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wide, tall).translate(low[0] + wide / 2, low[1] + tall / 2, high[2]), new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }));
+  mesh.name = 'blind';
+  mesh.castShadow = true;
+  mesh.visible = false;
+  mesh.layers.set(SHADOW_LAYER);
+  return mesh;
+}
+
 function buildMade(placed: PlacedItem, pieces: readonly Piece[], light: RoomLight, starts: readonly (number | undefined)[] | undefined, findMaterial: FindMadeMaterial, mirrors: Pick<Mirrors, 'add'>, moving: MovingMesh[]): readonly THREE.Mesh[] {
-  return pieces.map(({ geometry, part }, index) => {
+  const blinds = pieces.flatMap(({ part }) => (part!.joint?.stretch ? [{ joint: part!.joint, mesh: buildBlind(part!.joint), place: findPlace(placed), isBlind: true } as const] : []));
+  moving.push(...blinds);
+  const meshes = pieces.map(({ geometry, part }, index) => {
     const mesh = new THREE.Mesh(geometry, findMaterial(part!, placed.item, starts?.[index] !== undefined));
     mesh.applyMatrix4(findPlace(placed));
     mesh.name = placed.item.id;
@@ -63,6 +82,7 @@ function buildMade(placed: PlacedItem, pieces: readonly Piece[], light: RoomLigh
     if (glass.length > 0) mirrors.add(mesh, glass, placed.item.room);
     return mesh;
   });
+  return [...meshes, ...blinds.map(({ mesh }) => mesh)];
 }
 
 function takeMaterial(source: THREE.MeshStandardMaterial, shine: THREE.Node<'vec3'>, sun: SunLight, reflection: THREE.Node): THREE.MeshStandardNodeMaterial {

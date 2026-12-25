@@ -91,7 +91,7 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
       const control = findControlAhead(world, controls, walker.view);
       if (control) return { kind: 'switch', isOn: isLit(control) } as const;
       const part = findPartAt(world, walker.view.position, wayAhead(walker.view), ARMS_REACH);
-      if (part) return { kind: 'part', isOpen: part.isOpening } as const;
+      if (part) return { kind: 'part', isOpen: part.isOpening !== (part.place.joint.stretch !== undefined) } as const;
       const door = findDoorAhead(world, walker.view);
       return door && ({ kind: 'door', isOpen: door.isOpening } as const);
     },
