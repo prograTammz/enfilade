@@ -228,8 +228,8 @@ Hanging lamp, ceiling lamp, mirror lamp and screen, as generated kinds.
 ### Task 2.23: Four times of day
 Morning, late afternoon, dusk and night, each with its own sky.
 - [ ] Changing the time fades smoothly, with no wait over 25 ms
-- [ ] Sun, sky, reflections and the view outside always belong to the same time
-- [ ] An agent can add or leave out times in the home file
+- [x] Sun, sky, reflections and the view outside always belong to the same time
+- [x] An agent can add or leave out times in the home file
 
 **Verify:** a browser test through all four, and pictures of each room.
 **Needs:** 2.1, 2.6, 2.12. **Files:** `src/rendering/times.ts`, `src/rendering/sky.ts`, `src/rendering/reflections.ts`, `src/rendering/sun.ts`, tests. **Size:** M
