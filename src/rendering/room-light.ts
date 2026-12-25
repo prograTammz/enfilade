@@ -1,14 +1,14 @@
 import * as THREE from 'three/webgpu';
-import { Fn, If, int, luminance, texture, uniform, uv, vec3, vertexStage } from 'three/tsl';
+import { Fn, If, luminance, uniform, vec3, vertexStage } from 'three/tsl';
 import type { Building } from '../home-builder/build-home.ts';
 import { findDaylight } from '../home-builder/daylight.ts';
 import type { LightLayout } from '../home-builder/light-layout.ts';
 import type { Room } from '../scene-contract/home.ts';
 import { brightnessOf, type Colour, type Look } from './eye.ts';
-import { createLightMap, type LightPair, type SavedLight } from './light.ts';
-import { createItemLight } from './item-light.ts';
+import { createLightMaps, type LightPair, type SavedLight } from './light.ts';
+import { createItemLights } from './item-light.ts';
 import { createPlainLight } from './plain-light.ts';
-import { createProbeLight } from './probe-light.ts';
+import { createProbeLights } from './probe-light.ts';
 import { layOutProbes } from './probes.ts';
 import { averageLight, listSights } from './sights.ts';
 import type { Switches } from './switches.ts';
@@ -63,10 +63,13 @@ export function createRoomLight(rooms: readonly Room[], building: Building, layo
   const { sources, reachFrom } = findDaylight(rooms, building);
   const probeLayout = layOutProbes(rooms);
   const sights = new Map(rooms.map(({ id }) => [id, listSights(id, building, layout)] as const));
-  const open = ({ surfaces, probes, items }: LightPair) => {
-    const { onFurniture, reliefOneSided, reliefTwoSided, reliefIn } = createProbeLight(probeLayout, probes);
-    const map = createLightMap(surfaces);
-    return { onSurfaces: texture(map, uv(1)).level(int(0)).rgb as Light, onFurniture, inCorners: createItemLight(items), reliefOneSided, reliefTwoSided, reliefIn, lightsIn: (room: string): readonly Colour[] => sights.get(room)!.lightFrom(surfaces) };
+  const pairs = [...saved.daylight, ...saved.lamps, ...(saved.even ? [saved.even] : [])];
+  const [surfaceLights, probeLights, itemLights] = [createLightMaps(pairs.map(({ surfaces }) => surfaces)), createProbeLights(probeLayout, pairs.map(({ probes }) => probes)), createItemLights(pairs.map(({ items }) => items))];
+  const open = (pair: LightPair) => {
+    const index = pairs.indexOf(pair);
+    const { surfaces } = pair;
+    const { onFurniture, reliefOneSided, reliefTwoSided, reliefIn } = probeLights[index]!;
+    return { onSurfaces: surfaceLights[index]!, onFurniture, inCorners: itemLights[index]!, reliefOneSided, reliefTwoSided, reliefIn, lightsIn: (room: string): readonly Colour[] => sights.get(room)!.lightFrom(surfaces) };
   };
   const daylight = saved.daylight.map((pair, index) => ({ layer: open(pair), from: sources[index] ?? [], strength: null }));
   const lamps = saved.lamps.map((pair, index) => ({ layer: open(pair), from: [...reachFrom(groups[index]!.rooms, [])].filter(([, share]) => share > 0).map(([room]) => room), strength: groups[index]!.strength }));

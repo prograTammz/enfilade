@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { int, texture, uv } from 'three/tsl';
 import { LIGHT_SIZE } from '../home-builder/light-layout.ts';
 import type { Home } from '../scene-contract/home.ts';
 import type { Daytime } from '../scene-contract/lamps.ts';
@@ -47,10 +48,11 @@ export async function loadLight(home: Home, time: Daytime, load: LoadFile, model
   return parts.every((layers) => layers !== null) ? pairLayers(parts.flat()) : null;
 }
 
-export function createLightMap(texels: Uint32Array<ArrayBuffer>): THREE.Texture {
-  const map = new THREE.DataTexture(texels, LIGHT_SIZE, LIGHT_SIZE, THREE.RGBFormat, THREE.UnsignedInt5999Type);
-  map.minFilter = THREE.LinearFilter;
-  map.magFilter = THREE.LinearFilter;
-  map.needsUpdate = true;
-  return map;
+export function createLightMaps(layers: readonly Uint32Array[]): readonly THREE.Node<'vec3'>[] {
+  const each = LIGHT_SIZE * LIGHT_SIZE;
+  const texels = new Uint32Array(each * layers.length);
+  layers.forEach((layer, index) => texels.set(layer, index * each));
+  const map = new THREE.DataArrayTexture(texels, LIGHT_SIZE, LIGHT_SIZE, layers.length);
+  Object.assign(map, { format: THREE.RGBFormat, type: THREE.UnsignedInt5999Type, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
+  return layers.map((_, index) => texture(map, uv(1)).depth(int(index)).level(int(0)).rgb as THREE.Node<'vec3'>);
 }

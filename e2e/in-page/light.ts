@@ -12,7 +12,7 @@ import { layOutItemLight, lightItems } from '../../src/rendering/item-light.ts';
 import { unpackColour } from '../../src/rendering/light-file.ts';
 import type { LightShape } from '../../src/rendering/light-patches.ts';
 import { findPlace, openPieces } from '../../src/rendering/pieces.ts';
-import { bakeProbes, createProbeLight } from '../../src/rendering/probe-light.ts';
+import { bakeProbes, createProbeLights } from '../../src/rendering/probe-light.ts';
 import { layOutProbes } from '../../src/rendering/probes.ts';
 import { loadFurniture } from '../../src/runtime/load-furniture.ts';
 import { chooseTime } from '../../src/scene-contract/lamps.ts';
@@ -51,7 +51,7 @@ export interface Spot {
 export async function compareProbesWithPoints(spots: readonly Spot[], rays: number): Promise<Compared> {
   const { home, tracer } = await start();
   const layout = layOutProbes(home.rooms);
-  const light = createProbeLight(layout, await bakeProbes(tracer, layout, rays));
+  const light = createProbeLights(layout, [await bakeProbes(tracer, layout, rays)])[0]!;
   const wanted = await tracer.lightPoints(new Float32Array(spots.flatMap(({ place }) => place)), new Float32Array(spots.flatMap(({ facing }) => facing)), 16384);
   tracer.dispose();
 

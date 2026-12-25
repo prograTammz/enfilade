@@ -155,12 +155,13 @@ function smoothAlong(lights: Float64Array, edges: readonly number[], lengths: re
   return now;
 }
 
-export function createItemLight(texels: Uint32Array): THREE.Node<'vec3'> {
-  const high = Math.max(Math.ceil(texels.length / WIDE), 1);
+export function createItemLights(layers: readonly Uint32Array[]): readonly THREE.Node<'vec3'>[] {
+  const each = Math.max(...layers.map(({ length }) => Math.ceil(length / WIDE)), 1);
+  const high = each * layers.length;
   const cells = new Uint32Array(WIDE * high);
-  cells.set(texels);
+  layers.forEach((texels, index) => cells.set(texels, index * each * WIDE));
   const map = new THREE.DataTexture(cells, WIDE, high, THREE.RGBFormat, THREE.UnsignedInt5999Type);
   map.needsUpdate = true;
   const corner = int(attribute<'float'>(LIGHT_START, 'float').add(0.5)).add(int(vertexIndex));
-  return textureLoad(map, ivec2(corner.mod(WIDE), corner.div(WIDE))).rgb as THREE.Node<'vec3'>;
+  return layers.map((_, index) => textureLoad(map, ivec2(corner.mod(WIDE), corner.div(WIDE).add(index * each))).rgb as THREE.Node<'vec3'>);
 }
