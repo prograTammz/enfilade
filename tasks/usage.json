@@ -13,5 +13,7 @@
   { "work": "Your second look at checkpoint 5: why it looks flat, the slice 2 spec and the wider plan", "date": "2026-12-24", "fiveHourPercent": { "before": 72, "after": 83 }, "weeklyPercent": { "before": 56, "after": 58 } },
   { "work": "Your approval, and the plan and tasks of slice 2", "date": "2026-12-24", "fiveHourPercent": { "before": 83, "after": 87 }, "weeklyPercent": { "before": 58, "after": 58 } },
   { "work": "Tasks 2.2 to 2.8 except 2.5: furniture in the light, skirting and frames, times of day and lamps", "date": "2026-12-24", "fiveHourPercent": { "before": 3, "after": 86 }, "weeklyPercent": { "before": 60, "after": 71 } },
-  { "work": "Tasks 2.12 and 2.9, and the light switches of 2.22 and 2.24, which you asked for", "date": "2026-12-24", "fiveHourPercent": { "before": 0, "after": 22 }, "weeklyPercent": { "before": 71, "after": 74 } }
+  { "work": "Tasks 2.12 and 2.9, and the light switches of 2.22 and 2.24, which you asked for", "date": "2026-12-24", "fiveHourPercent": { "before": 0, "after": 22 }, "weeklyPercent": { "before": 71, "after": 74 } },
+  { "work": "The comparison with three.js and Babylon.js, truer colours, cabinets that open, and tasks 2.28 to 2.34 as far as they are ticked", "date": "2026-12-25", "fiveHourPercent": { "before": 22, "after": 72 }, "weeklyPercent": { "before": 74, "after": 81 } },
+  { "work": "Light for small faces of furniture, curtains that close, a gap under the door, and checkpoint A", "date": "2026-12-25", "fiveHourPercent": { "before": 5, "after": 23 }, "weeklyPercent": { "before": 81, "after": 84 } }
 ]
