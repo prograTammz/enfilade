@@ -13,7 +13,7 @@ import { createDrawing, type PictureSize, type View } from '../rendering/draw.ts
 import { loadLight } from '../rendering/light.ts';
 import type { LoadFile } from '../rendering/pictures.ts';
 import type { Home } from '../scene-contract/home.ts';
-import { chooseTime, switchesOf } from '../scene-contract/lamps.ts';
+import { chooseTime, listTimes, switchesOf } from '../scene-contract/lamps.ts';
 import { loadFurniture } from './load-furniture.ts';
 import { createLoading, type Tell } from './loading.ts';
 
@@ -31,6 +31,7 @@ export interface Engine {
   useAhead(): void;
   useAt(across: number, up: number): void;
   readonly time: string;
+  chooseTime(id: string): void;
   readonly switches: readonly LightSwitch[];
   turnSwitch(id: string): void;
   readonly stand: Start;
@@ -54,22 +55,23 @@ export function lookFrom(position: Vec3, target: Vec3): View {
 }
 
 export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, home: Home, size: PictureSize, load: LoadFile, tell: Tell = () => {}, { time: wanted, stand, ...choices }: Choices = {}): Promise<Engine> {
-  const time = chooseTime(home, wanted);
+  let time = chooseTime(home, wanted);
   const loading = createLoading({ building: 1, furniture: 3, physics: 2, drawing: 3, picture: 4 }, tell);
   const building = await loading.run('building', () => buildHome(home));
   const furniture = await loading.run('furniture', (tellShare) => loadFurniture(home, load, tellShare));
   const blocks = buildSolids(home, building.holes);
   const [world, drawing] = await Promise.all([
     loading.run('physics', () => createWorld([...blocks, ...furniture.placed.flatMap(buildItemBlocks)], building.swings, placeJoints(furniture.placed, furniture.made))),
-    loading.run('drawing', () => loadLight(home, time, load, furniture.files).then((light) => createDrawing(canvas, { home, time, building, blocks, furniture, light, ...choices }, size, load))),
+    loading.run('drawing', () => loadLight(home, load, furniture.files).then((light) => createDrawing(canvas, { home, times: listTimes(home), time, building, blocks, furniture, light, ...choices }, size, load))),
   ]);
   const walker = createWalker(world, stand ?? chooseStart(home, building.holes));
   await loading.run('picture', () => drawing.getReady(walker.view));
-  const on = new Set(time.on);
+  const [on, byHand] = [new Set(time.on), new Set<string>()];
   const controls = listLightControls(furniture.fittings, placeLamps(home.lamps, furniture.placed, furniture.made));
   const isLit = ({ switches }: LightControl): boolean => switches.some((id) => on.has(id));
   const turn = (switches: readonly string[], isOn: boolean): void => {
     for (const id of switches) {
+      byHand.add(id);
       if (isOn) on.add(id);
       else on.delete(id);
     }
@@ -77,7 +79,19 @@ export async function startEngine(canvas: HTMLCanvasElement | OffscreenCanvas, h
   };
   const press = (control: LightControl): void => turn(control.switches, !isLit(control));
   return {
-    time: time.id,
+    get time() {
+      return time.id;
+    },
+    chooseTime(id) {
+      if (id === time.id) return;
+      time = chooseTime(home, id);
+      for (const name of switchesOf(home).keys()) {
+        if (byHand.has(name)) continue;
+        if (time.on.has(name)) on.add(name);
+        else on.delete(name);
+      }
+      drawing.turnTo(time.id, on);
+    },
     get switches() {
       return [...switchesOf(home).keys()].map((id) => ({ id, isOn: on.has(id) }));
     },

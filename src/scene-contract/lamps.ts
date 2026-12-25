@@ -38,6 +38,8 @@ export function chooseTime(home: Pick<Home, 'times' | 'lamps'>, wanted?: string)
   return { id, sun, sky, on: new Set(on ?? (sun ? [] : switchesOf(home).keys())) };
 }
 
+export const listTimes = (home: Pick<Home, 'times' | 'lamps'>): readonly Daytime[] => home.times.map(({ id }) => chooseTime(home, id));
+
 const hasOwnBulb = ({ make }: Item): boolean => make?.kind === 'floor-lamp';
 
 function describeUnknown(item: string, what: string, name: string, names: readonly string[]): Problem {

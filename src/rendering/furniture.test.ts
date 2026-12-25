@@ -26,8 +26,8 @@ test('three.js finds see-through pieces where they stand, so it can draw the far
   const furniture = await loadFurniture(home, () => Promise.reject(new Error('no files')), () => {});
   const material = new THREE.MeshStandardNodeMaterial();
   const building = buildHome(home);
-  const light = createRoomLight(home, building, layOutLight(building.surfaces, LIGHT_SIZE), null, createSwitches(home, new Set()));
-  const { meshes: pieces } = await buildFurniture(furniture, light, createSun(null, home.rooms, []), createReflections(home.rooms, () => [2, 1.3, 2]), { add: () => {} }, () => material);
+  const light = createRoomLight(home, building, layOutLight(building.surfaces, LIGHT_SIZE), null, createSwitches(home, new Set()), []);
+  const { meshes: pieces } = await buildFurniture(furniture, light, createSun([], home.rooms, []), createReflections(home.rooms, () => [2, 1.3, 2]), { add: () => {} }, () => material);
   const glass = pieces.filter(({ material: used }) => (used as THREE.Material).transparent);
   const places = glass.map((piece) => {
     piece.updateMatrixWorld();

@@ -6,6 +6,7 @@ import { buildWallSheets } from '../home-builder/wall-sheets.ts';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Home } from '../scene-contract/home.ts';
 import type { Daytime } from '../scene-contract/lamps.ts';
+import { createClock } from './times.ts';
 import { isInside } from '../scene-contract/plan.ts';
 import { createContactShading } from './contact-shading.ts';
 import { balanceBrightness } from './exposure.ts';
@@ -48,6 +49,7 @@ export interface Drawing {
   aimAt(across: number, up: number): Vec3;
   resize(size: PictureSize): void;
   turnSwitches(on: ReadonlySet<string>): void;
+  turnTo(time: string, on: ReadonlySet<string>): void;
   getReady(view: View): Promise<void>;
 }
 
@@ -62,6 +64,7 @@ function chooseViewAngle(shape: number): number {
 
 export interface Shown {
   readonly home: Home;
+  readonly times: readonly Daytime[];
   readonly time: Daytime;
   readonly building: Building;
   readonly blocks: readonly Block[];
@@ -70,7 +73,7 @@ export interface Shown {
   readonly hasContactShading?: boolean;
 }
 
-export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, { home, time, building, blocks, furniture, light, hasContactShading = true }: Shown, size: PictureSize, load: LoadFile): Promise<Drawing> {
+export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas, { home, times, time, building, blocks, furniture, light, hasContactShading = true }: Shown, size: PictureSize, load: LoadFile): Promise<Drawing> {
   const renderer = new THREE.WebGPURenderer({ canvas: canvas as HTMLCanvasElement, antialias: true });
   await renderer.init();
   const { device } = renderer.backend as { device?: GPUDevice };
@@ -81,12 +84,13 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const setGain = balanceBrightness(renderer);
 
   const scene = new THREE.Scene();
-  const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, time, load)]);
-  const sun = createSun(time.sun, home.rooms, [...buildShadowShape(home, blocks), ...buildWallSheets(home)]);
+  const clock = createClock(times, time.id);
+  const [findMaterial] = await Promise.all([createMaterials(home.materials, load), showSky(scene, clock.hours, load)]);
+  const sun = createSun(clock.hours, home.rooms, [...buildShadowShape(home, blocks), ...buildWallSheets(home)]);
   const layout = layOutLight(facesOf(building), LIGHT_SIZE);
   const switches = createSwitches(home, time.on);
   const lamps = switches.groups.flatMap(({ group, strength }) => placeLamps(group.lamps, furniture.placed, furniture.made).map((lamp): Shining => ({ lamp, strength })));
-  const roomLight = createRoomLight(home, building, layout, light, switches);
+  const roomLight = createRoomLight(home, building, layout, light, switches, clock.hours);
   const eye = createEye(home.rooms, roomLight.lookIn);
   const reflections = createReflections(home.rooms, (room) => chooseViewpoint(room, furniture.placed));
   const shiny = new Map<string, THREE.MeshStandardNodeMaterial>();
@@ -173,8 +177,16 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     const { x, z } = camera.position;
     reflections.refresh(home.rooms.find(({ outline }) => isInside([x, z], outline))?.id);
   };
+  let isRenewing = false;
+  const passTime = (seconds: number): void => {
+    if (!clock.pass(seconds)) return;
+    switches.fade(clock.gone);
+    roomLight.followTime();
+    sun.followTime();
+    still.restart();
+    if (!isRenewing || clock.gone === 1) refreshReflections();
+  };
   const renewReflections = (): void => {
-    let isRenewing = false;
     drawUnshaded(() => (isRenewing = reflections.work(renderer, scene)));
     if (isRenewing) still.restart();
   };
@@ -186,11 +198,16 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
       refreshReflections();
       still.restart();
     },
+    turnTo(id, on) {
+      clock.turnTo(id);
+      switches.turn(on, true);
+    },
     aimAt(across, up) {
       const { x, y, z } = new THREE.Vector3(across, up, 0.5).unproject(camera).sub(camera.position).normalize();
       return [x, y, z];
     },
     draw(view, doorTurns = [], seconds = Infinity, shares = []) {
+      passTime(seconds);
       renewReflections();
       const gain = eye.adapt(view, seconds);
       const step = still.next({ view, doorTurns, gain, shares });

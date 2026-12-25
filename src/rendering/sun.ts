@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { Fn, float, floor, fract, texture, vec2 } from 'three/tsl';
+import { Fn, float, floor, fract, reference, texture, uniform, vec2 } from 'three/tsl';
 import type { Vec3 } from '../home-builder/surface.ts';
 import type { Room, Sun } from '../scene-contract/home.ts';
 import { towardsSun } from '../scene-contract/sun.ts';
+import type { Hour } from './times.ts';
 
 export const SHADOW_LAYER = 1;
 
@@ -17,10 +18,11 @@ const FAR_AWAY = 60;
 const BLUR_TEXELS = 2.5;
 
 export interface SunLight {
-  readonly towards: Vec3;
-  readonly blur: number;
+  readonly towards: THREE.UniformNode<'vec3', THREE.Vector3>;
+  readonly blur: THREE.UniformNode<'float', number>;
   readonly parts: readonly THREE.Object3D[];
   refreshShadows(): void;
+  followTime(): void;
 }
 
 export function sunColour(height: number): readonly [number, number, number] {
@@ -29,7 +31,7 @@ export function sunColour(height: number): readonly [number, number, number] {
 }
 
 const softShadow = Fn(({ depthTexture, shadowCoord, shadow }: { depthTexture: THREE.Texture; shadowCoord: THREE.Node<'vec3'>; shadow: THREE.LightShadow }) => {
-  const size = vec2(shadow.mapSize.x, shadow.mapSize.y);
+  const size = vec2(reference('mapSize', 'vec2', shadow) as unknown as THREE.Node<'vec2'>);
   const place = shadowCoord.xy.mul(size).add(0.5);
   const part = fract(place);
   const base = floor(place).sub(0.5);
@@ -61,28 +63,49 @@ function fitShadow(shadow: THREE.DirectionalLightShadow, light: THREE.Directiona
   shadow.mapSize.set(texels(seen.max.x - seen.min.x), texels(seen.max.y - seen.min.y));
 }
 
+function aimSunlight(light: THREE.DirectionalLight, sun: Sun): void {
+  light.color.setRGB(...sunColour(sun.height));
+  light.position.copy(light.target.position).addScaledVector(new THREE.Vector3(...towardsSun(sun)), FAR_AWAY);
+}
+
 export function createSunlight(sun: Sun, rooms: readonly Room[]): THREE.DirectionalLight {
   const corners = rooms.flatMap(({ outline }) => outline);
   const middle = [0, 1].map((axis) => corners.reduce((sum, corner) => sum + corner[axis]!, 0) / corners.length) as [number, number];
-  const light = new THREE.DirectionalLight(new THREE.Color(...sunColour(sun.height)), STRENGTH);
+  const light = new THREE.DirectionalLight(undefined, STRENGTH);
   light.target.position.set(middle[0], 1, middle[1]);
-  light.position.copy(light.target.position).addScaledVector(new THREE.Vector3(...towardsSun(sun)), FAR_AWAY);
   light.target.updateMatrixWorld();
+  aimSunlight(light, sun);
   return light;
 }
 
-const NO_SUN: SunLight = { towards: [0, 1, 0], blur: 0, parts: [], refreshShadows: () => {} };
+export function chooseSun(hours: readonly Hour[]): { readonly sun: Sun; readonly share: number } | null {
+  const [first, second] = hours.flatMap(({ time: { sun }, share }) => (sun ? [{ sun, share }] : [])).toSorted((a, b) => b.share - a.share);
+  return first ? { sun: first.sun, share: first.share - (second?.share ?? 0) } : null;
+}
 
-export function createSun(sun: Sun | null, rooms: readonly Room[], shape: readonly Vec3[]): SunLight {
-  if (!sun) return NO_SUN;
-  const light = createSunlight(sun, rooms);
+export function createSun(hours: readonly Hour[], rooms: readonly Room[], shape: readonly Vec3[]): SunLight {
+  const [towards, blur] = [uniform(new THREE.Vector3(0, 1, 0)), uniform(0)];
+  const start = chooseSun(hours);
+  if (!start) return { towards, blur, parts: [], refreshShadows: () => {}, followTime: () => {} };
+  const light = createSunlight(start.sun, rooms);
   light.castShadow = true;
   const { shadow } = light;
-  fitShadow(shadow, light, rooms);
   shadow.camera.layers.set(SHADOW_LAYER);
   shadow.autoUpdate = false;
-  shadow.needsUpdate = true;
   shadow.filterNode = softShadow;
+
+  let shown: Sun | null = null;
+  const show = (sun: Sun): void => {
+    if (sun === shown) return;
+    shown = sun;
+    aimSunlight(light, sun);
+    fitShadow(shadow, light, rooms);
+    shadow.needsUpdate = true;
+    towards.value.set(...towardsSun(sun));
+    blur.value = ((shadow.camera.right - shadow.camera.left) / shadow.mapSize.x) * BLUR_TEXELS;
+  };
+  show(start.sun);
+  light.intensity = STRENGTH * start.share;
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(shape.flat(), 3));
@@ -90,12 +113,22 @@ export function createSun(sun: Sun | null, rooms: readonly Room[], shape: readon
   blocker.name = 'shadow-shape';
   blocker.castShadow = true;
   blocker.layers.set(SHADOW_LAYER);
+  let isOld = false;
   return {
-    towards: towardsSun(sun),
-    blur: ((shadow.camera.right - shadow.camera.left) / shadow.mapSize.x) * BLUR_TEXELS,
+    towards,
+    blur,
     parts: [light, light.target, blocker],
-    refreshShadows: () => {
-      shadow.needsUpdate = true;
+    refreshShadows() {
+      if (light.intensity > 0) shadow.needsUpdate = true;
+      else isOld = true;
+    },
+    followTime() {
+      const { sun, share } = chooseSun(hours)!;
+      light.intensity = STRENGTH * share;
+      if (share <= 0) return;
+      show(sun);
+      if (isOld) shadow.needsUpdate = true;
+      isOld = false;
     },
   };
 }

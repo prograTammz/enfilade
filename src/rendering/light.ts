@@ -2,7 +2,6 @@ import * as THREE from 'three/webgpu';
 import { int, texture, uv } from 'three/tsl';
 import { LIGHT_SIZE } from '../home-builder/light-layout.ts';
 import type { Home } from '../scene-contract/home.ts';
-import type { Daytime } from '../scene-contract/lamps.ts';
 import { readLight, type LightLayer } from './light-file.ts';
 import { findLightKey } from './light-key.ts';
 import { listLightParts, type LightPart } from './light-parts.ts';
@@ -14,9 +13,13 @@ export interface LightPair {
   readonly items: Uint32Array<ArrayBuffer>;
 }
 
-export interface SavedLight {
+export interface Daylight {
   readonly daylight: readonly LightPair[];
   readonly shut: readonly LightPair[];
+}
+
+export interface SavedLight {
+  readonly byTime: ReadonlyMap<string, Daylight>;
   readonly lamps: readonly LightPair[];
   readonly even: LightPair | null;
 }
@@ -30,10 +33,11 @@ export function listLayers(baked: readonly BakedLayer[]): readonly LightLayer[] 
   return baked.flatMap(([kind, { surfaces, probes, items }]) => [{ name: kind, texels: surfaces }, { name: `${kind}-probes`, texels: probes, isExact: true }, { name: `${kind}-items`, texels: items }]);
 }
 
-function pairLayers(layers: readonly LightLayer[]): SavedLight {
+type FindKind = (kind: LightKind) => readonly LightPair[];
+
+function pairLayers(layers: readonly LightLayer[]): FindKind {
   const pairs = Array.from({ length: layers.length / PARTS }, (_, index) => ({ kind: layers[index * PARTS]!.name, surfaces: layers[index * PARTS]!.texels, probes: layers[index * PARTS + 1]!.texels, items: layers[index * PARTS + 2]!.texels }));
-  const ofKind = (wanted: LightKind): readonly LightPair[] => pairs.filter(({ kind }) => kind === wanted);
-  return { daylight: ofKind('daylight'), shut: ofKind('shut'), lamps: ofKind('lamps'), even: ofKind('even')[0] ?? null };
+  return (wanted) => pairs.filter(({ kind }) => kind === wanted);
 }
 
 const readBytes = async (file: Promise<Blob>): Promise<Uint8Array> => new Uint8Array(await (await file).arrayBuffer());
@@ -44,9 +48,15 @@ async function loadPart(home: Home, part: LightPart, load: LoadFile, models: Rea
   return file && file.size === LIGHT_SIZE && file.key === findLightKey(home, part, picture, models) ? file.layers : null;
 }
 
-export async function loadLight(home: Home, time: Daytime, load: LoadFile, models: ReadonlyMap<string, Uint8Array>): Promise<SavedLight | null> {
-  const parts = await Promise.all(listLightParts(home, [time]).map((part) => loadPart(home, part, load, models)));
-  return parts.every((layers) => layers !== null) ? pairLayers(parts.flat()) : null;
+export async function loadLight(home: Home, load: LoadFile, models: ReadonlyMap<string, Uint8Array>): Promise<SavedLight | null> {
+  const parts = await Promise.all(listLightParts(home).map(async (part) => ({ part, layers: await loadPart(home, part, load, models) })));
+  const known = parts.flatMap(({ part, layers }) => (layers ? [{ part, ofKind: pairLayers(layers) }] : []));
+  if (known.length < parts.length) return null;
+  return {
+    byTime: new Map(known.flatMap(({ part, ofKind }) => ('time' in part ? [[part.time.id, { daylight: ofKind('daylight'), shut: ofKind('shut') }] as const] : []))),
+    lamps: known.flatMap(({ ofKind }) => ofKind('lamps')),
+    even: known.flatMap(({ ofKind }) => ofKind('even'))[0] ?? null,
+  };
 }
 
 export function createLightMaps(layers: readonly Uint32Array[]): readonly THREE.Node<'vec3'>[] {

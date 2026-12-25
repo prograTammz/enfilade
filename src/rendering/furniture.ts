@@ -99,7 +99,7 @@ function takeMaterial(source: THREE.MeshStandardMaterial, shine: THREE.Node<'vec
 }
 
 function keepSunnySidesLit(material: THREE.MeshStandardNodeMaterial, { towards, blur }: SunLight, above = ABOVE): void {
-  const sun = vec3(...towards);
+  const sun = vec3(towards);
   const facing = normalWorldGeometry.dot(sun);
   const lifted = normalWorldGeometry.mul(facing.mul(facing).oneMinus().max(0).sqrt().mul(blur));
   material.receivedShadowPositionNode = positionWorld.add(sun.mul(JOINT + above)).add(lifted);
