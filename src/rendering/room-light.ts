@@ -7,7 +7,7 @@ import { findDaySources, findShut } from '../home-builder/windows.ts';
 import { PLASTER, type Home } from '../scene-contract/home.ts';
 import { brightnessOf, type Colour, type Look } from './eye.ts';
 import { createLightMaps, type LightPair, type SavedLight } from './light.ts';
-import { findGaps, flowThrough, lightThroughGap } from './gap-light.ts';
+import { averageGlow, findGaps, lightThroughGap } from './gap-light.ts';
 import { knowColours } from './glow-meshes.ts';
 import { createItemLights } from './item-light.ts';
 import { createPlainLight } from './plain-light.ts';
@@ -172,8 +172,7 @@ export function createRoomLight({ rooms, items, materials }: Pick<Home, 'rooms' 
       const even = missing.value.toArray();
       const add = (ofPart: (part: (typeof parts)[number]) => Colour, ofEven: Colour): Colour => addLight([...parts.map((part, index): Scaled => [ofPart(part), shares[index]!]), [ofEven, even]]);
       const own = add(({ average }) => average, evenAverage);
-      const area = sights.get(room)!.all.reduce((sum, sight) => sum + sight.area, 0);
-      const average = sumOf([own, ...gaps.filter(({ gap }) => gap.room === room).map((one) => scale(fromGap(one), flowThrough(one.gap) / area))]);
+      const average = sumOf([own, ...gaps.filter(({ gap }) => gap.room === room).map((one) => scale(fromGap(one), averageGlow(one.gap)))]);
       return { average, sights: sights.get(room)!.all, lights: evenLights.map((own, index) => add(({ lights }) => lights[index]!, own)) };
     },
     outside: daylight[0]?.layer.onSurfaces ?? vec3(0),

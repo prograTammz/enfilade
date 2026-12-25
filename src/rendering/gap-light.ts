@@ -16,6 +16,7 @@ export interface Gap {
 
 const ON_FLOOR = 0.004;
 const FACING_UP = 0.5;
+const GLOW_DEPTH = 0.15;
 
 export function findGaps(swings: readonly Swing[]): readonly Gap[] {
   return swings.flatMap(({ gap, room, beyond, hinge, closed, into, width }, door): readonly Gap[] => {
@@ -29,7 +30,7 @@ export function findGaps(swings: readonly Swing[]): readonly Gap[] {
   });
 }
 
-export const flowThrough = ({ width, high }: Pick<Gap, 'width' | 'high'>): number => (width * (Math.sqrt(LEAF_THICKNESS * LEAF_THICKNESS + high * high) - LEAF_THICKNESS)) / 2;
+export const averageGlow = ({ high }: Pick<Gap, 'high'>): number => (Math.sqrt(LEAF_THICKNESS * LEAF_THICKNESS + high * high) - LEAF_THICKNESS) / 2 / GLOW_DEPTH;
 
 export function lightThroughGap({ start, along, away, width, high }: Gap, light: THREE.Node<'vec3'>): THREE.Node<'vec3'> {
   return Fn(() => {
