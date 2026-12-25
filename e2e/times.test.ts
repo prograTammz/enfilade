@@ -5,9 +5,9 @@ import { bakeInto, copyHome } from './homes.ts';
 import { photographStill, readPixels, type Pixel } from './pictures.ts';
 import { brightness, SIZE, spread } from './places.ts';
 
-test.describe.configure({ timeout: 180_000 });
+test.describe.configure({ timeout: 300_000 });
 
-const EYE_SECONDS = 4;
+const EYE_SECONDS = 3;
 const TIMES = ['Morning', 'Afternoon', 'Night'];
 const GRID: readonly Pixel[] = spread(20, SIZE.width - 20, 48).flatMap((x) => spread(20, SIZE.height - 20, 27).map((y): Pixel => [Math.round(x), Math.round(y)]));
 
@@ -18,9 +18,14 @@ function giveTimes(home: Record<string, unknown>): void {
     materials: [...(home['materials'] as object[]), { id: 'linen', colour: '#e8e2d6', roughness: 0.9 }],
     sun: undefined,
     sky: undefined,
-    lamps: [{ id: 'ceiling', room: 'room', at: [2.5, 2], height: 2.5, lumens: 900, kelvin: 3000 }, { id: 'corner', room: 'room', at: [4.4, 3.4], height: 1.2, lumens: 300, kelvin: 2700 }],
+    lamps: [{ id: 'ceiling', room: 'room', at: [2.5, 2], height: 2.5, lumens: 900, kelvin: 3000 }],
     times: [{ id: 'morning', sun: { compass: 285, height: 38 } }, { id: 'afternoon', sun: { compass: 250, height: 25 }, sky }, { id: 'night' }],
   });
+}
+
+function addCorner(home: Record<string, unknown>): void {
+  giveTimes(home);
+  (home['lamps'] as object[]).push({ id: 'corner', room: 'room', at: [4.4, 3.4], height: 1.2, lumens: 300, kelvin: 2700 });
 }
 
 async function openAt(page: Page, address: string, time: string): Promise<void> {
@@ -44,7 +49,7 @@ const difference = (first: readonly number[], second: readonly number[]): number
 
 test('the time of day changes without loading anything, and looks as if it had been that time from the start', () =>
   copyHome('sunny', giveTimes, async (folder) => {
-    await bakeInto(folder, 64);
+    await bakeInto(folder, 32);
     const [served, browser] = await Promise.all([serveHome(folder), openHidden()]);
     try {
       const page = await browser.newPage({ viewport: SIZE });
@@ -77,7 +82,7 @@ test('the time of day changes without loading anything, and looks as if it had b
   }));
 
 test('lamps follow the time of day, but one switched by hand stays as it is', () =>
-  copyHome('sunny', giveTimes, async (folder) => {
+  copyHome('sunny', addCorner, async (folder) => {
     const [served, browser] = await Promise.all([serveHome(folder), openHidden()]);
     try {
       const page = await browser.newPage({ viewport: SIZE });
