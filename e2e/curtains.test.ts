@@ -14,7 +14,7 @@ const LETS = 0.25;
 const PAIR = ['near', 'far'];
 
 function addCurtains(home: Record<string, unknown>): void {
-  const curtain = (id: string, z: number, stays: string) => ({ id, room: 'room', at: [0.06, z], turn: -90, make: { kind: 'curtain', width: 0.4, height: 2.6, material: 'linen', rail: 'trim', closes: { to: 1.21, stays, lets: LETS } } });
+  const curtain = (id: string, z: number, stays: string) => ({ id, room: 'room', at: [0.06, z], turn: -90, make: { kind: 'curtain', width: 0.4, height: 2.6, material: 'linen', rail: 'trim', closes: { to: 1.2, stays, lets: LETS } } });
   (home['rooms'] as { floor: string }[])[0]!.floor = 'plaster';
   Object.assign(home, { items: [curtain('near', 3.2, 'left'), curtain('far', 1.2, 'right')], materials: [...(home['materials'] as object[]), { id: 'linen', colour: '#e8e2d6', roughness: 0.9 }] });
 }

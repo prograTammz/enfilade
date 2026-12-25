@@ -25,6 +25,7 @@ const INK_ROUGHNESS = 0.55;
 const GLASS_SHINE = 0.04;
 const ABOVE = 0.002;
 const ABOVE_LEAF = 0.015;
+const BLIND_OVERLAP = 0.02;
 
 const moveCorners = (corners: Corners, place: THREE.Matrix4): Corners => corners.map((corner) => new THREE.Vector3(...corner).applyMatrix4(place).toArray()) as unknown as Corners;
 
@@ -49,8 +50,9 @@ export function moveMesh({ joint, mesh, place, isBlind }: MovingMesh, share: num
   const { rows, shift } = moveJoint(joint, share);
   const own = new THREE.Matrix4().set(...rows[0], shift[0], ...rows[1], shift[1], ...rows[2], shift[2], 0, 0, 0, 1);
   if (isBlind) {
-    const stays = joint.stretch!.at[0];
-    own.multiply(new THREE.Matrix4().set(share, 0, 0, stays * (1 - share), 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
+    const { at: [stays], by: [wider] } = joint.stretch!;
+    const reach = share * (1 + BLIND_OVERLAP / ((joint.high[0] - joint.low[0]) * wider));
+    own.multiply(new THREE.Matrix4().set(reach, 0, 0, stays * (1 - reach), 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1));
     mesh.visible = share > 0;
     if (!mesh.visible) return;
   }
