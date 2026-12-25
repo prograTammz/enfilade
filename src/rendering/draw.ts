@@ -10,7 +10,7 @@ import { createClock } from './times.ts';
 import { isInside } from '../scene-contract/plan.ts';
 import { createContactShading } from './contact-shading.ts';
 import { balanceBrightness } from './exposure.ts';
-import { createEye } from './eye.ts';
+import { brightnessOf, createEye, type Colour } from './eye.ts';
 import { createGlares, ONLY_FOR_THE_EYE } from './glare.ts';
 import { knowColours } from './glow-meshes.ts';
 import { buildFurniture, moveMesh } from './furniture.ts';
@@ -53,6 +53,7 @@ export interface Drawing {
   getReady(view: View): Promise<void>;
 }
 
+const WHITE: Colour = [1, 1, 1];
 const NARROWEST_VIEW = 50;
 const USUAL_VIEW = 62;
 
@@ -92,7 +93,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
   const lamps = switches.groups.flatMap(({ group, strength }) => placeLamps(group.lamps, furniture.placed, furniture.made).map((lamp): Shining => ({ lamp, strength })));
   const roomLight = createRoomLight(home, building, layout, light, switches, clock.hours);
   const eye = createEye(home.rooms, roomLight.lookIn);
-  const reflections = createReflections(home.rooms, (room) => chooseViewpoint(room, furniture.placed));
+  const reflections = createReflections(home.rooms, (room) => chooseViewpoint(room, furniture.placed), (room) => brightnessOf(roomLight.lookIn(room)?.average ?? WHITE));
   const shiny = new Map<string, THREE.MeshStandardNodeMaterial>();
   const findRoomMaterial = (id: string, room: string, isOutside: boolean): THREE.Material => {
     const key = `${id} ${room} ${isOutside}`;
@@ -183,6 +184,7 @@ export async function createDrawing(canvas: HTMLCanvasElement | OffscreenCanvas,
     switches.fade(clock.gone);
     roomLight.followTime();
     sun.followTime();
+    reflections.followLight();
     still.restart();
     if (!isRenewing || clock.gone === 1) refreshReflections();
   };

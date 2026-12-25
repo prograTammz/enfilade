@@ -9,6 +9,7 @@ export interface Reflections {
   in(room: string): THREE.Node;
   capture(renderer: THREE.WebGPURenderer, scene: THREE.Scene): void;
   refresh(first: string | undefined): void;
+  followLight(): void;
   work(renderer: THREE.WebGPURenderer, scene: THREE.Scene): boolean;
 }
 
@@ -44,7 +45,7 @@ function reachShell({ outline, height }: Room): (place: Direction, towards: Dire
   };
 }
 
-function reflect(map: THREE.CubeTexture, room: Room, centre: Vec3): THREE.Node {
+function reflect(map: THREE.CubeTexture, room: Room, centre: Vec3, strength: THREE.Node<'float'>): THREE.Node {
   const middle = uniform(new THREE.Vector3(...centre));
   const findShell = reachShell(room);
   return Fn((builder: THREE.NodeBuilder) => {
@@ -53,16 +54,19 @@ function reflect(map: THREE.CubeTexture, room: Room, centre: Vec3): THREE.Node {
     const towards = getUV().toVar();
     const level = getTextureLevel().mul(LEVELS - 1);
     const place = positionWorld.add(towards.mul(findShell(positionWorld, towards)));
-    return cubeTexture(map, place.sub(middle)).level(level).rgb;
+    return cubeTexture(map, place.sub(middle)).level(level).rgb.mul(strength);
   })();
 }
 
-export function createReflections(rooms: readonly Room[], viewpointOf: (room: Room) => Vec3): Reflections {
+export const weaken = (before: number, now: number): number => (before > now ? now / before : 1);
+
+export function createReflections(rooms: readonly Room[], viewpointOf: (room: Room) => Vec3, brightnessIn: (room: string) => number = () => 1): Reflections {
   const maps = new Map(rooms.map((room) => {
     const centre = viewpointOf(room);
     const cube = createCube({ depthBuffer: false, generateMipmaps: false });
     cube.texture.mipmaps = Array.from({ length: LEVELS }, (_, level) => ({ width: SIDE >> level, height: SIDE >> level })) as unknown as typeof cube.texture.mipmaps;
-    return [room.id, { cube, centre, node: reflect(cube.texture, room, centre) }];
+    const strength = uniform(1);
+    return [room.id, { cube, centre, strength, node: reflect(cube.texture, room, centre, strength), seen: { brightness: 1, next: 1 } }];
   }));
   const colours = createCube({ samples: SHARP_SAMPLES, generateMipmaps: true });
   const [eye, painter, box] = [new THREE.CubeCamera(NEAR, FAR, colours), new THREE.CubeCamera(0.1, 10, colours), new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2))];
@@ -75,8 +79,9 @@ export function createReflections(rooms: readonly Room[], viewpointOf: (room: Ro
     return material;
   });
   const listSteps = (room: string): readonly Step[] => {
-    const { cube, centre } = maps.get(room)!;
+    const { cube, centre, seen, strength } = maps.get(room)!;
     return [
+      () => void (seen.next = brightnessIn(room)),
       ...Array.from({ length: SIDES }, (_, side): Step => (renderer, scene) => {
         eye.position.set(...centre);
         drawSide(renderer, scene, eye, side);
@@ -86,16 +91,25 @@ export function createReflections(rooms: readonly Room[], viewpointOf: (room: Ro
         Object.assign(painter, { renderTarget: cube, activeMipmapLevel: level });
         painter.update(renderer, box as unknown as THREE.Scene);
       }),
+      () => {
+        seen.brightness = seen.next;
+        strength.value = weaken(seen.brightness, brightnessIn(room));
+      },
     ];
   };
   let waiting: readonly Step[] = [];
+  const followLight = (): void => {
+    for (const [room, { seen, strength }] of maps) strength.value = weaken(seen.brightness, brightnessIn(room));
+  };
   return {
+    followLight,
     in: (room) => maps.get(room)!.node,
     capture(renderer, scene) {
       waiting = [];
       for (const room of maps.keys()) for (const step of listSteps(room)) step(renderer, scene);
     },
     refresh(first) {
+      followLight();
       waiting = [...maps.keys()].toSorted((a, b) => Number(b === first) - Number(a === first)).flatMap(listSteps);
     },
     work(renderer, scene) {
