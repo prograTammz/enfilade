@@ -193,7 +193,7 @@ Save the home file, and the open page changes.
 
 ### Task 2.19: Openings that glow
 One feature for light that comes through something: a shut curtain, or a gap.
-- [ ] Light behind the opening decides how much and which colour comes through
+- [x] Light behind the opening decides how much and which colour comes through
 - [ ] Both sides are right: at night, a lamp inside makes the curtain glow outside
 - [ ] No other opening changes
 
@@ -201,16 +201,16 @@ One feature for light that comes through something: a shut curtain, or a gap.
 **Needs:** 2.6. **Files:** `src/home-builder/daylight.ts`, `src/rendering/opening-light.ts`, `src/rendering/room-light.ts`, tests. **Size:** M
 
 ### Task 2.20: Curtains that close
-- [ ] E or a tap closes and opens them smoothly, and the cloth bunches up as it moves
-- [ ] Shut, there is no sharp sun patch, and the room keeps between 10% and 40% of its light
-- [ ] The home file says how much light the cloth lets through
+- [x] E or a tap closes and opens them smoothly, and the cloth bunches up as it moves
+- [x] Shut, there is no sharp sun patch, and the room keeps between 10% and 40% of its light
+- [x] The home file says how much light the cloth lets through
 
 **Verify:** browser tests for the sun patch and the brightness, and walking with a keyboard and by touch.
 **Needs:** 2.19. **Files:** `src/scene-contract/curtains.ts`, `src/asset-pipeline/curtain.ts`, `src/rendering/curtains.ts`, `src/navigation/use-ahead.ts`, tests. **Size:** M
 
 ### Task 2.21: A gap under the door
-- [ ] With a 12 mm gap, light lies on the floor behind the shut door and fades with distance
-- [ ] Without a gap there is none, as today
+- [x] With a 12 mm gap, light lies on the floor behind the shut door and fades with distance
+- [x] Without a gap there is none, as today
 - [ ] It works in both directions, and with sun, sky and lamps
 
 **Verify:** browser tests with and without a gap, and the apartment's bathroom.
