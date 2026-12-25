@@ -12,7 +12,7 @@ interface Way {
   readonly door: number | null;
 }
 
-const openShare = (turn: number): number => Math.min((2 * turn ** 2) / (1 + turn ** 2), 1);
+export const openShare = (turn: number): number => Math.min((2 * turn ** 2) / (1 + turn ** 2), 1);
 
 function findWays({ holes, swings }: Pick<Building, 'holes' | 'swings'>): readonly Way[] {
   const passages = holes.flatMap(({ opening, room, beyond }): readonly Way[] => (beyond && opening.kind !== 'door' ? [{ rooms: [room.id, beyond.room.id], door: null }] : []));

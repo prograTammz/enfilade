@@ -1,12 +1,14 @@
 import * as THREE from 'three/webgpu';
 import { Fn, If, luminance, uniform, vec3, vertexStage } from 'three/tsl';
 import type { Building } from '../home-builder/build-home.ts';
-import { findDaylight } from '../home-builder/daylight.ts';
+import { findDaylight, openShare } from '../home-builder/daylight.ts';
 import type { LightLayout } from '../home-builder/light-layout.ts';
 import { findDaySources, findShut } from '../home-builder/windows.ts';
-import type { Home } from '../scene-contract/home.ts';
+import { PLASTER, type Home } from '../scene-contract/home.ts';
 import { brightnessOf, type Colour, type Look } from './eye.ts';
 import { createLightMaps, type LightPair, type SavedLight } from './light.ts';
+import { findGaps, flowThrough, lightThroughGap } from './gap-light.ts';
+import { knowColours } from './glow-meshes.ts';
 import { createItemLights } from './item-light.ts';
 import { createPlainLight } from './plain-light.ts';
 import { createProbeLights } from './probe-light.ts';
@@ -60,7 +62,7 @@ function createPlainRoomLight(): RoomLight {
   return { lookIn: () => null, outside: plain, onSurfaces: () => plain, onFurniture: () => plain, onLargeItems: () => plain, numberOf: () => 0, turnDoors: () => {}, pullCurtains: () => {} };
 }
 
-export function createRoomLight({ rooms, items }: Pick<Home, 'rooms' | 'items'>, building: Building, layout: LightLayout, saved: SavedLight | null, { groups }: Switches): RoomLight {
+export function createRoomLight({ rooms, items, materials }: Pick<Home, 'rooms' | 'items' | 'materials'>, building: Building, layout: LightLayout, saved: SavedLight | null, { groups }: Switches): RoomLight {
   if (!saved) return createPlainRoomLight();
   const { reachFrom } = findDaylight(rooms, building);
   const sources = findDaySources(rooms, items, building);
@@ -94,7 +96,16 @@ export function createRoomLight({ rooms, items }: Pick<Home, 'rooms' | 'items'>,
     return [id, { evenLights, evenAverage: averageLight(seen, evenLights), parts, missing: uniform(new THREE.Vector3()) }] as const;
   }));
 
+  const colourOf = knowColours({ materials });
+  const gaps = findGaps(building.swings).map((gap) => ({ gap, closed: { value: 1 }, colour: colourOf(rooms.find(({ id }) => id === gap.from)!.walls ?? PLASTER) }));
+  const fromGap = ({ gap, closed, colour }: (typeof gaps)[number]): Colour => averageIn(gap.from).map((part, channel) => part * colour[channel]! * closed.value) as unknown as Colour;
+  const averageIn = (room: string): Colour => {
+    const { parts, evenAverage, missing } = lit.get(room)!;
+    return addLight([...parts.map(({ average, strength, reach }): Scaled => [average, strength ? scale(strength.value.toArray(), reach.value) : [reach.value, reach.value, reach.value]]), [evenAverage, missing.value.toArray()]]);
+  };
+
   const turnDoors: RoomLight['turnDoors'] = (turns) => {
+    for (const { gap, closed } of gaps) closed.value = 1 - openShare(turns[gap.door] ?? 0);
     const reached = new Map(layers.map(({ from }) => [from, reachFrom(from, turns)]));
     for (const [id, { evenAverage, parts, missing }] of lit) {
       for (const { from, reach } of parts) reach.value = reached.get(from)!.get(id) ?? 0;
@@ -132,7 +143,20 @@ export function createRoomLight({ rooms, items }: Pick<Home, 'rooms' | 'items'>,
     })();
   };
   const addInRooms = (pick: (layer: Layer) => Light): ReadonlyMap<string, Light> => new Map(rooms.map(({ id }) => [id, addIn(id, pick)]));
-  const [surfaces, furniture] = [addInRooms(({ onSurfaces }) => onSurfaces), addInRooms(({ onFurniture }) => onFurniture)];
+  const throughGaps = (room: string): Light | null => {
+    const lights = gaps.filter(({ gap }) => gap.room === room).map((one) => {
+      const light = uniform(new THREE.Vector3()).onRenderUpdate((_, self) => void self.value.fromArray(fromGap(one)));
+      return lightThroughGap(one.gap, light);
+    });
+    return lights.length > 0 ? lights.reduce((sum, light) => sum.add(light)) : null;
+  };
+  const addGaps = (room: string, light: Light): Light => {
+    const extra = throughGaps(room);
+    return extra ? light.add(extra) : light;
+  };
+  const onFlats = addInRooms(({ onSurfaces }) => onSurfaces);
+  const surfaces = new Map([...onFlats].map(([room, light]) => [room, addGaps(room, light)]));
+  const furniture = addInRooms(({ onFurniture }) => onFurniture);
   const compareFacings = (relief: Light): THREE.Node<'float'> => relief.x.div(relief.y.max(FAINT)).clamp(...LEAST_AND_MOST);
   const compareBumps = (relief: Light): THREE.Node<'float'> => relief.x.sub(relief.y).div(relief.y.max(relief.z.mul(LEAST_FROM_FRONT)).max(FAINT)).add(1).clamp(...LEAST_AND_MOST);
   const lightLargeItems = (room: string, seen: Seen): Light => {
@@ -147,7 +171,10 @@ export function createRoomLight({ rooms, items }: Pick<Home, 'rooms' | 'items'>,
       const shares = parts.map(({ reach, strength }): Colour => (strength ? scale(strength.value.toArray(), reach.value) : [reach.value, reach.value, reach.value]));
       const even = missing.value.toArray();
       const add = (ofPart: (part: (typeof parts)[number]) => Colour, ofEven: Colour): Colour => addLight([...parts.map((part, index): Scaled => [ofPart(part), shares[index]!]), [ofEven, even]]);
-      return { average: add(({ average }) => average, evenAverage), sights: sights.get(room)!.all, lights: evenLights.map((own, index) => add(({ lights }) => lights[index]!, own)) };
+      const own = add(({ average }) => average, evenAverage);
+      const area = sights.get(room)!.all.reduce((sum, sight) => sum + sight.area, 0);
+      const average = sumOf([own, ...gaps.filter(({ gap }) => gap.room === room).map((one) => scale(fromGap(one), flowThrough(one.gap) / area))]);
+      return { average, sights: sights.get(room)!.all, lights: evenLights.map((own, index) => add(({ lights }) => lights[index]!, own)) };
     },
     outside: daylight[0]?.layer.onSurfaces ?? vec3(0),
     onSurfaces: (room, hasRelief) => (hasRelief ? surfaces.get(room)!.mul(compareBumps(addIn(room, ({ reliefIn }) => reliefIn(room), true).toVar())) : surfaces.get(room)!),
