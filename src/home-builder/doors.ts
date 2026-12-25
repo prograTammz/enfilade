@@ -6,7 +6,7 @@ const LEVER = { length: 0.12, thickness: 0.018 };
 const ROSE = { size: 0.05, depth: 0.008 };
 const STOP = { wide: 0.014, deep: 0.03, from: LEAF_THICKNESS + 0.001 };
 const [LEAF_EDGE, METAL_EDGE] = [0.002, 0.003];
-const GAP_DEPTH = 0.0005;
+const GAP_DEPTH = 0;
 const ABOVE_FLOOR = 0.0005;
 
 export interface Box {

@@ -10,7 +10,7 @@ export type FindRoomMaterial = (id: string, room: string, isOutside: boolean) =>
 
 const BLOCKER = 'shadow-of-door';
 const GAP = 'gap-around-door';
-const GAP_COLOUR = 0x050302;
+const GAP_COLOUR = 0x000000;
 const INTO_WALL = 0.04;
 
 export function buildMeshes(surfaces: readonly Surface[], layout: LightLayout, findMaterial: FindRoomMaterial): readonly THREE.Mesh[] {
