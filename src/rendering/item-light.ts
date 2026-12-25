@@ -22,6 +22,7 @@ const SAME_PLACE = 1e4;
 const SAME_WAY = 8;
 const ROUNDS = 4;
 const REACH = 0.04;
+const FOUR_ON_A_FACE = [0, 1, 2, 0] as const;
 const LARGEST_STEP = 0.2;
 
 const isLarge = ({ columns: { cell, wide, deep, top } }: PlacedItem): boolean => Math.max(wide * cell, deep * cell, top) >= SMALL;
@@ -60,7 +61,7 @@ function standCorners({ geometry, place }: Piece, one: PlacedItem, start: number
   return { places, facings, joints: own };
 }
 
-export async function lightItems(tracer: Pick<Tracer, 'lightPoints'>, placed: readonly PlacedItem[], piecesOf: FindPieces, { starts, count }: ItemLightLayout, rays: number): Promise<Uint32Array<ArrayBuffer>> {
+export async function lightItems(tracer: Pick<Tracer, 'lightFours'>, placed: readonly PlacedItem[], piecesOf: FindPieces, { starts, count }: ItemLightLayout, rays: number): Promise<Uint32Array<ArrayBuffer>> {
   const [places, facings, shares, owners]: [number[], number[], number[], number[]] = [[], [], [], []];
   const jointOf = new Uint32Array(count);
   const [edges, lengths]: [number[], number[]] = [[], []];
@@ -80,22 +81,23 @@ export async function lightItems(tracer: Pick<Tracer, 'lightPoints'>, placed: re
         const sides = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)] as const;
         const area = b.sub(a).cross(c.sub(a)).length();
         three.forEach((corner, step) => {
-          const joint = corners.joints[corner]!;
-          edges.push(joint, corners.joints[three[(step + 1) % 3]!]!);
+          edges.push(corners.joints[corner]!, corners.joints[three[(step + 1) % 3]!]!);
           lengths.push(sides[step]!);
-          const spot = liftOntoCurve(bent, [0, 1, 2].map((other) => TOWARDS_MIDDLE / 3 + (other === step ? 1 - TOWARDS_MIDDLE : 0)) as unknown as Vec3);
-          for (const side of piece.isTwoSided ? [1, -1] : [1]) {
-            places.push(...spot);
-            facings.push(...bent[step]!.facing.map((part) => part * side));
-            shares.push(area);
-            owners.push(joint);
-          }
         });
+        const spots = three.map((_, step) => liftOntoCurve(bent, [0, 1, 2].map((other) => TOWARDS_MIDDLE / 3 + (other === step ? 1 - TOWARDS_MIDDLE : 0)) as unknown as Vec3));
+        for (const side of piece.isTwoSided ? [1, -1] : [1]) {
+          for (const step of FOUR_ON_A_FACE) {
+            places.push(...spots[step]!);
+            facings.push(...bent[step]!.facing.map((part) => part * side));
+            shares.push(step === 0 ? area / 2 : area);
+            owners.push(corners.joints[three[step]!]!);
+          }
+        }
       }
     });
   }
   if (count === 0) return new Uint32Array(0);
-  const lights = await tracer.lightPoints(Float32Array.from(places), Float32Array.from(facings), rays, 1);
+  const lights = await tracer.lightFours(Float32Array.from(places), Float32Array.from(facings), rays);
   const brightest = lights.reduce((sum, light) => sum + light, 0) / lights.length;
   const [sums, totals] = [new Float64Array(count * 3), new Float64Array(count)];
   owners.forEach((joint, sample) => {

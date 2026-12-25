@@ -13,7 +13,7 @@ function buildSheet(columns: number, isTwoSided = false): Piece {
 }
 
 const tracerWith = (lightAt: (x: number, up: number) => number) => ({
-  async lightPoints(places: Float32Array, facings: Float32Array) {
+  async lightFours(places: Float32Array, facings: Float32Array) {
     return Float32Array.from(places, (_, index) => lightAt(places[index - (index % 3)]!, facings[index - (index % 3) + 1]!));
   },
 });

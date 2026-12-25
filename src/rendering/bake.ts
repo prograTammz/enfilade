@@ -23,7 +23,7 @@ const RAYS_AT_ONCE = 8;
 const STEPS_AT_ONCE = 8;
 const BUSY_FOR = 400;
 const CHANNELS = 4;
-const TEXELS_ACROSS = 2;
+const TOGETHER = 4;
 const COVER = 0.001;
 
 export type Lighting = { readonly kind: 'daylight'; readonly time: Daytime; readonly through?: readonly string[] } | { readonly kind: 'lamps'; readonly glows: readonly Glow[] } | { readonly kind: 'even' };
@@ -31,7 +31,8 @@ export type Lighting = { readonly kind: 'daylight'; readonly time: Daytime; read
 export interface Tracer {
   readonly layout: LightLayout;
   lightSurfaces(rays: number, tell?: (done: number) => void): Promise<Float32Array>;
-  lightPoints(places: Float32Array, facings: Float32Array, rays: number, across?: number): Promise<Float32Array>;
+  lightPoints(places: Float32Array, facings: Float32Array, rays: number): Promise<Float32Array>;
+  lightFours(places: Float32Array, facings: Float32Array, rays: number): Promise<Float32Array>;
   dispose(): void;
 }
 
@@ -80,9 +81,9 @@ async function trace(renderer: THREE.WebGPURenderer, mapper: LightMapper, rays: 
   return Float32Array.from({ length: (halves.length / CHANNELS) * 3 }, (_, index) => THREE.DataUtils.fromHalfFloat(halves[Math.floor(index / 3) * CHANNELS + (index % 3)]!));
 }
 
-function createTable(numbers: Float32Array, side: number): THREE.DataTexture {
+function createTable(numbers: Float32Array, side: number, texelOf: (point: number) => number): THREE.DataTexture {
   const cells = new Float32Array(side * side * CHANNELS);
-  for (let index = 0; index < numbers.length; index += 1) cells[Math.floor(index / 3) * CHANNELS + (index % 3)] = numbers[index]!;
+  for (let index = 0; index < numbers.length; index += 1) cells[texelOf(Math.floor(index / 3)) * CHANNELS + (index % 3)] = numbers[index]!;
   const table = new THREE.DataTexture(cells, side, side, THREE.RGBAFormat, THREE.FloatType);
   table.needsUpdate = true;
   return table;
@@ -122,6 +123,22 @@ export async function startTracer(home: Home, building: Building, blocks: readon
   radiosity.update(renderer, scene);
   await device.queue.onSubmittedWorkDone();
   const lightAt = rayTracedRadiosityIrradiance(radiosity);
+  const lightFours: Tracer['lightFours'] = async (places, facings, rays) => {
+    const side = Math.ceil(Math.sqrt(places.length / 3 / TOGETHER)) * 2;
+    const texelOf = (point: number): number => {
+      const [four, own] = [Math.floor(point / TOGETHER), point % TOGETHER];
+      return (Math.floor(four / (side / 2)) * 2 + Math.floor(own / 2)) * side + (four % (side / 2)) * 2 + (own % 2);
+    };
+    const [placeTable, facingTable] = [createTable(places, side, texelOf), createTable(facings, side, texelOf)];
+    const cell = ivec2(screenCoordinate.xy);
+    const mapper = new LightMapper(renderer, side, () => lightAt(textureLoad(placeTable, cell).xyz, textureLoad(facingTable, cell).xyz));
+    const sheet = new THREE.PlaneGeometry();
+    sheet.setAttribute('uv1', sheet.getAttribute('uv'));
+    mapper.addObjects([new THREE.Mesh(sheet, new THREE.NodeMaterial())]);
+    const texels = await trace(renderer, mapper, rays, () => {});
+    [placeTable, facingTable].forEach((table) => table.dispose());
+    return places.map((_, index) => texels[texelOf(Math.floor(index / 3)) * 3 + (index % 3)]!);
+  };
   return {
     layout,
     async lightSurfaces(rays, tell = () => {}) {
@@ -129,24 +146,15 @@ export async function startTracer(home: Home, building: Building, blocks: readon
       mapper.addObjects([...buildMeshes(facesOf(building), layout, findMaterial)]);
       return fillBuried(smoothLight(await trace(renderer, mapper, rays, tell), layout), layout);
     },
-    async lightPoints(places, facings, rays, across = TEXELS_ACROSS) {
-      const side = Math.ceil(Math.sqrt(places.length / 3));
-      const [placeTable, facingTable] = [createTable(places, side), createTable(facings, side)];
-      const cell = ivec2(screenCoordinate.xy).div(across);
-      const mapper = new LightMapper(renderer, side * across, () => lightAt(textureLoad(placeTable, cell).xyz, textureLoad(facingTable, cell).xyz));
-      const sheet = new THREE.PlaneGeometry();
-      sheet.setAttribute('uv1', sheet.getAttribute('uv'));
-      mapper.addObjects([new THREE.Mesh(sheet, new THREE.NodeMaterial())]);
-      const texels = await trace(renderer, mapper, rays / across ** 2, () => {});
-      [placeTable, facingTable].forEach((table) => table.dispose());
-      return Float32Array.from(places, (_, index) => {
-        const [point, channel] = [Math.floor(index / 3), index % 3];
-        const [column, row] = [(point % side) * across, Math.floor(point / side) * across];
-        let sum = 0;
-        for (let down = 0; down < across; down += 1) for (let right = 0; right < across; right += 1) sum += texels[((row + down) * side * across + column + right) * 3 + channel]!;
-        return sum / across ** 2;
+    async lightPoints(places, facings, rays) {
+      const repeat = (values: Float32Array): Float32Array => Float32Array.from({ length: values.length * TOGETHER }, (_, index) => values[Math.floor(index / 3 / TOGETHER) * 3 + (index % 3)]!);
+      const four = await lightFours(repeat(places), repeat(facings), rays / TOGETHER);
+      return places.map((_, index) => {
+        const first = Math.floor(index / 3) * TOGETHER;
+        return Array.from({ length: TOGETHER }, (_, one) => four[(first + one) * 3 + (index % 3)]!).reduce((sum, light) => sum + light, 0) / TOGETHER;
       });
     },
+    lightFours,
     dispose() {
       radiosity.dispose();
       renderer.dispose();

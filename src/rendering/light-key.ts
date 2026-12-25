@@ -2,7 +2,7 @@ import { LIGHT_SIZE } from '../home-builder/light-layout.ts';
 import { PLASTER, TRIM, type Home } from '../scene-contract/home.ts';
 import type { LightPart } from './light-parts.ts';
 
-const METHOD = 11;
+const METHOD = 12;
 const START_OF_MODEL = 65536;
 const ALWAYS_THERE = [PLASTER, TRIM, 'door'];
 

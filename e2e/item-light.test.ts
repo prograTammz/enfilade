@@ -35,3 +35,13 @@ test('light changes smoothly across a large flat top', async () => {
   expect(errors.reduce((sum, error) => sum + error, 0) / errors.length).toBeLessThan(0.03);
   expect(Math.max(...errors)).toBeLessThan(0.1);
 });
+
+test('the many small faces of a cabinet do not take light from each other', async () => {
+  const front = { doors: 1, width: 0.6 };
+  const spots = await lightOf({ id: 'cabinets', room: 'room', at: [2.5, 0.205], turn: 0, height: 1, make: { kind: 'cabinets', depth: 0.35, tall: 0.9, style: 'framed', material: 'plaster', inside: 'plaster', handle: 'plaster', units: [{ ...front, hinge: 'left' }, { ...front, hinge: 'right' }] } });
+  const half = average(spots, 'wanted') / 2;
+  const lit = spots.filter(({ wanted, found }) => found > 0 && wanted > half);
+  const dark = lit.filter(({ wanted, found }) => found < wanted * 0.8);
+  expect(lit.length).toBeGreaterThan(1000);
+  expect(dark.length / lit.length).toBeLessThan(0.1);
+});
