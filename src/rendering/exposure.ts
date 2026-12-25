@@ -6,12 +6,14 @@ type Light = THREE.Node<'vec3'>;
 
 const CONTRAST = 1.25;
 const COLOURFULNESS = 1.05;
-const OWN_COLOUR = 0.6;
+const OWN_COLOUR = 0.8;
+const FILLING = 0.6;
 const TINY = 0.00001;
 
 function keepColour(seen: Light, film: Light): Light {
   const brightness = luminance(film);
-  const own = seen.mul(brightness.div(luminance(seen).max(TINY)));
+  const filled = seen.max(0).mul(-FILLING).exp().oneMinus() as Light;
+  const own = filled.mul(brightness.div(luminance(filled).max(TINY)));
   const strongest = own.r.max(own.g).max(own.b);
   const tooStrong = strongest.sub(1).div(strongest.sub(brightness).max(TINY)).clamp();
   return mix(film, mix(own, vec3(brightness), tooStrong), OWN_COLOUR) as Light;
@@ -22,7 +24,7 @@ export function balanceBrightness(renderer: THREE.WebGPURenderer): (gain: Colour
   const balance = (colour: THREE.Node, exposure: THREE.Node): THREE.Node => {
     const seen = vec3(colour as Light).mul(gain);
     const film = vec3(agxToneMapping(seen, exposure as THREE.Node<'float'>) as Light);
-    return saturation(keepColour(seen, film).pow(CONTRAST), COLOURFULNESS);
+    return saturation(keepColour(seen.mul(exposure as THREE.Node<'float'>) as Light, film).pow(CONTRAST), COLOURFULNESS);
   };
   renderer.library.addToneMapping(balance, THREE.CustomToneMapping);
   renderer.toneMapping = THREE.CustomToneMapping;
