@@ -78,7 +78,7 @@ export function createRoomLight({ rooms, items, materials }: Pick<Home, 'rooms' 
     return { onSurfaces: surfaceLights[index]!, onFurniture, inCorners: itemLights[index]!, reliefOneSided, reliefTwoSided, reliefIn, lightsIn: (room: string): readonly Colour[] => sights.get(room)!.lightFrom(surfaces) };
   };
   const daylight = saved.daylight.map((pair, index) => ({ kind: 'day', layer: open(pair), from: sources[index]?.rooms ?? [], strength: covered.find(({ source }) => source === sources[index])?.open ?? null }) as const);
-  const shut = covered.map(({ source, shut: strength }, index) => ({ kind: 'shut', layer: open(saved.shut[index]!), from: source.rooms, strength }) as const);
+  const shut = saved.shut.map((pair, index) => ({ kind: 'shut', layer: open(pair), from: covered[index]!.source.rooms, strength: covered[index]!.shut }) as const);
   const lamps = saved.lamps.map((pair, index) => ({ layer: open(pair), from: [...reachFrom(groups[index]!.rooms, [])].filter(([, share]) => share > 0).map(([room]) => room), strength: groups[index]!.strength, kind: 'lamp' }) as const);
   const layers = [...daylight, ...shut, ...lamps];
   const even = saved.even && open(saved.even);

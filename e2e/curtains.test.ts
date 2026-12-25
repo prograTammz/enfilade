@@ -66,3 +66,24 @@ test('a key and a tap pull a curtain shut, and open it again', () =>
       await Promise.all([browser.close(), served.close()]);
     }
   }));
+
+test('at night, with only a lamp on, curtains can be open or shut', () =>
+  copyHome('sunny', (home) => {
+    addCurtains(home);
+    Object.assign(home, { lamps: [{ id: 'lamp', room: 'room', at: [2.5, 2], height: 1.6, lumens: 800, kelvin: 2700 }], times: [{ id: 'night', on: ['lamp'] }] });
+    delete home['sun'];
+    delete home['sky'];
+  }, async (folder) => {
+    await bakeInto(folder, 64);
+    const [served, browser] = await Promise.all([serveHome(folder), openHidden()]);
+    try {
+      const page = await browser.newPage({ viewport: SIZE });
+      const from: Place = [4.6, 1.7, 3.4];
+      const wall = findPixel([5, 1.2, 1], from, [5, 1.2, 1])!;
+      for (const shut of [[], PAIR]) {
+        expect(brightness((await readPixels(page, await lookAt(page, served.address, from, [5, 1.2, 1], shut, 'night'), [wall]))[0]!)).toBeGreaterThan(60);
+      }
+    } finally {
+      await Promise.all([browser.close(), served.close()]);
+    }
+  }));
