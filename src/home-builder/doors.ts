@@ -16,8 +16,9 @@ export interface Box {
   readonly edge?: number;
 }
 
-export function buildDoorBoxes({ width, height }: Swing): readonly Box[] {
-  const leaf: Box = { finish: 'door', centre: [width / 2, (height - LEAF_GAP + ABOVE_FLOOR) / 2, LEAF_THICKNESS / 2], size: [width - LEAF_GAP * 2, height - LEAF_GAP - ABOVE_FLOOR, LEAF_THICKNESS], edge: LEAF_EDGE };
+export function buildDoorBoxes({ width, height, gap }: Swing): readonly Box[] {
+  const [low, high] = [Math.max(gap, ABOVE_FLOOR), height - LEAF_GAP];
+  const leaf: Box = { finish: 'door', centre: [width / 2, (high + low) / 2, LEAF_THICKNESS / 2], size: [width - LEAF_GAP * 2, high - low, LEAF_THICKNESS], edge: LEAF_EDGE };
   const across = width - HANDLE_FROM_EDGE;
   const handles = [-1, 1].flatMap((face): readonly Box[] => {
     const surface = face < 0 ? 0 : LEAF_THICKNESS;

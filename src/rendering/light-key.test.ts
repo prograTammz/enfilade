@@ -43,6 +43,10 @@ test.each<[string, (home: any) => void]>([
   expect(keyAfter(change)).not.toBe(usual);
 });
 
+test('a gap under a door needs no new bake', () => {
+  expect(keyAfter((home) => (home.openings.find((opening: any) => opening.kind === 'door').gap = 0.012))).toBe(usual);
+});
+
 test('another sky picture needs a new bake', () => {
   expect(keyAfter(() => {}, new Uint8Array([1, 2, 4]))).not.toBe(usual);
 });

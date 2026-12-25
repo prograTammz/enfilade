@@ -68,6 +68,7 @@ const DOOR: Fields<Door> = {
   height: metres(1.8, 20),
   hinge: oneOf('the end of the opening that holds the hinges, along the side', 'start', 'end'),
   swing: oneOf('into the room named in "wall" or out of it', 'in', 'out'),
+  gap: optional(metres(0.003, 0.03)),
   casing,
 };
 const PASSAGE: Fields<Passage> = { ...CUT, kind: exactly('passage'), width: metres(0.6, 20), height: metres(1.8, 20), casing };

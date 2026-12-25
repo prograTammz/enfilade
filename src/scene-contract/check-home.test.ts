@@ -181,3 +181,9 @@ test.each<[string, number, object, RegExp, RegExp]>([
   expect(problems.map((one) => one.problem).join()).toMatch(problem);
   expect(problems.map((one) => one.fix).join()).toMatch(fix);
 });
+
+test('a gap under a door can be 3 to 30 mm high', () => {
+  const problemsWith = (gap: number) => checkHome(broken((home) => (home.openings.find((opening: Loose) => opening['kind'] === 'door').gap = gap))).problems;
+  expect(problemsWith(0.012)).toEqual([]);
+  expect(problemsWith(0.2)[0]!.problem).toMatch(/gap/);
+});

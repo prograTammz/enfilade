@@ -82,8 +82,8 @@ export function buildDoor(swing: Swing, { front, back }: Leaf, layout: LightLayo
       group.add(mesh);
     }
   }
-  const blocker = new THREE.Mesh(new THREE.BoxGeometry(swing.width, swing.height, LEAF_THICKNESS), new THREE.MeshBasicNodeMaterial());
-  blocker.position.set(swing.width / 2, swing.height / 2, (LEAF_THICKNESS / 2) * side);
+  const blocker = new THREE.Mesh(new THREE.BoxGeometry(swing.width, swing.height - swing.gap, LEAF_THICKNESS).translate(0, (swing.height - swing.gap) / 2, 0), new THREE.MeshBasicNodeMaterial());
+  blocker.position.set(swing.width / 2, swing.gap, (LEAF_THICKNESS / 2) * side);
   blocker.name = BLOCKER;
   blocker.castShadow = true;
   blocker.layers.set(SHADOW_LAYER);
@@ -100,5 +100,5 @@ export function turnDoor(door: THREE.Group, swing: Swing, turn: number): void {
   door.rotation.y = Math.atan2(-along[1], along[0]);
   door.getObjectByName(GAP)!.visible = turn === 0;
   const intoWall = turn === 0 ? INTO_WALL * 2 : 0;
-  door.getObjectByName(BLOCKER)!.scale.set(1 + intoWall / swing.width, 1 + intoWall / swing.height, 1);
+  door.getObjectByName(BLOCKER)!.scale.set(1 + intoWall / swing.width, 1 + intoWall / (swing.height - swing.gap), 1);
 }
